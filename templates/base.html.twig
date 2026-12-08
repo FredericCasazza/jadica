@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Jadica{% endblock %}</title>
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {{ importmap('app') }}
+        {% endblock %}
+    </head>
+    <body>
+        {% block body %}
+            <header class="entete">
+                <a class="entete__marque" href="{{ path('accueil') }}">Jadica</a>
+                {% if app.user %}
+                    <nav class="entete__compte" aria-label="Mon compte">
+                        <span>{{ app.user.nomComplet }}</span>
+                        <a href="{{ path('deconnexion') }}">Se déconnecter</a>
+                    </nav>
+                {% endif %}
+            </header>
+
+            <main class="contenu">
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        <p class="alerte alerte--{{ type }}" role="status">{{ message }}</p>
+                    {% endfor %}
+                {% endfor %}
+
+                {% block contenu %}{% endblock %}
+            </main>
+        {% endblock %}
+    </body>
+</html>

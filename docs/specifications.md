@@ -1,0 +1,930 @@
+# 2CA : spécifications de développement
+
+Ce document réunit tout ce qu'il faut savoir pour développer la nouvelle application 2CA, fonctionnalité par fonctionnalité. Les fonctionnalités sont listées dans l'ordre où elles doivent être développées : chacune ne dépend que de celles qui la précèdent.
+
+Sources : étude du code de l'ancienne application (dépôt `2ca`), cahier des charges de la refonte, maquette interactive « Tablée » (dossier `docs/maquette` de ce dépôt).
+
+---
+
+## 0. À lire en premier : votre rôle et la passation
+
+### Qui vous êtes
+
+Vous êtes un **développeur senior PHP / Symfony**, avec au moins cinq ans d'expérience sur des applications métier en production. Vous maîtrisez :
+
+- **Symfony 7** : sécurité (firewalls, Voters, UserChecker), formulaires, Workflow, Mailer, RateLimiter, console, AssetMapper, Symfony UX (Stimulus, Turbo, Live Components) ;
+- **Doctrine ORM 3** : mapping par attributs, migrations, requêtes DQL et QueryBuilder optimisées, sans N+1 ;
+- **PHP 8.4** moderne et typé strictement : enums, readonly, attributs ;
+- **les tests** : PHPUnit, tests fonctionnels avec le client HTTP de Symfony, Foundry ; vous écrivez les tests en même temps que le code ;
+- **l'analyse statique** (PHPStan niveau 8) et un style de code rigoureux ;
+- **l'intégration HTML / CSS natif** fidèle à une maquette, responsive et accessible (RGAA / WCAG AA), sans framework CSS ;
+- **MySQL** et le déploiement sur un hébergement mutualisé (SSH, sans Docker ni worker).
+
+Vous travaillez seul sur une fonctionnalité, en relais : un développeur vous a précédé, un autre prendra la suite. Ce document est votre seule source de vérité. Vous écrivez en français tout ce qui relève du métier (§3).
+
+### Ce que vous devez faire, dans cet ordre
+
+1. **Lire** l'état d'avancement ci-dessous, puis les sections 1 à 11 si vous ne les connaissez pas.
+2. **Vérifier la dernière fonctionnalité terminée** (indiquée ci-dessous) :
+   - lancer `docker compose up -d`, puis `docker compose exec php composer qualite` : tout doit passer ;
+   - relire son code et vérifier chacun de ses critères d'acceptation, à la main dans le navigateur et par les tests ;
+   - si un critère n'est pas rempli ou si un défaut apparaît, **le corriger avant toute autre chose**, puis le noter dans le journal de passation (§14).
+3. **Analyser la fonctionnalité suivante** (indiquée ci-dessous), **et elle seule** :
+   - **demander d'abord l'accord du responsable du projet**, avec exactement cette phrase : « Puis-je démarrer l'analyse de la fonctionnalité F<numéro> : <titre> ? », et attendre un oui explicite ;
+   - relire ses dépendances, ses règles RG et ses critères, repérer les fichiers à créer ou modifier (entités, migrations, contrôleurs, formulaires, Voters, gabarits, tests) ;
+   - si une question n'est pas tranchée par ce document, ne pas inventer : la poser au responsable du projet, ou à défaut l'ajouter aux points ouverts (§13) et proposer l'option la plus simple et réversible ;
+   - présenter l'analyse au responsable du projet : ce qui sera fait, les fichiers concernés, les questions éventuelles.
+4. **Développer la fonctionnalité**, une fois l'analyse présentée :
+   - **demander l'accord du responsable du projet**, avec exactement cette phrase : « Puis-je démarrer le développement de la fonctionnalité F<numéro> : <titre> ? », et attendre un oui explicite ;
+   - développer en respectant l'analyse validée, les règles RG, les critères d'acceptation et la définition de « terminé » (§11) ;
+   - tout écart à l'analyse validée est signalé au responsable du projet avant d'être fait.
+5. **Passer la main**, une fois la fonctionnalité terminée :
+   - dans §12, passer son statut de ⬜ à ✅ ;
+   - mettre à jour l'état d'avancement ci-dessous (dernière terminée, suivante à réaliser) ;
+   - ajouter une entrée au journal de passation (§14) ;
+   - committer sur `main` avec le message `F<numéro> : <titre de la fonctionnalité>`, documentation comprise.
+
+Ne commencez jamais une fonctionnalité si la vérification de la précédente échoue. N'enchaînez jamais l'analyse et le développement sans les deux accords : le responsable du projet doit toujours savoir ce que vous faites et où vous en êtes. Prévenez-le aussi à la fin de chaque étape (vérification faite, analyse présentée, développement terminé, main passée). Ne modifiez pas le périmètre (§1) ni les décisions de ce document sans accord du responsable du projet.
+
+### État d'avancement
+
+| | Fonctionnalité |
+| --- | --- |
+| Dernière fonctionnalité terminée, **à vérifier** | **F0.3** : Connexion et déconnexion |
+| Fonctionnalité suivante, **à réaliser** | **F0.4** : Charte graphique et gabarits |
+
+---
+
+## Sommaire
+
+0. [À lire en premier : votre rôle et la passation](#0-à-lire-en-premier--votre-rôle-et-la-passation)
+1. [Contexte](#1-contexte)
+2. [Stack et environnement](#2-stack-et-environnement)
+3. [Conventions](#3-conventions)
+4. [Identité visuelle](#4-identité-visuelle)
+5. [Rôles et permissions](#5-rôles-et-permissions)
+6. [Modèle de données](#6-modèle-de-données)
+7. [Règles métier](#7-règles-métier)
+8. [Cycle de vie d'une commande](#8-cycle-de-vie-dune-commande)
+9. [E-mails et notifications](#9-e-mails-et-notifications)
+10. [Défauts de l'ancienne application à ne pas reproduire](#10-défauts-de-lancienne-application-à-ne-pas-reproduire)
+11. [Définition de « terminé »](#11-définition-de-terminé)
+12. [Fonctionnalités, dans l'ordre de développement](#12-fonctionnalités-dans-lordre-de-développement)
+13. [Points ouverts](#13-points-ouverts)
+14. [Journal de passation](#14-journal-de-passation)
+
+---
+
+## 1. Contexte
+
+2CA est l'outil de réservation de repas d'une entreprise de restauration collective. Il sert principalement des casernes de sapeurs-pompiers.
+
+- Un **client** (convive) est rattaché à un **établissement**. Il compose son repas en choisissant des plats, puis valide sa commande avant une heure limite.
+- Un **chef cuisinier** consulte les commandes et prépare la production.
+- Un **administrateur** gère les menus, le catalogue de plats, les établissements, les périodes, les utilisateurs et les paramètres.
+
+L'ancienne application (Symfony 4.4, PHP 7.2, 2019-2020) est remplacée par une réécriture complète. Toutes ses données sont reprises (voir F1.6). Elle reste en production, sans nouvelle fonctionnalité, jusqu'à la bascule (F6.4).
+
+**Hors périmètre** : paiement en ligne, prix et facturation, application mobile native, plusieurs plateaux par commande, mode de retrait (sur place ou à emporter), capacité par service, fiche établissement étendue (contrat, contact, horaires propres), validation des commandes par la cuisine.
+
+---
+
+## 2. Stack et environnement
+
+| Domaine | Choix |
+| --- | --- |
+| Back-end | Symfony 7.4 LTS, PHP 8.4, Doctrine ORM 3, attributs PHP, `declare(strict_types=1)` partout |
+| Front-end | Twig, Symfony UX (Stimulus, Turbo), AssetMapper. Aucun build Node, aucun Sass ni Tailwind. |
+| CSS | CSS natif : variables, `light-dark()`, imbrication |
+| Bibliothèques JS | Versionnées dans `assets/vendor/` (pas de téléchargement sur le serveur) |
+| Base de données | MySQL 8.0 (version à confirmer sur l'hébergement OVH) |
+| E-mails | Symfony Mailer, envoi **synchrone** (pas de worker permanent possible chez OVH) |
+| Tâches planifiées | Commandes console lancées par les tâches planifiées (cron) OVH |
+| Anti-robot | Champ pot de miel + RateLimiter. Pas de reCAPTCHA. |
+| Tests | PHPUnit 12, Foundry (fabriques), DAMA DoctrineTestBundle |
+| Qualité | PHPStan niveau 8 (extensions Symfony et Doctrine), PHP-CS-Fixer (`@Symfony`, `@Symfony:risky`) |
+| CI | GitHub Actions : style, analyse, tests, sur chaque push et chaque pull request |
+| Production | Hébergement web mutualisé OVH (offre Pro ou Performance, accès SSH), Apache, racine sur `public/` |
+| Recette | Sous-domaine du même hébergement (par exemple `recette.2ca-sdis.com`), avec sa propre base |
+
+### Environnement local
+
+```powershell
+docker compose up -d
+```
+
+| Service | Adresse |
+| --- | --- |
+| Application | http://localhost:8000 |
+| Mailpit (e-mails de test) | http://localhost:8025 |
+| MySQL | `localhost:3306`, base `jadica`, utilisateur `jadica` |
+
+Les commandes PHP s'exécutent dans le conteneur :
+
+```powershell
+docker compose exec php composer qualite
+```
+
+| Commande Composer | Rôle |
+| --- | --- |
+| `composer style` | Vérifie le style (sans modifier) |
+| `composer style-corriger` | Corrige le style |
+| `composer analyse` | PHPStan |
+| `composer tests` | PHPUnit |
+| `composer qualite` | Les trois à la suite |
+
+---
+
+## 3. Conventions
+
+**Principe** : tout le vocabulaire métier est en français (entités, propriétés, méthodes, variables, services, routes, URL, tables, colonnes, messages). Les conventions de Symfony restent en anglais.
+
+| Élément | Règle | Exemple |
+| --- | --- | --- |
+| Dossiers et suffixes Symfony | Inchangés | `src/Controller/RepasController.php`, `src/Repository/RepasRepository.php`, `src/Entity/Repas.php`, `src/Form/RepasType.php`, `src/Security/Voter/CommandeVoter.php`, `src/Command/PurgerCommandesCommand.php`, `tests/Factory/RepasFactory.php` |
+| Méthodes et interfaces imposées | Inchangées | `getRoles()`, `getUserIdentifier()`, `voteOnAttribute()`, `findBy()` |
+| Accesseurs | Préfixes `get`, `set`, `is`, `has` + nom français | `getNom()`, `isPublie()` |
+| Méthodes métier | Français, camelCase | `trouverRepasReservables()`, `valider()` |
+| Classes métier | Français, PascalCase, sans accents | `CategoriePlat`, `DemandeClient` |
+| Tables et colonnes | snake_case, sans accents | `categorie_plat`, `date_limite` |
+| URL | minuscules, sans accents, tirets | `/mot-de-passe-oublie` |
+| Noms de routes | snake_case | `client_menus`, `gestion_repas_modifier` |
+| Rôles | Préfixe `ROLE_` imposé, suite en français | `ROLE_CLIENT`, `ROLE_CHEF`, `ROLE_ADMIN` |
+| Blocs Twig de base | Noms standards | `title`, `stylesheets`, `javascripts`, `body` |
+| Textes affichés | Fichiers de traduction `fr` | `translations/messages.fr.yaml` |
+| Énumérations | Enum PHP adossée à une chaîne | `enum StatutCommande: string` |
+
+**Architecture**
+
+- Contrôleurs fins : ils lisent la requête, appellent un service, rendent une réponse.
+- Logique métier dans des services (`src/Service/…`), testés unitairement.
+- Droits d'accès dans des Voters, un par ressource. Jamais de test de rôle dans un contrôleur ou un template, sauf `is_granted()`.
+- Transactions explicites dans les services (pas de transaction ouverte autour de chaque requête).
+- Pas de requête N+1 : jointures et `addSelect` dans les repositories pour les listes.
+
+---
+
+## 4. Identité visuelle
+
+La référence est la maquette « Tablée », rangée dans `docs/maquette` (voir son `README.md`). Ses scripts ne fonctionnent pas en ouvrant `index.html` directement (`file://`) : la servir avec `docker run --rm -p 8090:80 -v ./docs/maquette:/usr/share/nginx/html:ro nginx:alpine`, puis ouvrir http://localhost:8090. Elle sert de référence et n'est jamais chargée par l'application. Elle est reproduite fidèlement, sous le nom **2CA**, sans les fonctionnalités hors périmètre (prix, plateaux multiples, retrait, validation par la cuisine).
+
+| Élément | Référence |
+| --- | --- |
+| Intention | Une maison de restauration, pas un logiciel de gestion : menus mis en page comme une carte imprimée, production comme un bon de cuisine |
+| Couleurs | Variables de `docs/maquette/css/app.css` (`--bg`, `--paper`, `--ink`, `--terra`, `--ochre`, `--ok`, `--red`…), thème clair et sombre avec `light-dark()`. Renommer `--green` (qui contient en fait du terracotta) en `--accent`. |
+| Typographie | Fraunces (titres, chiffres) et Instrument Sans (interface), **hébergées dans `assets/fonts/`**, jamais chargées depuis Google Fonts |
+| Illustrations | Assiettes vues de dessus générées en SVG (`docs/maquette/js/ui.js`), en attendant de vraies photos |
+| Espace client | Barre de navigation en haut sur ordinateur, barre d'onglets en bas sur mobile ; contenu aéré |
+| Espace gestion | Barre latérale, tableaux denses, tableau de bord chiffré |
+| Accessibilité | RGAA / WCAG 2.1 niveau AA : contrastes, focus visible, libellés de formulaires, navigation au clavier |
+
+Correspondance des écrans de la maquette :
+
+| Écran maquette | Fonctionnalité |
+| --- | --- |
+| Connexion | F0.3, F2.3 |
+| `#client-accueil` | F4.1 |
+| `#client-menus` | F4.2 |
+| `#client-jour` | F4.3 |
+| `#client-panier` | F4.4 |
+| `#client-commandes` | F4.5, F4.6 |
+| `#client-compte` | F2.7 |
+| `#gestion-accueil` | F5.4 |
+| `#gestion-etablissements` | F3.1 |
+| `#gestion-menus` (planning et éditeur de menu) | F3.5 à F3.8 |
+| `#gestion-menus` (fiches plats) | F3.4 |
+| `#gestion-commandes` | F5.1, F5.2, F5.3 |
+| `#gestion-utilisateurs` | F2.5, F2.8 |
+
+---
+
+## 5. Rôles et permissions
+
+Hiérarchie : `ROLE_ADMIN` ⊃ `ROLE_CHEF` ⊃ `ROLE_CLIENT` ⊃ `ROLE_UTILISATEUR`. Tout compte a `ROLE_UTILISATEUR`.
+
+| Rôle | Description |
+| --- | --- |
+| Utilisateur (`ROLE_UTILISATEUR`) | Compte créé, pas encore client. Gère son compte, attend le traitement de sa demande. |
+| Client (`ROLE_CLIENT`) | Rattaché à un établissement. Consulte les menus, compose et valide ses commandes. |
+| Chef cuisinier (`ROLE_CHEF`) | Accède à l'espace gestion en lecture : commandes, production, tableau de bord. |
+| Administrateur (`ROLE_ADMIN`) | Gère tout. |
+
+| Action | Utilisateur | Client | Chef | Admin |
+| --- | --- | --- | --- | --- |
+| Gérer son compte, ses préférences, supprimer son compte | Oui | Oui | Oui | Oui |
+| Consulter les menus de son établissement | Non | Oui | Oui | Oui |
+| Composer, valider, modifier, annuler sa commande (avant la date limite) | Non | Oui | Oui | Oui |
+| Accéder à l'espace gestion | Non | Non | Oui | Oui |
+| Voir toutes les commandes, la synthèse de production, imprimer et exporter | Non | Non | Oui | Oui |
+| Voir le tableau de bord | Non | Non | Oui | Oui |
+| Gérer établissements, périodes, catégories, plats, repas, planning | Non | Non | Non | Oui |
+| Traiter les demandes client, inviter, gérer les utilisateurs | Non | Non | Non | Oui |
+| Gérer les paramètres | Non | Non | Non | Oui |
+
+Un client **sans établissement** ou **désactivé** ne peut rien réserver. Un compte désactivé ne peut pas se connecter.
+
+Voters à créer :
+
+| Voter | Attributs |
+| --- | --- |
+| `CommandeVoter` | `COMMANDE_VOIR`, `COMMANDE_MODIFIER`, `COMMANDE_VALIDER`, `COMMANDE_ANNULER` |
+| `RepasVoter` | `REPAS_RESERVER` (le repas est-il réservable par cet utilisateur ?) |
+| `GestionVoter` | `GESTION_ACCES`, `GESTION_CATALOGUE`, `GESTION_UTILISATEURS`, `GESTION_PARAMETRES` |
+
+---
+
+## 6. Modèle de données
+
+Toutes les entités ont un `id` entier auto-incrémenté.
+
+### Utilisateur (`utilisateur`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| email | string(180) | unique, e-mail valide, stocké en minuscules |
+| nom, prenom | string(60) | obligatoires |
+| roles | json | liste de rôles ; `ROLE_UTILISATEUR` toujours ajouté |
+| motDePasse | string | hash (algorithme `auto`) |
+| etablissement | ManyToOne Etablissement | facultatif |
+| actif | bool | défaut vrai |
+| regime | enum `Regime` | `aucun`, `vegetarien`, `sans_porc`, `sans_gluten` ; défaut `aucun` |
+| allergenesASignaler | ManyToMany Allergene | facultatif |
+| notificationsActivees | json | liste de types de notification (voir §9) |
+| jetonReinitialisation | string(64), nullable | haché en base |
+| dateExpirationJeton | datetime_immutable, nullable | |
+| dateCreation | datetime_immutable | |
+| derniereConnexion | datetime_immutable, nullable | |
+
+### Etablissement (`etablissement`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| libelle | string(255) | obligatoire, unique |
+| actif | bool | défaut vrai |
+
+### DemandeClient (`demande_client`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| utilisateur | ManyToOne Utilisateur | obligatoire |
+| etablissement | ManyToOne Etablissement | obligatoire |
+| statut | enum `StatutDemande` | `en_attente`, `acceptee`, `refusee` |
+| motifRefus | text, nullable | |
+| dateCreation | datetime_immutable | |
+| dateTraitement | datetime_immutable, nullable | |
+| traiteePar | ManyToOne Utilisateur, nullable | |
+
+### Invitation (`invitation`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| email | string(180) | obligatoire |
+| prenom, nom | string(60) | obligatoires |
+| etablissement | ManyToOne Etablissement, nullable | obligatoire si rôle client |
+| role | string | `ROLE_CLIENT`, `ROLE_CHEF` ou `ROLE_ADMIN` |
+| jeton | string(64) | haché en base, unique |
+| dateExpiration | datetime_immutable | création + 7 jours |
+| dateUtilisation | datetime_immutable, nullable | |
+| creePar | ManyToOne Utilisateur | |
+| dateCreation | datetime_immutable | |
+
+### Periode (`periode`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| libelle | string(25) | obligatoire (« Déjeuner », « Dîner ») |
+| heureDebut | time_immutable | obligatoire |
+| delaiReservation | int | en heures, ≥ 0 |
+| position | int | ordre d'affichage |
+| actif | bool | défaut vrai |
+
+### CategoriePlat (`categorie_plat`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| libelle | string(35) | obligatoire |
+| position | int | ordre d'affichage |
+| limiteChoix | int | nombre de plats maximum par commande ; 0 = illimité |
+| obligatoire | bool | au moins un plat requis pour valider |
+| actif | bool | défaut vrai |
+
+### Allergene (`allergene`)
+
+Référentiel fixe des 14 allergènes réglementaires, chargé par migration : gluten, crustacés, œufs, poisson, arachides, soja, lait, fruits à coque, céleri, moutarde, sésame, sulfites, lupin, mollusques.
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| code | string(20) | unique (`gluten`, `fruits_coque`…) |
+| libelle | string(40) | |
+
+### Plat (`plat`) : référentiel réutilisable
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| libelle | string(255) | obligatoire |
+| categorie | ManyToOne CategoriePlat | obligatoire |
+| description | text, nullable | |
+| allergenes | ManyToMany Allergene | |
+| labels | json | liste de valeurs de l'enum `LabelPlat` : `vegetarien`, `bio`, `local`, `maison`, `peche_durable` |
+| calories, proteines, glucides, lipides, sel | int / decimal, nullables | valeurs nutritionnelles par portion |
+| photo | string, nullable | nom du fichier |
+| actif | bool | un plat inactif n'est plus proposable dans un nouveau repas |
+
+### Repas (`repas`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| date | date_immutable | obligatoire |
+| periode | ManyToOne Periode | obligatoire |
+| etablissements | ManyToMany Etablissement | au moins un |
+| dateLimite | datetime_immutable | calculée (RG-1), modifiable |
+| publie | bool | défaut faux |
+| platsProposes | OneToMany PlatRepas | |
+| dateCreation, dateModification | datetime_immutable | |
+
+Unicité : un seul repas par date, période et établissement (contrôle applicatif à la création et à la modification).
+
+### PlatRepas (`plat_repas`) : un plat proposé dans un repas
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| repas | ManyToOne Repas | obligatoire |
+| plat | ManyToOne Plat | obligatoire |
+| position | int | ordre dans la catégorie |
+| platDuJour | bool | un seul par repas |
+| suggestionChef | bool | fait partie de la composition suggérée |
+
+Unicité : (`repas`, `plat`).
+
+### Commande (`commande`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| utilisateur | ManyToOne Utilisateur | obligatoire |
+| repas | ManyToOne Repas | obligatoire |
+| etablissement | ManyToOne Etablissement | copié de l'utilisateur à la création (RG-6) |
+| statut | enum `StatutCommande` | `brouillon`, `validee`, `annulee` |
+| platsChoisis | ManyToMany PlatRepas | |
+| remarque | string(140), nullable | remarque pour la cuisine |
+| dateCreation, dateModification | datetime_immutable | |
+| dateValidation, dateAnnulation | datetime_immutable, nullables | |
+
+Unicité : (`utilisateur`, `repas`), contrainte en base.
+
+### Notification (`notification`)
+
+| Propriété | Type | Contraintes |
+| --- | --- | --- |
+| destinataire | ManyToOne Utilisateur | obligatoire ; une ligne par destinataire |
+| type | enum `TypeNotification` | voir §9 |
+| message | string(255) | |
+| lien | string(255), nullable | URL interne |
+| dateCreation | datetime_immutable | |
+| lue | bool | défaut faux |
+
+### Parametre (`parametre`) : une seule ligne
+
+| Propriété | Type | Défaut |
+| --- | --- | --- |
+| dureeInactiviteSession | int, minutes | 0 (désactivé) |
+| dureeConservationCommandes | int, jours | 0 (conservation illimitée) |
+
+Les secrets (SMTP, clés) ne sont **jamais** en base : variables d'environnement (`.env.local` sur le serveur).
+
+---
+
+## 7. Règles métier
+
+Chaque règle est couverte par au moins un test unitaire. Les références RG sont à citer dans les tests et les commits.
+
+| Réf. | Règle |
+| --- | --- |
+| RG-1 | La date limite d'un repas = date du repas + heure de début de la période − délai de réservation (en heures). Elle est calculée à la création, recalculée si la date ou la période changent, et peut être modifiée à la main par un administrateur. |
+| RG-2 | Un repas est créé non publié. Seuls les repas publiés sont visibles des clients. |
+| RG-3 | Un repas est réservable par un utilisateur si : il est publié, sa date limite n'est pas atteinte, il est proposé à l'établissement de l'utilisateur, et l'utilisateur est actif, a le rôle client et un établissement. |
+| RG-4 | Le client voit les repas publiés de son établissement dans une vue semaine, de la semaine en cours aux semaines suivantes, avec un bandeau de jours qui distingue les jours où des repas sont proposés. |
+| RG-5 | Un utilisateur a au plus une commande par repas (contrainte unique en base). |
+| RG-6 | L'établissement d'une commande est celui de l'utilisateur au moment où la commande est créée. |
+| RG-7 | Le nombre de plats d'une même catégorie dans une commande ne dépasse pas la limite de la catégorie (0 = illimité). |
+| RG-8 | Une commande ne peut être validée que si chaque catégorie obligatoire a au moins un plat. |
+| RG-9 | Une commande (brouillon ou validée) peut être modifiée ou annulée tant que la date limite du repas n'est pas atteinte. Après, elle est figée. |
+| RG-10 | Seul le propriétaire d'une commande peut la modifier, la valider ou l'annuler. Chefs et administrateurs peuvent la consulter. |
+| RG-11 | La synthèse de production, l'impression et les exports ne prennent que les commandes **validées**. Un brouillon non validé à la date limite n'est pas servi. |
+| RG-12 | La duplication d'un repas (ou d'une semaine) copie les plats proposés (avec plat du jour et suggestion) et les établissements vers une nouvelle date. Le nouveau repas n'est pas publié, sa date limite est recalculée (RG-1), il n'a aucune commande. |
+| RG-13 | Un repas qui a des commandes validées ne peut pas être supprimé : on le dépublie. Un plat proposé déjà choisi dans une commande validée ne peut pas être retiré du repas. |
+| RG-14 | Un utilisateur a au plus une demande client en attente. Une demande reste en attente jusqu'à ce qu'un administrateur l'accepte ou la refuse. |
+| RG-15 | Accepter une demande donne le rôle client et l'établissement demandé à l'utilisateur. |
+| RG-16 | Un lien de réinitialisation de mot de passe est valable 2 jours et ne sert qu'une fois. |
+| RG-17 | Une invitation est valable 7 jours et ne sert qu'une fois. |
+| RG-18 | Les commandes dont le repas est plus ancien que la durée de conservation sont supprimées par la purge (0 = jamais). |
+| RG-19 | Seuls les établissements, périodes et catégories actifs sont proposés dans les formulaires et les écrans clients. Les catégories s'affichent dans l'ordre de leur position. |
+| RG-20 | Un plat qui contient un allergène signalé dans le profil de l'utilisateur est mis en évidence (avertissement), sans être bloqué. |
+| RG-21 | Un repas a au plus un plat du jour. |
+| RG-22 | Le rôle `ROLE_UTILISATEUR` est toujours présent dans les rôles d'un compte. |
+| RG-23 | Un compte désactivé ne peut plus se connecter ; ses commandes sont conservées. |
+
+---
+
+## 8. Cycle de vie d'une commande
+
+```
+            ajout du 1er plat                confirmation du panier
+  (aucune) ──────────────────► brouillon ─────────────────────────► validée
+                                  │  ▲                                  │
+                  modification ───┘  └── modification (avant limite) ───┘
+                                  │                                     │
+                                  └──────── annulation (avant limite) ──┴──► annulée
+                                  ▲                                            │
+                                  └────────── reprise (avant limite) ──────────┘
+```
+
+- Le **panier** (bouton « Ma commande ») regroupe les brouillons du client. Confirmer le panier valide toutes les commandes qu'il contient.
+- Modifier une commande validée la laisse validée (pas de retour en brouillon) ; elle doit toujours respecter RG-7 et RG-8.
+- Une commande annulée reste visible dans l'onglet « Annulées » de « Mes commandes ». Comme un utilisateur n'a qu'une commande par repas (RG-5), recommander le même repas avant la date limite repasse la commande annulée en brouillon, vidée de ses plats (transition `reprendre`).
+- À la date limite, plus aucune transition n'est possible.
+
+Utiliser le composant Symfony Workflow (`state_machine`) pour porter ces transitions et leurs gardes.
+
+---
+
+## 9. E-mails et notifications
+
+### E-mails (envoi synchrone, modèles Twig responsives, sujet préfixé « [2CA] »)
+
+| Déclencheur | Destinataire | Contenu |
+| --- | --- | --- |
+| Mot de passe oublié | L'utilisateur | Lien de réinitialisation, valable 2 jours |
+| Invitation | La personne invitée | Lien d'activation, valable 7 jours |
+| Demande client acceptée | L'utilisateur | Établissement, lien vers les menus |
+| Demande client refusée | L'utilisateur | Motif éventuel |
+| Commande(s) validée(s) | Le client | Récapitulatif : repas, date, période, plats, remarque, date limite de modification |
+
+### Notifications internes (cloche dans l'en-tête)
+
+| Type (`TypeNotification`) | Destinataires | Message |
+| --- | --- | --- |
+| `nouvelle_inscription` | Administrateurs | « Prénom Nom s'est inscrit » + lien vers l'utilisateur |
+| `nouvelle_demande` | Administrateurs | « Prénom Nom demande à rejoindre Établissement » + lien vers la demande |
+| `commande_validee` | Administrateurs et chefs | « Prénom Nom a validé sa commande du date période » + lien |
+| `commande_annulee` | Administrateurs et chefs | Idem pour une annulation |
+
+Chaque chef et chaque administrateur choisit dans son compte les types qu'il reçoit (`Utilisateur.notificationsActivees`). Par défaut, tous les types sont activés.
+
+---
+
+## 10. Défauts de l'ancienne application à ne pas reproduire
+
+| Réf. | Défaut | Corrigé par |
+| --- | --- | --- |
+| D-1 | Ajout ou retrait de plats possible sur une commande déjà validée, après la date limite | RG-9, `CommandeVoter` (F4.3) |
+| D-2 | Réservation possible d'un repas d'un autre établissement, ou d'un plat masqué | RG-3, `RepasVoter` (F4.3) |
+| D-3 | Suppression d'une commande après la date limite | RG-9 (F4.6) |
+| D-4 | Secrets SMTP et reCAPTCHA en clair en base, `.env` avec secrets versionné | Variables d'environnement (F0.6) |
+| D-5 | La duplication de repas recopie les liens entre plats et commandes | RG-12 (F3.8), nettoyage à l'import (F1.6) |
+| D-6 | Date, période et établissements d'un repas non modifiables après création | F3.7 |
+| D-7 | Demande client jamais supprimée ni refusable | F2.6 |
+| D-8 | Requêtes N+1, purge qui charge toutes les commandes en mémoire | Repositories (§3), F6.2 |
+| D-9 | Routes avec fautes, champ inutilisé, Guard obsolète | Socle neuf |
+| D-10 | Transaction ouverte autour de chaque requête | Transactions dans les services (§3) |
+
+---
+
+## 11. Définition de « terminé »
+
+Une fonctionnalité est terminée quand :
+
+- [ ] tous ses critères d'acceptation sont vérifiés ;
+- [ ] ses règles RG ont des tests unitaires, ses parcours des tests fonctionnels ;
+- [ ] `composer qualite` passe en local et la CI est verte ;
+- [ ] l'écran correspond à la maquette, sur ordinateur et sur mobile, en thème clair et sombre ;
+- [ ] les textes sont en français, dans les fichiers de traduction ;
+- [ ] les migrations Doctrine sont versionnées et passent sur une base vide ;
+- [ ] la fonctionnalité est déployée et vérifiée en recette (à partir de F0.6, une fois la recette en place) ;
+- [ ] son statut, l'état d'avancement (§0) et le journal de passation (§14) sont à jour, et le tout est commité.
+
+---
+
+## 12. Fonctionnalités, dans l'ordre de développement
+
+Statut : ✅ fait · ⬜ à faire.
+
+Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'écran de la maquette, ce qu'elle fait, ses règles et ses critères d'acceptation.
+
+### Lot L0 : socle technique
+
+#### F0.1 ✅ Environnement de développement
+
+- **Contenu** : `compose.yaml` (PHP 8.4 + Apache, MySQL 8.0, Mailpit), `docker/php/Dockerfile`, `docker/mysql/init.sql` (droits sur la base de test).
+- **Critères** : `docker compose up -d` démarre l'application sur http://localhost:8000.
+
+#### F0.2 ✅ Qualité et intégration continue
+
+- **Contenu** : PHPStan niveau 8, PHP-CS-Fixer, PHPUnit 12, Foundry, scripts Composer (§2), workflow `.github/workflows/qualite.yaml`.
+- **Critères** : `composer qualite` passe ; la CI s'exécute sur chaque push.
+
+#### F0.3 ✅ Connexion et déconnexion (fonctionnel, style provisoire)
+
+- **Dépend de** : F0.1
+- **URL** : `/connexion`, `/deconnexion`
+- **Fait** : entité `Utilisateur` minimale, `form_login` (champs `email` et `mot_de_passe`), CSRF, 5 tentatives par minute (`login_throttling`), messages d'erreur en français, re-hash automatique des anciens mots de passe (`UtilisateurRepository::upgradePassword`), commande `jadica:utilisateur:creer`, tests fonctionnels.
+- **Reste à faire** : appliquer la charte (F0.4) ; renommer le préfixe de la commande si le nom `2ca` est retenu (voir §13).
+
+#### F0.4 ⬜ Charte graphique et gabarits
+
+- **Dépend de** : F0.3
+- **Écran maquette** : toutes ; `docs/maquette/css/app.css`, `docs/maquette/js/ui.js`, `docs/maquette/js/app.js`
+- **Description** : transposer l'identité de la maquette en CSS natif dans `assets/styles/`, découpé par fichiers (`variables.css`, `base.css`, `composants/*.css`, `espaces/client.css`, `espaces/gestion.css`).
+- **À livrer** :
+  - Variables de couleurs (thème clair et sombre), typographie, espacements, rayons, ombres.
+  - Polices Fraunces et Instrument Sans en `woff2` dans `assets/fonts/`, déclarées par `@font-face`.
+  - Composants Twig (`templates/composants/`) : bouton, lien, puce (`chip`), étiquette de label, champ de formulaire, case à cocher, interrupteur, alerte, message flash en toast, dialogue de confirmation, état vide, squelette de chargement, pagination.
+  - Thème de formulaires Symfony (`form_themes`) aux couleurs de la maquette.
+  - Illustrations d'assiettes SVG (port de `ui.js`) en composant Twig.
+  - Gabarit **client** : en-tête (logo 2CA, navigation, établissement, cloche, panier, avatar), barre d'onglets en bas sur mobile.
+  - Gabarit **gestion** : barre latérale (Pilotage, Activité, Référentiels), en-tête avec date, bloc utilisateur et lien vers l'espace client.
+  - Page de connexion au style de la maquette, avec le nom 2CA.
+- **Critères** :
+  - [ ] Aucune requête vers un domaine externe au chargement d'une page.
+  - [ ] Le thème suit la préférence du système (clair / sombre).
+  - [ ] La page de connexion correspond à la maquette sur ordinateur et mobile.
+  - [ ] Navigation au clavier possible, focus visible.
+
+#### F0.5 ⬜ Pages d'erreur
+
+- **Dépend de** : F0.4
+- **Description** : pages 403, 404 et 500 en français, au style de la charte (`templates/bundles/TwigBundle/Exception/`).
+- **Critères** : [ ] chaque page propose un retour à l'accueil ; [ ] aucune trace technique n'est affichée en production.
+
+#### F0.6 ⬜ Déploiement et recette
+
+- **Dépend de** : F0.4
+- **Description** :
+  - Script `bin/deployer` (shell) exécuté en SSH : récupérer le code, `composer install --no-dev --optimize-autoloader`, `php bin/console asset-map:compile`, `php bin/console doctrine:migrations:migrate -n`, `php bin/console cache:clear`.
+  - Fichier `.ovhconfig` : PHP 8.4, environnement de production.
+  - `public/.htaccess` (symfony/apache-pack).
+  - Sur le serveur : `.env.local` avec `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN` (jamais versionné).
+  - Sous-domaine de recette pointé sur `public/`, base de recette dédiée.
+- **Critères** : [ ] la recette affiche la page de connexion ; [ ] un second déploiement sans changement ne casse rien ; [ ] la procédure est décrite dans `docs/deploiement.md`.
+
+### Lot L1 : données
+
+#### F1.1 ⬜ Établissements, périodes et catégories : entités
+
+- **Dépend de** : F0.3
+- **Description** : entités `Etablissement`, `Periode`, `CategoriePlat` (§6), repositories, migrations, fabriques Foundry.
+- **Critères** : [ ] migrations sur base vide OK ; [ ] fabriques utilisables dans les tests.
+
+#### F1.2 ⬜ Allergènes et plats : entités
+
+- **Dépend de** : F1.1
+- **Description** : entité `Allergene` + migration qui insère les 14 allergènes ; enum `LabelPlat` ; entité `Plat` (§6).
+- **Critères** : [ ] les 14 allergènes sont présents après migration ; [ ] un plat accepte plusieurs allergènes et labels.
+
+#### F1.3 ⬜ Repas et plats proposés : entités
+
+- **Dépend de** : F1.2
+- **Description** : entités `Repas` et `PlatRepas` (§6) ; service `CalculateurDateLimite` (RG-1).
+- **Critères** : [ ] RG-1 testée (y compris changement d'heure été/hiver, fuseau Europe/Paris) ; [ ] RG-21 garantie.
+
+#### F1.4 ⬜ Commandes : entité et cycle de vie
+
+- **Dépend de** : F1.3
+- **Description** : entité `Commande`, enum `StatutCommande`, workflow `commande` (§8) avec gardes RG-7, RG-8, RG-9.
+- **Critères** : [ ] contrainte unique (utilisateur, repas) ; [ ] chaque transition et chaque garde testées.
+
+#### F1.5 ⬜ Utilisateur complet, demandes, invitations, notifications, paramètres
+
+- **Dépend de** : F1.4
+- **Description** : compléter `Utilisateur` (§6) ; entités `DemandeClient`, `Invitation`, `Notification`, `Parametre` ; enums `Regime`, `StatutDemande`, `TypeNotification`.
+- **Critères** : [ ] migrations OK ; [ ] la ligne unique de `Parametre` est créée par migration avec les valeurs par défaut.
+
+#### F1.6 ⬜ Import des données de l'ancienne application
+
+- **Dépend de** : F1.5
+- **Description** : commande `2ca:import` qui lit l'ancienne base (connexion Doctrine secondaire `ancienne`, définie par `ANCIENNE_DATABASE_URL`) et écrit dans la nouvelle. Idempotente : elle vide les tables cibles avant d'importer.
+- **Correspondance** :
+
+| Ancienne table | Nouvelle | Points d'attention |
+| --- | --- | --- |
+| `user` | `utilisateur` | Rôles : `ROLE_USER` → `ROLE_UTILISATEUR`, `ROLE_CHIEF` → `ROLE_CHEF`. Mots de passe hashés repris tels quels. `reinit_token` ignoré. |
+| `establishment` | `etablissement` | `label` → `libelle`, `enable` → `actif` |
+| `period` | `periode` | `start_time` → `heure_debut`, `book_time_limit` → `delai_reservation` |
+| `dish_category` | `categorie_plat` | `dish_limit` → `limite_choix` ; `obligatoire` à faux, sauf la catégorie « Plat » |
+| `dish` (libellés) | `plat` | Un `Plat` par couple (libellé normalisé, catégorie), sans doublons |
+| `dish` (par repas) | `plat_repas` | Lien entre le repas et le plat dédoublonné ; `visible = 0` → non importé |
+| `meal` + `meal_establishment` | `repas` | `book_date_limit` → `date_limite`, `published` → `publie` |
+| `orders` + `orders_dish` | `commande` | `validation_date` non nulle → `validee`, sinon `brouillon`. `comment` → `remarque` (tronquée à 140). Liens vers des plats d'un **autre repas** ignorés et comptés (D-5). |
+| `customer_request` | `demande_client` | Statut `en_attente` |
+| `notification` | (non importé) | |
+| `configuration` | `parametre` | Seuls `session_max_idle_time` (secondes → minutes) et `orders_retention_days`. Les secrets ne sont pas repris. |
+
+- **Critères** :
+  - [ ] Rapport en fin d'import : nombre de lignes lues, importées et ignorées par table, avec la raison.
+  - [ ] Les comptages concordent avec l'ancienne base (hors lignes ignorées justifiées).
+  - [ ] Un ancien utilisateur se connecte avec son mot de passe actuel.
+  - [ ] Testée sur une copie de la base de production ; la copie n'est jamais versionnée.
+
+### Lot L2 : comptes et accès
+
+#### F2.1 ⬜ Voters et contrôle d'accès
+
+- **Dépend de** : F1.5
+- **Description** : `GestionVoter`, `RepasVoter` (RG-3), `CommandeVoter` (RG-9, RG-10) (§5) ; règles `access_control` : `/gestion` réservé à `ROLE_CHEF` ; un client non validé est redirigé vers « Mon compte » avec l'état de sa demande.
+- **Critères** : [ ] chaque attribut de chaque Voter testé pour chaque rôle ; [ ] un compte désactivé ne peut pas se connecter (RG-23, `UserChecker`).
+
+#### F2.2 ⬜ Notifications internes
+
+- **Dépend de** : F2.1
+- **URL** : `/notifications`
+- **Description** : service `Notificateur` qui crée une notification par destinataire selon ses préférences ; cloche dans l'en-tête avec le nombre de non lues ; page de liste ; marquer comme lue (au clic), tout marquer comme lu, supprimer.
+- **Critères** : [ ] un utilisateur ne voit que ses notifications ; [ ] un type désactivé dans les préférences n'est pas créé.
+
+#### F2.3 ⬜ Inscription
+
+- **Dépend de** : F2.2
+- **URL** : `/inscription`
+- **Écran maquette** : connexion, lien « Demander un accès à votre établissement »
+- **Description** : formulaire prénom, nom, e-mail, mot de passe (deux fois, 8 caractères minimum), établissement (actifs), case de consentement. Crée l'utilisateur (`ROLE_UTILISATEUR`) et une `DemandeClient` en attente, connecte l'utilisateur, l'envoie sur « Mon compte ».
+- **Règles** : RG-14, RG-22 ; notification `nouvelle_inscription` et `nouvelle_demande` aux administrateurs.
+- **Protection** : champ pot de miel invisible ; limite de 5 inscriptions par heure et par adresse IP (RateLimiter).
+- **Critères** : [ ] e-mail déjà utilisé refusé avec un message clair ; [ ] pot de miel rempli = refus silencieux ; [ ] limite atteinte = message d'attente.
+
+#### F2.4 ⬜ Mot de passe oublié
+
+- **Dépend de** : F2.3
+- **URL** : `/mot-de-passe-oublie`, `/mot-de-passe-oublie/{jeton}`
+- **Description** : saisie de l'e-mail ; message identique que le compte existe ou non ; e-mail avec lien (RG-16) ; formulaire de nouveau mot de passe ; connexion automatique après changement.
+- **Protection** : pot de miel ; 3 demandes par heure et par adresse e-mail.
+- **Critères** : [ ] jeton expiré ou déjà utilisé refusé ; [ ] le jeton est stocké haché ; [ ] e-mail visible dans Mailpit.
+
+#### F2.5 ⬜ Invitations
+
+- **Dépend de** : F2.4
+- **URL** : `/gestion/utilisateurs/inviter`, `/invitation/{jeton}`
+- **Écran maquette** : `#gestion-utilisateurs`, bouton « Inviter »
+- **Description** : l'administrateur saisit prénom, nom, e-mail, rôle et établissement ; e-mail d'invitation (RG-17). La personne invitée choisit son mot de passe et son compte est créé directement avec le rôle et l'établissement prévus.
+- **Critères** : [ ] e-mail déjà inscrit refusé ; [ ] invitation expirée ou utilisée refusée ; [ ] renvoyer une invitation en crée une nouvelle et invalide l'ancienne.
+
+#### F2.6 ⬜ Traitement des demandes client
+
+- **Dépend de** : F2.5
+- **URL** : `/gestion/demandes`
+- **Description** : liste des demandes en attente (utilisateur, établissement demandé, date) ; accepter (RG-15) ou refuser avec un motif facultatif ; e-mail dans les deux cas. Historique des demandes traitées.
+- **Critères** : [ ] une demande traitée ne peut plus l'être une seconde fois ; [ ] après acceptation, l'utilisateur accède aux menus à sa prochaine requête.
+
+#### F2.7 ⬜ Mon compte
+
+- **Dépend de** : F2.6
+- **URL** : `/mon-compte`
+- **Écran maquette** : `#client-compte`
+- **Description** :
+  - Identité : prénom, nom, e-mail ; établissement affiché (non modifiable par le client).
+  - État de la demande client si l'utilisateur n'est pas encore client ; possibilité de refaire une demande après un refus.
+  - Mot de passe : ancien + nouveau.
+  - Préférences alimentaires : régime, allergies à signaler (14 cases).
+  - Notifications (chefs et administrateurs) : types reçus.
+  - Suppression du compte, après confirmation par mot de passe : supprime le compte et ses commandes.
+- **Critères** : [ ] changer d'e-mail vérifie l'unicité ; [ ] les préférences d'allergies sont utilisées par F4.2 et F4.3.
+
+#### F2.8 ⬜ Gestion des utilisateurs
+
+- **Dépend de** : F2.7
+- **URL** : `/gestion/utilisateurs`, `/gestion/utilisateurs/{id}`
+- **Écran maquette** : `#gestion-utilisateurs`
+- **Description** : liste paginée et filtrable (nom ou e-mail, rôle, établissement, actif) ; fiche : prénom, nom, e-mail, rôle, établissement, actif ; suppression après confirmation ; matrice des permissions affichée pour information (§5).
+- **Critères** : [ ] un administrateur ne peut pas se retirer son propre rôle administrateur ni se désactiver ; [ ] liste sans requête N+1.
+
+### Lot L3 : catalogue et menus
+
+#### F3.1 ⬜ Établissements
+
+- **Dépend de** : F2.1
+- **URL** : `/gestion/etablissements`
+- **Écran maquette** : `#gestion-etablissements` (sans contrat, contact ni horaires)
+- **Description** : liste filtrable (libellé, actif), création, modification du libellé, activation et désactivation. Affiche le nombre d'utilisateurs rattachés.
+- **Critères** : [ ] libellé unique ; [ ] un établissement désactivé disparaît du choix à l'inscription.
+
+#### F3.2 ⬜ Périodes
+
+- **Dépend de** : F3.1
+- **URL** : `/gestion/periodes`
+- **Description** : liste, création, modification (libellé, heure de début, délai de réservation en heures, position), activation et désactivation.
+- **Critères** : [ ] changer le délai n'affecte pas les repas déjà créés.
+
+#### F3.3 ⬜ Catégories de plats
+
+- **Dépend de** : F3.2
+- **URL** : `/gestion/categories`
+- **Description** : liste ordonnée, création, modification (libellé, position, limite de choix, obligatoire), activation et désactivation ; réordonnancement par glisser-déposer (Stimulus).
+- **Critères** : [ ] l'ordre est celui de la composition côté client.
+
+#### F3.4 ⬜ Fiches plats
+
+- **Dépend de** : F3.3
+- **URL** : `/gestion/plats`, `/gestion/plats/{id}`
+- **Écran maquette** : `#gestion-menus`, onglet « Fiches plats » ; fiche plat (dialogue) côté client
+- **Description** : liste filtrable (libellé, catégorie, label, allergène, actif) ; formulaire : libellé, catégorie, description, allergènes (14 cases), labels, valeurs nutritionnelles, photo facultative (JPEG ou PNG, 2 Mo maximum, redimensionnée), actif.
+- **Critères** : [ ] l'illustration générée s'affiche quand il n'y a pas de photo ; [ ] un plat désactivé reste affiché dans les repas existants.
+
+#### F3.5 ⬜ Création et composition d'un repas
+
+- **Dépend de** : F3.4
+- **URL** : `/gestion/repas/nouveau`, `/gestion/repas/{id}`
+- **Écran maquette** : `#gestion-menus`, éditeur de menu
+- **Description** : date, période, établissements ; puis, catégorie par catégorie, choix des plats proposés parmi les fiches actives (recherche) ; ordre des plats ; désignation du plat du jour ; sélection de la composition « suggestion du chef » (un plat par catégorie au plus).
+- **Règles** : RG-1, RG-2, RG-21 ; unicité date + période + établissement.
+- **Critères** : [ ] la date limite calculée est affichée et modifiable ; [ ] un repas sans plat ne peut pas être publié.
+
+#### F3.6 ⬜ Publication
+
+- **Dépend de** : F3.5
+- **Description** : publier ou dépublier un repas ; publier toute une semaine en une fois (depuis le planning).
+- **Critères** : [ ] un repas dépublié disparaît immédiatement côté client ; [ ] dépublier un repas avec des commandes demande une confirmation.
+
+#### F3.7 ⬜ Modification et suppression d'un repas
+
+- **Dépend de** : F3.6
+- **Description** : modifier date, période, établissements (D-6) avec recalcul de la date limite (RG-1) ; ajouter ou retirer des plats proposés (RG-13) ; supprimer (RG-13).
+- **Critères** : [ ] retirer un établissement qui a des commandes validées est refusé avec un message explicite.
+
+#### F3.8 ⬜ Planning de la semaine et duplication
+
+- **Dépend de** : F3.7
+- **URL** : `/gestion/planning`, `/gestion/planning/{annee}-S{semaine}`
+- **Écran maquette** : `#gestion-menus`, « Planning des menus »
+- **Description** : grille semaine (jours en colonnes) × périodes (lignes) ; chaque case montre le plat du jour, le statut (publié ou brouillon), le nombre de plats et d'établissements ; navigation de semaine en semaine ; filtre par établissement ; clic sur une case vide = création pré-remplie. Duplication d'un repas vers une autre date, et d'une semaine entière vers une autre semaine (RG-12).
+- **Critères** : [ ] dupliquer une semaine ne crée jamais de doublon date + période + établissement (les cases déjà remplies sont signalées et ignorées) ; [ ] aucune commande copiée (D-5).
+
+### Lot L4 : réservation
+
+#### F4.1 ⬜ Accueil client
+
+- **Dépend de** : F3.8, F2.7
+- **URL** : `/` (client)
+- **Écran maquette** : `#client-accueil`
+- **Description** : salutation selon l'heure (« Bonjour » / « Bonsoir ») et établissement ; carte « Votre prochain repas » (illustration, date, période, plats choisis, statut, lien vers la commande) ; carte « Prochaine clôture » (compte à rebours jusqu'à la prochaine date limite, plat du jour, bouton « Composer ce repas ») ; bandeau « Cette semaine » : un jour par colonne, état de chaque période (à commander, brouillon, commandé, clos, passé) ; dernières notifications.
+- **Critères** : [ ] un utilisateur non client est redirigé vers « Mon compte » ; [ ] le compte à rebours se met à jour sans recharger (Stimulus).
+
+#### F4.2 ⬜ Menus de la semaine
+
+- **Dépend de** : F4.1
+- **URL** : `/menus`, `/menus/{annee}-S{semaine}`
+- **Écran maquette** : `#client-menus`
+- **Description** : grille semaine × catégories, filtre par période ; pour chaque jour, son état ; chaque plat avec son illustration, ses labels et un avertissement si un allergène du profil est présent (RG-20) ; bandeau d'information rappelant les allergènes signalés ; clic sur un plat = fiche plat (description, allergènes, nutrition) ; clic sur un jour = composition (F4.3) ; vue « Jour » alternative ; état vide si aucun menu publié.
+- **Règles** : RG-3, RG-4, RG-19, RG-20.
+- **Critères** : [ ] seuls les repas de l'établissement du client apparaissent (D-2) ; [ ] utilisable sur mobile (défilement horizontal des jours).
+
+#### F4.3 ⬜ Composition du repas
+
+- **Dépend de** : F4.2
+- **URL** : `/menus/{date}/{periode}`
+- **Écran maquette** : `#client-jour`
+- **Description** : bandeau de jours et choix de période ; en-tête (date, période, heure, date limite) ; alerte « Clôture dans … » quand la date limite approche (moins de 24 h) ; catégorie par catégorie, cartes de plats sélectionnables, avec la mention « Obligatoire » ou « Facultatif » et la limite de choix ; plat du jour signalé ; « Retirer » par catégorie ; panneau « Votre plateau » : récapitulatif, bouton « Suggestion du chef » (applique la composition suggérée en écartant les plats contenant un allergène du profil), remarque pour la cuisine (140 caractères), bouton « Ajouter au panier » ou « Enregistrer les modifications ».
+- **Règles** : RG-3, RG-5, RG-6, RG-7, RG-9, RG-10, RG-20. Le premier plat choisi crée la commande en brouillon.
+- **Critères** :
+  - [ ] Dépasser la limite d'une catégorie est impossible (D-1).
+  - [ ] Après la date limite, la page est en lecture seule (D-1).
+  - [ ] Un plat non proposé dans ce repas ou un repas d'un autre établissement est refusé côté serveur (D-2).
+  - [ ] Les sélections se font sans rechargement de page (Turbo Frames ou Live Component).
+
+#### F4.4 ⬜ Panier et validation
+
+- **Dépend de** : F4.3
+- **URL** : `/panier`, `/panier/confirmation`
+- **Écran maquette** : `#client-panier` (sans prix ni plateaux ni retrait)
+- **Description** : bouton « Ma commande » dans l'en-tête avec le nombre de brouillons ; étapes Panier → Vérification → Confirmation ; liste des brouillons (repas, plats, remarque, date limite), modification ou retrait de chacun ; contrôle RG-8 avec message par commande incomplète ; confirmation = validation de tous les brouillons ; écran de confirmation ; e-mail récapitulatif ; notifications `commande_validee`.
+- **Critères** : [ ] un brouillon dont la date limite est passée est signalé et ne peut pas être validé ; [ ] validation de plusieurs commandes atomique (tout ou rien) ; [ ] un seul e-mail récapitulatif pour toutes les commandes validées ensemble.
+
+#### F4.5 ⬜ Mes commandes
+
+- **Dépend de** : F4.4
+- **URL** : `/mes-commandes`, `/mes-commandes/{id}`
+- **Écran maquette** : `#client-commandes`
+- **Description** : onglets « À venir », « Passées », « Annulées » avec compteurs ; regroupement par semaine ; pour chaque commande : date, période, heure, plats, statut ; détail d'une commande (plats par catégorie, remarque, historique des dates : création, validation, modification, annulation).
+- **Critères** : [ ] un client ne voit que ses commandes (RG-10) ; [ ] pagination des commandes passées.
+
+#### F4.6 ⬜ Modification et annulation
+
+- **Dépend de** : F4.5
+- **Description** : « Modifier » ouvre la composition (F4.3) sur la commande ; « Annuler » demande confirmation, passe la commande en annulée, notifie (`commande_annulee`). Boutons absents après la date limite.
+- **Règles** : RG-9 (D-3).
+- **Critères** : [ ] une requête directe d'annulation après la date limite est refusée (403) ; [ ] une commande annulée peut être recommandée avant la date limite.
+
+### Lot L5 : cuisine et pilotage
+
+#### F5.1 ⬜ Liste des commandes
+
+- **Dépend de** : F4.6
+- **URL** : `/gestion/commandes`, `/gestion/commandes/{id}`
+- **Écran maquette** : `#gestion-commandes`, « Liste des commandes » (sans validation en masse)
+- **Description** : recherche (convive, numéro, plat) ; filtres semaine, période, établissement, statut (onglets Tous, Brouillons, Validées, Annulées) ; tableau paginé : numéro, convive, établissement, date et période, composition, statut ; détail en lecture seule ; affichage en cartes sur mobile.
+- **Critères** : [ ] 50 commandes par page sans requête N+1 ; [ ] les filtres sont conservés dans l'URL.
+
+#### F5.2 ⬜ Synthèse de production
+
+- **Dépend de** : F5.1
+- **URL** : `/gestion/production`
+- **Écran maquette** : `#gestion-commandes`, « Synthèse de production »
+- **Description** : pour une date, une période et un ou tous les établissements : quantités par plat, groupées par catégorie, total par établissement et total général ; liste nominative (convive, plats, remarque) triée par nom puis prénom. Présentation « bon de cuisine ».
+- **Règles** : RG-11.
+- **Critères** : [ ] les totaux correspondent à la somme des commandes validées ; [ ] les remarques sont visibles dans la liste nominative.
+
+#### F5.3 ⬜ Impression et exports
+
+- **Dépend de** : F5.2
+- **Description** : feuille de style d'impression (`@media print`) pour la synthèse et la liste nominative ; export PDF (bibliothèque PHP sans binaire externe, par exemple dompdf) ; export CSV (séparateur point-virgule, UTF-8 avec BOM pour Excel) de la liste filtrée des commandes et de la synthèse.
+- **Critères** : [ ] le CSV s'ouvre correctement dans Excel avec les accents ; [ ] le PDF tient sur des pages A4 lisibles.
+
+#### F5.4 ⬜ Tableau de bord
+
+- **Dépend de** : F5.3
+- **URL** : `/gestion`
+- **Écran maquette** : `#gestion-accueil` (sans contrats ni validation)
+- **Description** : titre chiffré (« N repas commandés cette semaine ») ; indicateurs : commandes validées aujourd'hui, brouillons non validés dont la clôture approche, demandes client en attente, menus publiés / brouillons de la semaine suivante ; graphique des repas servis par semaine (12 dernières semaines, par période) ; « Prochaines échéances » (clôtures à venir avec nombre de commandes) ; production du jour.
+- **Critères** : [ ] chaque indicateur mène à la liste correspondante ; [ ] graphique en SVG généré côté serveur ou en JS sans dépendance externe.
+
+### Lot L6 : paramètres et mise en production
+
+#### F6.1 ⬜ Paramètres
+
+- **Dépend de** : F5.4
+- **URL** : `/gestion/parametres`
+- **Description** : durée d'inactivité de session en minutes (0 = désactivée), durée de conservation des commandes en jours (0 = illimitée). La déconnexion après inactivité est appliquée par un écouteur de requête.
+- **Critères** : [ ] après la durée d'inactivité, la requête suivante renvoie vers la connexion avec un message.
+
+#### F6.2 ⬜ Purge des commandes
+
+- **Dépend de** : F6.1
+- **Description** : commande `2ca:commandes:purger`, suppression en masse par requête DQL (RG-18), option `--simulation` qui affiche le nombre sans supprimer ; tâche planifiée OVH quotidienne.
+- **Critères** : [ ] durée 0 = aucune suppression ; [ ] exécution en moins de quelques secondes sur le volume réel.
+
+#### F6.3 ⬜ Mentions légales et données personnelles
+
+- **Dépend de** : F6.2
+- **URL** : `/mentions-legales`, `/donnees-personnelles`
+- **Description** : éditeur, hébergeur (OVH), données collectées, finalités, durées de conservation, droits des personnes ; aucun cookie autre que celui de session (pas de bandeau de consentement nécessaire).
+- **Critères** : [ ] liens présents dans le pied de page et sur la page de connexion.
+
+#### F6.4 ⬜ Recette complète et bascule
+
+- **Dépend de** : toutes les fonctionnalités précédentes
+- **Description** :
+  1. Recette complète sur le sous-domaine, avec les données réelles importées (F1.6).
+  2. Sauvegarde de l'ancienne base et de l'ancien dossier.
+  3. Choix d'un créneau sans repas réservable proche.
+  4. Mise en maintenance de l'ancienne application.
+  5. Import final, vérification des comptages.
+  6. Bascule du domaine `www.2ca-sdis.com` sur le dossier de la nouvelle application.
+  7. Vérification : connexion, menus, commande, production.
+  8. Arrêt de l'ancienne application (dossier conservé hors ligne quelques mois).
+- **Critères** : [ ] procédure écrite dans `docs/bascule.md` et répétée en recette ; [ ] retour arrière possible (ancien dossier et ancienne base intacts).
+
+---
+
+## 13. Points ouverts
+
+À trancher avant de développer la fonctionnalité concernée.
+
+| Fonctionnalité | Question |
+| --- | --- |
+| F1.1, F4.3 | La notion de catégorie **obligatoire** (maquette : « Plat » obligatoire) est-elle retenue ? Elle n'existe pas dans l'ancienne application. |
+| F2.7 | La maquette propose aussi, côté client, des notifications par e-mail : publication des menus, rappel la veille de la clôture, SMS. Elles ne sont pas retenues à ce jour. Le rappel avant clôture a été écarté explicitement. |
+| F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
+| F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
+| F1.6 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
+| F6.4 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
+
+---
+
+## 14. Journal de passation
+
+Une entrée par fonctionnalité terminée, la plus récente en haut. Le développeur suivant lit d'abord la dernière entrée.
+
+Modèle d'entrée :
+
+```markdown
+### <date> · F<numéro> <titre> · <nom du développeur>
+
+- **Réalisé** : ce qui a été livré, en quelques lignes.
+- **Vérification de F<numéro précédent>** : conforme, ou défauts trouvés et corrigés.
+- **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
+- **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
+```
+
+### 2026-12-08 · F0.1 à F0.3 Socle, qualité, connexion · Claude
+
+- **Réalisé** :
+  - Environnement Docker (PHP 8.4 + Apache, MySQL 8.0, Mailpit).
+  - Squelette Symfony 7.4 avec AssetMapper, Stimulus et Turbo ; JS des dépendances versionné (`assets/vendor/` retiré du `.gitignore`).
+  - PHPStan niveau 8, PHP-CS-Fixer, PHPUnit 12, Foundry, DAMA ; scripts Composer ; workflow GitHub Actions.
+  - Entité `Utilisateur` minimale (email, nom, prénom, rôles, mot de passe), `UtilisateurRepository` avec re-hash des anciens mots de passe, connexion par formulaire avec CSRF et limitation à 5 tentatives par minute, déconnexion, hiérarchie des rôles.
+  - Commande `jadica:utilisateur:creer` (mot de passe demandé de façon masquée).
+  - 9 tests (unitaires et fonctionnels), tous verts.
+- **Vérification de la fonctionnalité précédente** : sans objet (première passation).
+- **Décisions prises** : aucune hors de ce document.
+- **Points d'attention pour la suite** :
+  - **Rien n'est encore commité** : le premier développeur suivant committe l'existant (`F0.1 à F0.3 : socle, qualité, connexion`) avant de commencer F0.4.
+  - La page de connexion et `assets/styles/app.css` ont un style **provisoire** : F0.4 les remplace entièrement par la charte de la maquette.
+  - La CI GitHub n'a pas encore tourné (aucun push) : vérifier qu'elle passe au premier push.
+  - Les tests prennent environ 1 min 15 sous Windows, à cause du partage de fichiers entre Windows et Docker. Placer le projet dans WSL accélère nettement.
+  - Le binaire `docker` peut ne pas être dans le PATH d'un terminal ouvert avant l'installation de Docker Desktop : rouvrir le terminal.

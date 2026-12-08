@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <main class="carte-connexion">
+        <h1>Connexion</h1>
+
+        {% if erreur %}
+            <p class="alerte alerte--erreur" role="alert">
+                {{ erreur.messageKey|trans(erreur.messageData, 'security') }}
+            </p>
+        {% endif %}
+
+        <form method="post" action="{{ path('connexion') }}" class="formulaire">
+            <label for="email">Adresse e-mail</label>
+            <input type="email" id="email" name="email" value="{{ dernier_email }}" autocomplete="email" required autofocus>
+
+            <label for="mot_de_passe">Mot de passe</label>
+            <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+            <button type="submit" class="bouton">Se connecter</button>
+        </form>
+    </main>
+{% endblock %}

@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Tests\Factory\UtilisateurFactory;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+final class ConnexionTest extends WebTestCase
+{
+    use Factories;
+    use ResetDatabase;
+
+    private KernelBrowser $navigateur;
+
+    protected function setUp(): void
+    {
+        $this->navigateur = self::createClient();
+    }
+
+    public function testUnVisiteurAnonymeEstRedirigeVersLaConnexion(): void
+    {
+        $this->navigateur->request('GET', '/');
+
+        self::assertResponseRedirects('/connexion');
+    }
+
+    public function testLaPageDeConnexionAfficheLeFormulaire(): void
+    {
+        $this->navigateur->request('GET', '/connexion');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Connexion');
+        self::assertSelectorExists('input[name="email"]');
+        self::assertSelectorExists('input[name="mot_de_passe"]');
+    }
+
+    public function testUnMauvaisMotDePasseAfficheUneErreurEnFrancais(): void
+    {
+        UtilisateurFactory::createOne(['email' => 'chef@exemple.fr']);
+
+        $this->seConnecter('chef@exemple.fr', 'mauvais-mot-de-passe');
+
+        self::assertResponseRedirects('/connexion');
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.alerte--erreur', 'Identifiants invalides');
+    }
+
+    public function testUnUtilisateurSeConnecteEtArriveSurLAccueil(): void
+    {
+        UtilisateurFactory::createOne(['email' => 'client@exemple.fr', 'prenom' => 'Camille']);
+
+        $this->seConnecter('client@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
+
+        self::assertResponseRedirects('/');
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('h1', 'Bonjour Camille');
+    }
+
+    public function testLEmailEstInsensibleALaCasse(): void
+    {
+        UtilisateurFactory::createOne(['email' => 'client@exemple.fr']);
+
+        $this->seConnecter('Client@Exemple.FR', UtilisateurFactory::MOT_DE_PASSE);
+
+        self::assertResponseRedirects('/');
+    }
+
+    public function testUnUtilisateurSeDeconnecte(): void
+    {
+        $this->navigateur->loginUser(UtilisateurFactory::createOne());
+
+        $this->navigateur->request('GET', '/deconnexion');
+
+        self::assertResponseRedirects('/connexion');
+        $this->navigateur->request('GET', '/');
+        self::assertResponseRedirects('/connexion');
+    }
+
+    private function seConnecter(string $email, string $motDePasse): void
+    {
+        $this->navigateur->request('GET', '/connexion');
+        $this->navigateur->submitForm('Se connecter', [
+            'email' => $email,
+            'mot_de_passe' => $motDePasse,
+        ]);
+    }
+}

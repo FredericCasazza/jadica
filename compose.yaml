@@ -1,0 +1,33 @@
+# Environnement de développement local uniquement (la production est un hébergement mutualisé OVH).
+services:
+  php:
+    build: docker/php
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www/app
+    environment:
+      XDEBUG_MODE: "${XDEBUG_MODE:-off}"
+    depends_on:
+      - bdd
+
+  bdd:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: jadica
+      MYSQL_USER: jadica
+      MYSQL_PASSWORD: jadica
+      MYSQL_ROOT_PASSWORD: racine
+    ports:
+      - "3306:3306"
+    volumes:
+      - donnees_bdd:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+
+volumes:
+  donnees_bdd:

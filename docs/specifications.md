@@ -25,10 +25,14 @@ Vous travaillez seul sur une fonctionnalité, en relais : un développeur vous a
 ### Ce que vous devez faire, dans cet ordre
 
 1. **Lire** l'état d'avancement ci-dessous, puis les sections 1 à 11 si vous ne les connaissez pas.
-2. **Vérifier la dernière fonctionnalité terminée** (indiquée ci-dessous) :
-   - lancer `docker compose up -d`, puis `docker compose exec php composer qualite` : tout doit passer ;
-   - relire son code et vérifier chacun de ses critères d'acceptation, à la main dans le navigateur et par les tests ;
-   - si un critère n'est pas rempli ou si un défaut apparaît, **le corriger avant toute autre chose**, puis le noter dans le journal de passation (§14).
+2. **Faire la revue critique de la dernière fonctionnalité terminée** (indiquée ci-dessous). Ne présumez pas que le travail du développeur précédent est correct : relisez-le comme un relecteur exigeant qui doit l'accepter ou le refuser.
+   - Lancer `docker compose up -d`, puis `docker compose exec php composer qualite` : tout doit passer.
+   - **Ce qu'il fallait faire** : chaque élément de la description et chaque critère d'acceptation de la fonctionnalité (§12) est réalisé, ainsi que les règles RG concernées et la définition de « terminé » (§11). Vérifier à la main dans le navigateur, pas seulement par les tests. Rien n'est fait en dehors du périmètre.
+   - **Comment il fallait le faire** : relire tout le code ajouté ou modifié (`git show` / `git diff` du commit de la fonctionnalité) au regard des conventions (§3) et des bonnes pratiques Symfony : logique métier hors des contrôleurs (services, entités, Workflow), droits vérifiés par des Voters, validation par contraintes, pas de requête N+1, pas de duplication, nommage clair, pas de code mort ni de solution de contournement, sécurité (CSRF, échappement, contrôle d'accès, données exposées), accessibilité et fidélité à la maquette pour les écrans.
+   - **Les tests** : ils couvrent chaque critère d'acceptation et chaque règle RG concernée, le cas nominal **et** les cas limites et d'erreur (données invalides, valeurs aux bornes, dates limites dépassées, utilisateur anonyme, rôle insuffisant, ressource d'un autre établissement ou d'un autre utilisateur, ressource inexistante). Chaque test vérifie réellement un résultat (pas seulement un code HTTP 200). Pour juger de la couverture : `docker compose exec -e XDEBUG_MODE=coverage php bin/phpunit --coverage-text`, en regardant les classes de la fonctionnalité (une ligne couverte n'est pas pour autant testée : vérifier aussi les assertions).
+   - **Présenter la revue au responsable du projet** : ce qui est conforme, les défauts trouvés (avec leur gravité), les tests manquants, les améliorations proposées.
+   - **Corriger avant toute autre chose** les défauts et ajouter les tests manquants. Une refonte qui dépasse la correction d'un défaut (changement de conception, de modèle de données) est d'abord soumise au responsable du projet.
+   - Consigner la revue et les corrections dans le journal de passation (§14) et les committer (`Revue de F<numéro> : <résumé des corrections>`).
 3. **Analyser la fonctionnalité suivante** (indiquée ci-dessous), **et elle seule** :
    - **demander d'abord l'accord du responsable du projet**, avec exactement cette phrase : « Puis-je démarrer l'analyse de la fonctionnalité F<numéro> : <titre> ? », et attendre un oui explicite ;
    - relire ses dépendances, ses règles RG et ses critères, repérer les fichiers à créer ou modifier (entités, migrations, contrôleurs, formulaires, Voters, gabarits, tests) ;
@@ -44,7 +48,7 @@ Vous travaillez seul sur une fonctionnalité, en relais : un développeur vous a
    - ajouter une entrée au journal de passation (§14) ;
    - committer sur la branche `develop` avec le message `F<numéro> : <titre de la fonctionnalité>`, documentation comprise.
 
-Ne commencez jamais une fonctionnalité si la vérification de la précédente échoue. N'enchaînez jamais l'analyse et le développement sans les deux accords : le responsable du projet doit toujours savoir ce que vous faites et où vous en êtes. Prévenez-le aussi à la fin de chaque étape (vérification faite, analyse présentée, développement terminé, main passée). Ne modifiez pas le périmètre (§1) ni les décisions de ce document sans accord du responsable du projet.
+Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas faite et ses défauts corrigés. N'enchaînez jamais l'analyse et le développement sans les deux accords : le responsable du projet doit toujours savoir ce que vous faites et où vous en êtes. Prévenez-le aussi à la fin de chaque étape (revue présentée, corrections faites, analyse présentée, développement terminé, main passée). Ne modifiez pas le périmètre (§1) ni les décisions de ce document sans accord du responsable du projet.
 
 ### État d'avancement
 
@@ -910,7 +914,7 @@ Modèle d'entrée :
 ### <date> · F<numéro> <titre> · <nom du développeur>
 
 - **Réalisé** : ce qui a été livré, en quelques lignes.
-- **Vérification de F<numéro précédent>** : conforme, ou défauts trouvés et corrigés.
+- **Revue de F<numéro précédent>** : ce qui est conforme ; défauts trouvés (code, bonnes pratiques, tests manquants) et corrections apportées.
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```

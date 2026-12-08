@@ -14,7 +14,7 @@
     <main class="erreur">
         <a href="{{ path('accueil') }}" class="brand"><twig:Logo /><span class="sr-only">{{ 'navigation.accueil'|trans }}</span></a>
         <div class="panel">
-            <twig:EtatVide icone="{{ icone }}" titre="{{ ('erreur.' ~ cle ~ '.titre')|trans }}" texte="{{ ('erreur.' ~ cle ~ '.texte')|trans }}">
+            <twig:EtatVide niveau="1" icone="{{ icone }}" titre="{{ ('erreur.' ~ cle ~ '.titre')|trans }}" texte="{{ ('erreur.' ~ cle ~ '.texte')|trans }}">
                 <twig:Lien href="{{ path('accueil') }}" variante="primary">{{ 'erreur.retour_accueil'|trans }}</twig:Lien>
             </twig:EtatVide>
             <p class="erreur-code small muted">{{ 'erreur.code'|trans({'%code%': status_code}) }}</p>

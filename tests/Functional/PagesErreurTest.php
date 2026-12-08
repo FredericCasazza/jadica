@@ -8,7 +8,7 @@ use App\Entity\Utilisateur;
 use App\Tests\Factory\UtilisateurFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Twig\Environment;
+use Symfony\Component\ErrorHandler\ErrorRenderer\ErrorRendererInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -32,8 +32,7 @@ final class PagesErreurTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(404);
         self::assertPageTitleContains('Page introuvable');
-        self::assertSelectorTextContains('h3', 'Page introuvable');
-        self::assertSelectorExists('.erreur a.btn[href="/"]');
+        $this->verifierPageErreur('Page introuvable', '404');
         $this->verifierAucuneTraceTechnique((string) $this->navigateur->getResponse()->getContent());
     }
 
@@ -44,8 +43,7 @@ final class PagesErreurTest extends WebTestCase
         $this->navigateur->request('GET', '/gestion');
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSelectorTextContains('h3', 'Accès refusé');
-        self::assertSelectorExists('.erreur a.btn[href="/"]');
+        $this->verifierPageErreur('Accès refusé', '403');
         $this->verifierAucuneTraceTechnique((string) $this->navigateur->getResponse()->getContent());
     }
 
@@ -54,26 +52,31 @@ final class PagesErreurTest extends WebTestCase
         $this->navigateur->request('GET', '/deconnexion');
 
         self::assertResponseStatusCodeSame(405);
-        self::assertSelectorTextContains('h3', 'La demande n\'a pas abouti');
-        self::assertSelectorTextContains('.erreur-code', '405');
-        self::assertSelectorExists('.erreur a.btn[href="/"]');
+        $this->verifierPageErreur('La demande n\'a pas abouti', '405');
+        $this->verifierAucuneTraceTechnique((string) $this->navigateur->getResponse()->getContent());
     }
 
-    public function testLaPage500SAfficheSansUtilisateurNiTraceTechnique(): void
+    public function testUneExceptionAfficheLaPage500SansTraceTechnique(): void
     {
-        $twig = self::getContainer()->get(Environment::class);
-        $exception = new \RuntimeException('SQLSTATE[HY000] secret de connexion');
+        // Le moteur de rendu des erreurs de Symfony, tel que l'appelle le contrôleur d'erreur sur une exception non rattrapée.
+        /** @var ErrorRendererInterface $moteur */
+        $moteur = self::getContainer()->get('error_renderer');
+        $rendu = $moteur->render(new \RuntimeException('SQLSTATE[HY000] secret de connexion'));
 
-        $html = $twig->render('@Twig/Exception/error500.html.twig', [
-            'status_code' => 500,
-            'status_text' => 'Internal Server Error',
-            'exception' => $exception,
-        ]);
-
-        self::assertStringContainsString('Une erreur est survenue', $html);
+        self::assertSame(500, $rendu->getStatusCode());
+        $html = $rendu->getAsString();
+        self::assertStringContainsString('<h1>Une erreur est survenue</h1>', $html);
         self::assertStringContainsString('href="/"', $html);
         self::assertStringNotContainsString('SQLSTATE', $html);
         $this->verifierAucuneTraceTechnique($html);
+    }
+
+    private function verifierPageErreur(string $titre, string $code): void
+    {
+        self::assertSelectorCount(1, 'h1');
+        self::assertSelectorTextSame('.erreur h1', $titre);
+        self::assertSelectorTextContains('.erreur-code', $code);
+        self::assertSelectorTextSame('.erreur a.btn[href="/"]', 'Revenir à l\'accueil');
     }
 
     private function verifierAucuneTraceTechnique(string $html): void

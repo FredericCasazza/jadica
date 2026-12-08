@@ -5,3 +5,5 @@ twig:
 when@test:
     twig:
         strict_variables: true
+        # Les tests sans débogage (pages d'erreur) compileraient sinon les gabarits une fois pour toutes dans var/cache/test.
+        auto_reload: true

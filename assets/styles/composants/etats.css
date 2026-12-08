@@ -9,6 +9,8 @@
     justify-items: center;
     gap: 10px;
 
+    /* Même apparence quel que soit le niveau du titre (composant EtatVide). */
+    & :is(h1, h2) { font: 600 16px/1.55 var(--sans); letter-spacing: normal; font-variation-settings: normal; }
     & p { color: var(--muted); }
     & .btn { margin: 8px 4px 0; }
 }

@@ -919,6 +919,16 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-08 · Revue de F0.5 Pages d'erreur · Claude
+
+- **Conforme** : les deux critères (retour à l'accueil, aucune trace technique sans débogage) ; pages 403, 404, 500 et générique en français, vues en clair, sombre et mobile ; gabarit commun sans dépendance à l'utilisateur, à la base ni à la session ; textes dans les traductions ; pas de code PHP ajouté, donc pas de couverture à mesurer.
+- **Défauts trouvés et corrigés** :
+  - *moyen, accessibilité (RGAA 9.1)* : les pages d'erreur n'avaient aucun titre de niveau 1, leur titre était un `h3`. Le composant `EtatVide` prend un paramètre `niveau` (3 par défaut) ; les pages d'erreur passent `niveau="1"`. `etats.css` garde la même apparence quel que soit le niveau ;
+  - *moyen, test* : le test de la page 500 rendait le gabarit directement, sans passer par Symfony. Il passe maintenant par le service `error_renderer`, celui qu'appelle le contrôleur d'erreur sur une exception non rattrapée (choix du gabarit, mode sans débogage, code 500) ;
+  - *moyen, environnement de test* : les tests sans débogage (pages d'erreur) compilaient les gabarits une fois pour toutes dans `var/cache/test` : une modification de gabarit n'était plus vue et ces tests restaient verts à tort. `twig.auto_reload: true` en environnement de test (`config/packages/twig.yaml`) ;
+  - *mineur* : apostrophe typographique isolée dans `erreur.code`, alignée sur le reste du fichier.
+- **Tests** : chaque page vérifie un seul `h1`, son texte exact, le code d'erreur et le libellé du bouton de retour ; la page générique (405) vérifie aussi l'absence de trace technique. Les corrections ont été retirées une à une pour s'assurer que les tests échouent sans elles. Un test « la 404 n'envoie pas de cookie de session » a été essayé puis écarté : il passait aussi sans le bloc `toasts` vidé (une session vide n'envoie pas de cookie), il ne prouvait donc rien.
+
 ### 2026-12-08 · F0.5 Pages d'erreur · Claude
 
 - **Réalisé** :

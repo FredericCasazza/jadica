@@ -1,8 +1,11 @@
-{# Écran vide : icône, titre, explication et action éventuelle (bloc content). #}
-{% props icone = 'info', titre, texte %}
+{#
+    Écran vide : icône, titre, explication et action éventuelle (bloc content).
+    niveau : niveau du titre (1 à 3) ; 1 quand l'état vide est le contenu principal de la page (pages d'erreur).
+#}
+{% props icone = 'info', titre, texte, niveau = 3 %}
 <div {{ attributes.defaults({class: 'empty'}) }}>
     <div class="empty-ic"><twig:Icone nom="{{ icone }}" taille="28" /></div>
-    <h3>{{ titre }}</h3>
+    <h{{ niveau }}>{{ titre }}</h{{ niveau }}>
     <p>{{ texte }}</p>
     {% block content %}{% endblock %}
 </div>

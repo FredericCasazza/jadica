@@ -73,7 +73,7 @@ accueil:
 
 erreur:
     retour_accueil: Revenir à l'accueil
-    code: 'Code d’erreur : %code%'
+    code: "Code d'erreur : %code%"
     introuvable:
         titre: Page introuvable
         texte: Cette page n'existe pas ou a été déplacée.

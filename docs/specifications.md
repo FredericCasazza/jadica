@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F0.5** : Pages d'erreur |
-| Fonctionnalité suivante, **à réaliser** | **F0.6** : Déploiement et recette |
+| Dernière fonctionnalité terminée, **à vérifier** | **F0.5** : Pages d'erreur (revue faite et corrigée, voir §14 ; la prochaine revue porte sur F0.6) |
+| Fonctionnalité suivante, **à réaliser** | **F0.6** : Déploiement et recette. Développée et commitée ; reste l'installation de la recette sur le serveur OVH (voir F0.6 et §14). |
 
 ---
 
@@ -571,7 +571,9 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
   - `public/.htaccess` (symfony/apache-pack).
   - Sur le serveur : `.env.local` avec `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN` (jamais versionné).
   - Sous-domaine de recette pointé sur `public/`, base de recette dédiée.
-- **Critères** : [ ] la recette affiche la page de connexion ; [ ] un second déploiement sans changement ne casse rien ; [ ] la procédure est décrite dans `docs/deploiement.md`.
+- **Critères** : [ ] la recette affiche la page de connexion (vérifié en répétition locale, reste à faire sur le serveur OVH) ; [x] un second déploiement sans changement ne casse rien (répétition locale) ; [x] la procédure est décrite dans `docs/deploiement.md`.
+- **Fait** : `bin/deployer`, `.ovhconfig`, `docs/deploiement.md`, journaux de production dans `var/log/`, contrôle « production » dans la CI, répétition locale du déploiement (voir §14).
+- **Reste à faire** : préparer l'hébergement OVH (base, multisite sur `recette/public`, SSL), faire le premier déploiement de la recette en suivant `docs/deploiement.md`, puis cocher le premier critère et passer le statut à ✅.
 
 ### Lot L1 : données
 
@@ -901,6 +903,7 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 | F1.6 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F1.2, F3.4 | Illustration des plats : le composant `Assiette` attend une forme (`FormeAssiette`) et trois couleurs. Faut-il les stocker sur `Plat` (choisies dans la fiche plat) ou les déduire de la catégorie ? Option la plus simple : deux champs nullables sur `Plat`, avec une valeur par défaut par catégorie. |
 | F6.4 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
+| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`). |
 
 ---
 
@@ -918,6 +921,24 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-08 · F0.6 Déploiement et recette · Claude
+
+- **Réalisé** :
+  - `bin/deployer` (shell POSIX, exécutable) : vérifie `.env.local` (`APP_ENV=prod`), PHP 8.4 et l'absence de fichier suivi modifié sur le serveur, puis `git pull --ff-only`, `composer install --no-dev --optimize-autoloader`, `asset-map:compile`, migrations, `cache:clear`. S'arrête à la première erreur. Commandes PHP et Composer réglables (`PHP`, `COMPOSER_BIN` ; pas `COMPOSER`, qui est le nom du fichier `composer.json` pour Composer).
+  - `.ovhconfig` : PHP 8.4, `environment=production`.
+  - `public/.htaccess` existait déjà (`symfony/apache-pack`), inchangé.
+  - `docs/deploiement.md` : préparation OVH, PHP et Composer en SSH, premier déploiement, modèle de `.env.local`, premier administrateur, déploiements suivants, retour arrière, journaux, répétition locale.
+  - CI : tâche « production » (shellcheck du script, `composer install --no-dev`, `lint:container` en `prod`, `asset-map:compile`).
+  - Répétition locale dans un conteneur jetable (image de développement, Apache, base `jadica_recette`) : premier déploiement (migration appliquée), page de connexion et page 404 servies en `prod` avec les ressources compilées ; second déploiement sans changement sans effet ni casse ; mise à jour réelle (nouveau commit) prise en compte ; garde-fous vérifiés (fichier modifié sur le serveur, `.env.local` absent).
+- **Revue de F0.5** : voir l'entrée suivante.
+- **Défaut trouvé et corrigé** : `symfony/monolog-bundle` était en `require-dev` alors que le bundle est actif dans tous les environnements : `composer install --no-dev` aurait rendu l'application inutilisable en production. Il passe en `require` (mêmes versions). En production, les journaux vont dans `var/log/prod-AAAA-MM-JJ.log` (30 jours) au lieu de `php://stderr`, peu accessible sur un mutualisé ; les dépréciations ne sont plus journalisées en production.
+- **Décisions prises** (propositions de l'analyse, sans objection du responsable du projet) : `develop` en recette et `main` en production ; recette non protégée (elle n'affiche que la connexion) ; HTTPS imposé par l'option SSL du multisite OVH, pas par `.htaccess` ; `.env.local` ajoute `APP_DEBUG=0` et `DEFAULT_URI` aux variables prévues ; pas de `composer dump-env prod`.
+- **Points d'attention pour la suite** :
+  - **F0.6 n'est pas encore ✅** : le premier critère demande la recette réelle sur OVH, à laquelle je n'ai pas accès. Le développeur suivant (ou le responsable du projet) suit `docs/deploiement.md`, vérifie la page de connexion en HTTPS, coche le critère et passe le statut à ✅ avant de commencer F1.1. Vérifier aussi les points du §13 (PHP 8.4, `.ovhconfig`, HTTPS derrière le proxy) ;
+  - la tâche « production » de la CI n'a pas encore tourné : elle tournera au prochain push ;
+  - à partir de maintenant, chaque fonctionnalité est déployée et vérifiée en recette (§11) ;
+  - aucune identité git n'est configurée sur ce poste : les commits sont faits avec celle des commits précédents (`git -c user.name=… -c user.email=…`).
 
 ### 2026-12-08 · Revue de F0.5 Pages d'erreur · Claude
 

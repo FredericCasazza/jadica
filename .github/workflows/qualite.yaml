@@ -56,3 +56,33 @@ jobs:
 
       - name: Tests
         run: composer tests
+
+  # Monte l'application comme sur le serveur (bin/deployer) : sans les dépendances de développement, en prod.
+  production:
+    runs-on: ubuntu-latest
+
+    env:
+      APP_ENV: prod
+      APP_DEBUG: '0'
+      APP_SECRET: secret-de-la-ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_mysql, zip
+          coverage: none
+
+      - name: Script de déploiement
+        run: shellcheck bin/deployer
+
+      - name: Dépendances de production
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Conteneur de production
+        run: php bin/console lint:container
+
+      - name: Ressources
+        run: php bin/console asset-map:compile

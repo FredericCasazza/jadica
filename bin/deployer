@@ -1,0 +1,59 @@
+#!/bin/sh
+# Déploie 2CA sur l'hébergement OVH (recette ou production). À lancer en SSH, depuis n'importe quel dossier :
+#
+#     bin/deployer
+#
+# La branche déployée est celle du dépôt sur le serveur : develop en recette, main en production.
+# Procédure complète, premier déploiement compris : docs/deploiement.md.
+#
+# Variables facultatives :
+#   PHP           commande PHP 8.4 (défaut : php)
+#   COMPOSER_BIN  commande Composer (défaut : composer)
+#
+# Le script s'arrête à la première erreur. Il peut être relancé sans risque : chaque étape est sans effet si
+# rien n'a changé.
+set -eu
+
+cd "$(dirname "$0")/.."
+
+PHP="${PHP:-php}"
+COMPOSER_BIN="${COMPOSER_BIN:-composer}"
+
+etape() {
+    printf '\n==> %s\n' "$1"
+}
+
+erreur() {
+    printf '\nErreur : %s\n' "$1" >&2
+    exit 1
+}
+
+etape "Vérifications"
+[ -f .env.local ] || erreur ".env.local est absent : le créer d'abord (voir docs/deploiement.md)."
+grep -Eq "^APP_ENV=[\"']?prod[\"']?[[:space:]]*$" .env.local || erreur ".env.local doit contenir APP_ENV=prod."
+command -v "$PHP" >/dev/null 2>&1 || erreur "commande PHP introuvable : $PHP (variable PHP)."
+"$PHP" -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);' || erreur "PHP 8.4 est requis, $PHP donne $("$PHP" -r 'echo PHP_VERSION;')."
+# Une modification faite à la main sur le serveur serait écrasée ou bloquerait la mise à jour : on refuse.
+if ! git diff --quiet || ! git diff --cached --quiet; then
+    erreur "des fichiers suivis ont été modifiés sur le serveur (git status)."
+fi
+printf 'Branche %s, version actuelle %s\n' "$(git rev-parse --abbrev-ref HEAD)" "$(git rev-parse --short HEAD)"
+
+etape "Récupération du code"
+git pull --ff-only
+printf 'Version déployée : %s\n' "$(git log -1 --format='%h %s')"
+
+etape "Dépendances PHP"
+# shellcheck disable=SC2086 # COMPOSER_BIN peut valoir « php ~/composer.phar ».
+$COMPOSER_BIN install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+etape "Ressources (CSS, JS, polices)"
+"$PHP" bin/console asset-map:compile
+
+etape "Base de données"
+"$PHP" bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+
+etape "Cache"
+"$PHP" bin/console cache:clear
+
+etape "Déploiement terminé"

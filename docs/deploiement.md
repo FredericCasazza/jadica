@@ -1,0 +1,137 @@
+# Déploiement de 2CA
+
+Procédure de déploiement sur l'hébergement mutualisé OVH (offre Pro ou Performance, accès SSH), pour la **recette** et la **production**. Les deux sites tournent sur le même hébergement, chacun dans son dossier, avec sa propre base et son propre `.env.local`.
+
+| Site | Adresse (exemple) | Dossier sur l'hébergement | Branche | Base |
+| --- | --- | --- | --- | --- |
+| Recette | `recette.2ca-sdis.com` | `~/recette` | `develop` | base de recette dédiée |
+| Production | `2ca-sdis.com` | `~/production` | `main` | base de production |
+
+Le déploiement se fait **en SSH, sur le serveur**, avec le script `bin/deployer`. Il ne transfère rien depuis le poste de travail : le serveur récupère le code sur GitHub (dépôt public, lecture en HTTPS, sans clé).
+
+---
+
+## 1. Préparer l'hébergement (une fois par site)
+
+Dans l'espace client OVH :
+
+1. **Base de données** : créer une base MySQL pour le site. Noter le serveur, le nom de la base, l'utilisateur, le mot de passe et la **version de MySQL** (à reporter dans `DATABASE_URL`).
+2. **Multisite** : ajouter le domaine ou le sous-domaine, avec comme dossier racine `recette/public` (ou `production/public`). La racine du site est toujours le dossier `public/` : le reste du projet (`.env.local`, `var/`, `vendor/`) n'est pas accessible depuis le web.
+3. **SSL** : activer le certificat (Let's Encrypt) sur le multisite, puis la redirection vers HTTPS proposée par OVH. Rien n'est forcé dans `public/.htaccess`.
+4. **SSH** : vérifier que l'accès SSH est actif et que la connexion fonctionne (`ssh <identifiant>@<serveur>`).
+
+## 2. Vérifier PHP et Composer en SSH (une fois)
+
+```sh
+php -v
+composer --version
+```
+
+- **PHP** doit être en version 8.4. Le fichier `.ovhconfig` du projet demande PHP 8.4 pour le site (`app.engine.version=8.4`, `environment=production`). Si `php -v` donne une autre version en SSH, utiliser le binaire complet, par exemple `/usr/local/php8.4/bin/php -v`, et le passer au script par la variable `PHP` (voir §5). Après le premier déploiement, vérifier aussi la version vue par le site : en cas d'écart, Composer affiche une erreur de version de PHP au lieu de la page de connexion.
+- **Composer** : s'il est absent, l'installer dans le dossier personnel (pas dans le projet) :
+
+  ```sh
+  mkdir -p ~/bin
+  cd ~/bin
+  php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+  php composer-setup.php --filename=composer
+  rm composer-setup.php
+  ```
+
+  puis lancer le script avec `COMPOSER_BIN="php $HOME/bin/composer"` (ou ajouter `~/bin` au `PATH` dans `~/.profile`).
+
+## 3. Premier déploiement d'un site
+
+```sh
+cd ~
+git clone --branch develop https://github.com/FredericCasazza/jadica.git recette
+cd recette
+```
+
+(`--branch main` et le dossier `production` pour la production.)
+
+Créer `.env.local` **à la main, sur le serveur** (il n'est jamais versionné) :
+
+```sh
+# Recette 2CA : secrets et réglages du serveur. Ne jamais versionner ce fichier.
+APP_ENV=prod
+APP_DEBUG=0
+APP_SECRET=<32 caractères hexadécimaux, voir ci-dessous>
+DATABASE_URL="mysql://<utilisateur>:<mot de passe>@<serveur>:3306/<base>?serverVersion=<version MySQL, ex. 8.0.40>&charset=utf8mb4"
+MAILER_DSN=smtp://<utilisateur>:<mot de passe>@<serveur SMTP>:587
+DEFAULT_URI=https://recette.2ca-sdis.com
+```
+
+- `APP_SECRET` : une valeur différente par site, générée par `php -r "echo bin2hex(random_bytes(16)), PHP_EOL;"`.
+- `APP_DEBUG=0` : indispensable, sinon Symfony affiche sa page de débogage au lieu des pages d'erreur de l'application.
+- `DEFAULT_URI` : adresse du site, utilisée pour les liens des e-mails envoyés depuis la console.
+- Un mot de passe qui contient des caractères spéciaux (`@`, `:`, `/`, `#`…) doit être encodé dans `DATABASE_URL` (`@` devient `%40`).
+- Protéger le fichier : `chmod 600 .env.local`.
+
+Lancer le déploiement :
+
+```sh
+bin/deployer
+```
+
+Le script crée les tables (migrations). Créer ensuite le premier administrateur (le mot de passe est demandé de façon masquée) :
+
+```sh
+php bin/console jadica:utilisateur:creer
+```
+
+Vérifier dans le navigateur : l'adresse du site affiche la page de connexion 2CA, en HTTPS ; une adresse inexistante affiche la page « Page introuvable » de l'application.
+
+## 4. Déploiements suivants
+
+Pousser d'abord le code sur GitHub (`develop` pour la recette, `main` pour la production), puis :
+
+```sh
+cd ~/recette
+bin/deployer
+```
+
+Le script :
+
+1. vérifie que `.env.local` existe et contient `APP_ENV=prod`, que PHP est en version 8.4 et qu'aucun fichier suivi n'a été modifié sur le serveur ;
+2. récupère le code (`git pull --ff-only`, sans fusion) ;
+3. installe les dépendances PHP sans celles de développement (`composer install --no-dev --optimize-autoloader`) ;
+4. compile les ressources dans `public/assets/` (`asset-map:compile`) ;
+5. applique les migrations (`doctrine:migrations:migrate`) ;
+6. vide le cache (`cache:clear`).
+
+Il s'arrête à la première erreur, avec un message en français. Il peut être relancé autant de fois que nécessaire : sans changement, chaque étape ne fait rien.
+
+Pendant le déploiement (quelques dizaines de secondes), le site peut répondre en erreur : déployer la production en dehors des heures de commande.
+
+## 5. Variables du script
+
+| Variable | Rôle | Défaut |
+| --- | --- | --- |
+| `PHP` | Commande PHP 8.4 | `php` |
+| `COMPOSER_BIN` | Commande Composer | `composer` |
+
+Exemple :
+
+```sh
+PHP=/usr/local/php8.4/bin/php COMPOSER_BIN="/usr/local/php8.4/bin/php $HOME/bin/composer" bin/deployer
+```
+
+## 6. En cas de problème
+
+- **Le script refuse de démarrer car des fichiers ont été modifiés** : on ne modifie jamais le code sur le serveur. Voir les fichiers avec `git status`, les annuler avec `git checkout -- <fichier>`, corriger dans le dépôt et redéployer.
+- **`git pull` refuse la mise à jour (historique divergent)** : la branche a été réécrite sur GitHub. Vérifier avec le responsable du projet avant de lancer `git reset --hard origin/<branche>`.
+- **Revenir à la version précédente** : `git log --oneline -5` pour retrouver la version, puis `git checkout <version>` et relancer les étapes 3 à 6 du script à la main. Une migration déjà appliquée n'est pas annulée : en tenir compte avant de revenir en arrière. Revenir ensuite sur la branche (`git checkout develop`) avant le prochain `bin/deployer`.
+- **Erreur 500** : consulter les journaux de l'application, `var/log/prod-AAAA-MM-JJ.log` (un fichier par jour, gardé 30 jours). Seules les erreurs y sont écrites, avec les messages qui les précèdent.
+- **Les liens générés ou les cookies ne sont pas en HTTPS** : l'application ne voit pas qu'elle est derrière le proxy HTTPS d'OVH. Il faut alors déclarer ce proxy à Symfony (`framework.trusted_proxies` et `trusted_headers`, valeur lue dans une variable `TRUSTED_PROXIES` de `.env.local`) : c'est une modification du dépôt, à faire comme une correction, pas sur le serveur.
+
+## 7. Répéter un déploiement en local
+
+Pour tester `bin/deployer` sans serveur, dans un conteneur jetable construit sur l'image de développement :
+
+```powershell
+docker compose exec bdd mysql -uroot -pracine -e "CREATE DATABASE IF NOT EXISTS jadica_recette; GRANT ALL ON jadica_recette.* TO 'jadica'@'%';"
+docker run -d --name jadica-repetition --network jadica_default -p 8091:80 -v "${PWD}:/depot:ro" --entrypoint sleep jadica-php infinity
+```
+
+Puis, dans le conteneur (`docker exec -it -w / jadica-repetition bash`) : cloner `/depot` dans `/var/www/app`, y créer un `.env.local` de production pointant sur `mysql://jadica:jadica@bdd:3306/jadica_recette`, lancer `bin/deployer`, donner `var/` à Apache (`chown -R www-data var`) et le démarrer (`apache2ctl start`). Le site répond sur http://localhost:8091. Supprimer ensuite le conteneur (`docker rm -f jadica-repetition`) et la base.

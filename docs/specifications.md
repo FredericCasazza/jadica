@@ -924,8 +924,8 @@ Modèle d'entrée :
 - **Vérification de la fonctionnalité précédente** : sans objet (première passation).
 - **Décisions prises** : aucune hors de ce document.
 - **Points d'attention pour la suite** :
-  - L'existant est commité sur `develop` (`F0.1 à F0.3 : environnement, qualité et connexion`), avec un `.gitattributes` qui impose les fins de ligne LF (indispensable pour `bin/console` dans le conteneur). Rien n'est encore poussé, `main` n'a aucun commit.
+  - L'existant est commité sur `develop` (`F0.1 à F0.3 : environnement, qualité et connexion`), avec un `.gitattributes` qui impose les fins de ligne LF (indispensable pour `bin/console` dans le conteneur). La branche `develop` est poussée sur GitHub (dépôt public, `develop` est la branche par défaut) ; `main` n'existe pas encore.
   - La page de connexion et `assets/styles/app.css` ont un style **provisoire** : F0.4 les remplace entièrement par la charte de la maquette.
-  - La CI GitHub n'a pas encore tourné (aucun push) : vérifier qu'elle passe au premier push.
+  - La CI GitHub tourne sur chaque push vers `develop` et `main` et sur les pull requests ; son premier passage est vert.
   - Les tests prennent environ 1 min 15 sous Windows, à cause du partage de fichiers entre Windows et Docker. Placer le projet dans WSL accélère nettement.
   - Le binaire `docker` peut ne pas être dans le PATH d'un terminal ouvert avant l'installation de Docker Desktop : rouvrir le terminal.

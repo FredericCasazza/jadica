@@ -3,33 +3,23 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
         <title>{% block title %}{{ 'application.nom'|trans }}{% endblock %}</title>
+        <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='12' fill='none' stroke='%23B9532D' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='17' r='6.5' fill='%23B4502A'/%3E%3C/svg%3E">
         {% block stylesheets %}{% endblock %}
         {% block javascripts %}
             {{ importmap('app') }}
         {% endblock %}
     </head>
-    <body>
-        {% block body %}
-            <header class="entete">
-                <a class="entete__marque" href="{{ path('accueil') }}">{{ 'application.nom'|trans }}</a>
-                {% if app.user %}
-                    <nav class="entete__compte" aria-label="{{ 'entete.mon_compte'|trans }}">
-                        <span>{{ app.user.nomComplet }}</span>
-                        <a href="{{ path('deconnexion') }}">{{ 'entete.deconnexion'|trans }}</a>
-                    </nav>
-                {% endif %}
-            </header>
+    <body class="{% block classe_body %}{% endblock %}">
+        {% block body %}{% endblock %}
 
-            <main class="contenu">
-                {% for type, messages in app.flashes %}
-                    {% for message in messages %}
-                        <p class="alerte alerte--{{ type }}" role="status">{{ message }}</p>
-                    {% endfor %}
+        <ul class="toasts" aria-live="polite">
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <twig:Toast ton="{{ type in ['ok', 'info', 'err'] ? type : 'info' }}" message="{{ message|trans }}" />
                 {% endfor %}
-
-                {% block contenu %}{% endblock %}
-            </main>
-        {% endblock %}
+            {% endfor %}
+        </ul>
     </body>
 </html>

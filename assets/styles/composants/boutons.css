@@ -1,0 +1,87 @@
+/* Boutons, liens d'action, boutons-icônes. */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--r);
+    border: 1px solid transparent;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .15s, border-color .15s, color .15s;
+
+    &.primary { background: var(--accent); color: var(--on-accent); }
+    &.primary:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
+    &.terra { background: var(--terra); color: #FFF8F0; }
+    &.terra:hover { background: color-mix(in srgb, var(--terra) 88%, #000); }
+    &.ghost { background: transparent; border-color: var(--line2); color: var(--ink); }
+    &.ghost:hover { background: var(--paper2); }
+    &.light { background: var(--paper); color: var(--ink); border-color: var(--line2); }
+    &.danger { background: var(--red); color: #fff; }
+    &.block { width: 100%; }
+    &.lg { min-height: 52px; font-size: 16px; }
+    &.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
+    &.xs { min-height: 30px; padding: 0 10px; font-size: 13.5px; }
+    &:disabled { opacity: .45; cursor: not-allowed; }
+}
+
+.tlink {
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+}
+
+.icon-btn {
+    width: 40px;
+    height: 40px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: var(--r);
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    color: var(--ink2);
+
+    &:hover { background: var(--paper2); color: var(--ink); }
+    &:disabled { opacity: .35; cursor: default; background: none; }
+    &.sm { width: 32px; height: 32px; }
+
+    & .dot {
+        position: absolute;
+        top: 8px;
+        right: 9px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--terra);
+        border: 2px solid var(--paper);
+    }
+}
+
+.spin {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: spin .7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

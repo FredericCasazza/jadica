@@ -28,9 +28,11 @@ security:
                 password_parameter: mot_de_passe
                 enable_csrf: true
                 default_target_path: accueil
+            # Déconnexion par un formulaire POST avec jeton CSRF : un simple lien ne suffit pas.
             logout:
                 path: deconnexion
                 target: connexion
+                enable_csrf: true
             # 5 tentatives par minute et par adresse e-mail + adresse IP.
             login_throttling:
                 max_attempts: 5
@@ -39,6 +41,8 @@ security:
     # Seule la première règle qui correspond est appliquée.
     access_control:
         - { path: ^/connexion$, roles: PUBLIC_ACCESS }
+        # Provisoire : les droits fins passeront par GestionVoter (F2.1).
+        - { path: ^/gestion, roles: ROLE_CHEF }
         - { path: ^/, roles: ROLE_UTILISATEUR }
 
 when@test:

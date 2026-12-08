@@ -1,0 +1,22 @@
+{#
+    Dialogue de confirmation d'une action irréversible, en <dialog> natif.
+    Le bloc « declencheur » contient le bouton qui ouvre le dialogue ; la confirmation envoie un formulaire POST protégé par CSRF.
+#}
+{% props id, titre, action, jeton, libelleConfirmer, danger = false %}
+<div data-controller="dialogue" class="dialogue">
+    <span data-action="click->dialogue#ouvrir">{% block declencheur %}{% endblock %}</span>
+    <dialog class="modal" id="{{ id }}" data-dialogue-target="dialogue" aria-labelledby="{{ id }}-titre" {{ attributes }}>
+        <div class="m-head">
+            <h2 id="{{ id }}-titre">{{ titre }}</h2>
+            <button type="button" class="x" data-action="dialogue#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+        </div>
+        <div class="m-body">{% block content %}{% endblock %}</div>
+        <div class="m-foot">
+            <button type="button" class="btn ghost" data-action="dialogue#fermer">{{ 'commun.retour'|trans }}</button>
+            <form method="post" action="{{ action }}">
+                <input type="hidden" name="_token" value="{{ jeton }}">
+                <button type="submit" class="btn {{ danger ? 'danger' : 'primary' }}">{{ libelleConfirmer }}</button>
+            </form>
+        </div>
+    </dialog>
+</div>

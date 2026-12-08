@@ -1,0 +1,18 @@
+{# Pagination : route et paramètres de la liste, page courante, nombre de pages, nombre total d'éléments. #}
+{% props route, parametres = {}, page, pages, total = null %}
+{% if pages > 1 %}
+    <nav class="pager" aria-label="{{ 'pagination.titre'|trans }}">
+        <span class="muted">{{ 'pagination.position'|trans({'%page%': page, '%pages%': pages}) }}{% if total is not null %} · {{ 'pagination.total'|trans({'%count%': total}) }}{% endif %}</span>
+        <div>
+            {% if page > 1 %}
+                <a class="icon-btn sm" href="{{ path(route, parametres|merge({page: page - 1})) }}" rel="prev"><twig:Icone nom="left" taille="16" /><span class="sr-only">{{ 'pagination.precedente'|trans }}</span></a>
+            {% endif %}
+            {% for numero in max(1, page - 2)..min(pages, page + 2) %}
+                <a class="btn xs {{ numero == page ? '' : 'ghost' }}" href="{{ path(route, parametres|merge({page: numero})) }}"{% if numero == page %} aria-current="page"{% endif %}>{{ numero }}</a>
+            {% endfor %}
+            {% if page < pages %}
+                <a class="icon-btn sm" href="{{ path(route, parametres|merge({page: page + 1})) }}" rel="next"><twig:Icone nom="right" taille="16" /><span class="sr-only">{{ 'pagination.suivante'|trans }}</span></a>
+            {% endif %}
+        </div>
+    </nav>
+{% endif %}

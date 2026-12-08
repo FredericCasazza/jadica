@@ -1,0 +1,3 @@
+{# Puce de statut. ton : green, ochre, red, muted (ou rien pour neutre). #}
+{% props ton = null %}
+<span {{ attributes.defaults({class: 'chip' ~ (ton ? ' ' ~ ton)}) }}>{% block content %}{% endblock %}</span>

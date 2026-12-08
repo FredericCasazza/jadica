@@ -1,0 +1,69 @@
+/* Page de connexion : table dressée d'assiettes à gauche, formulaire à droite. */
+
+.login {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.login-art {
+    background: var(--band);
+    color: var(--band-ink);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 40px;
+    border-right: 1px solid var(--line);
+}
+
+.table-top {
+    position: absolute;
+    inset: 0;
+    background:
+        repeating-linear-gradient(90deg, transparent 0 56px, rgb(120 90 60 / .035) 56px 112px),
+        repeating-linear-gradient(0deg, transparent 0 56px, rgb(120 90 60 / .035) 56px 112px);
+}
+
+.lp { position: absolute; filter: drop-shadow(0 14px 14px rgb(90 60 30 / .12)); }
+.lp0 { width: 44%; left: 26%; top: 14%; }
+.lp1 { width: 24%; left: 4%; top: 8%; }
+.lp2 { width: 22%; right: 3%; top: 4%; }
+.lp3 { width: 26%; left: 6%; top: 46%; }
+.lp4 { width: 18%; right: 8%; top: 40%; }
+.lp5 { width: 20%; right: 20%; top: 62%; }
+.lp6 { width: 16%; left: 64%; top: -4%; opacity: .9; }
+
+.login-cap {
+    position: relative;
+    max-width: 440px;
+    background: linear-gradient(180deg, transparent, var(--band) 30%);
+    padding-top: 40px;
+
+    & p { font-size: 18px; margin-top: 12px; color: var(--ink2); }
+}
+
+.login-form {
+    display: grid;
+    place-items: center;
+    padding: 40px max(5vw, 16px);
+
+    & form { width: min(420px, 100%); }
+    & h1 { margin-bottom: 6px; }
+}
+
+.sub { color: var(--muted); margin-bottom: 28px; }
+
+@media (max-width: 980px) {
+    .login { grid-template-columns: minmax(0, 1fr); }
+    .login-art { min-height: 300px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .lp0 { width: 34%; left: 33%; top: 6%; }
+    .lp3,
+    .lp5 { display: none; }
+}
+
+@media (max-width: 600px) {
+    .login-art { min-height: 230px; padding: 24px; }
+    .login-cap p { font-size: 16px; }
+}

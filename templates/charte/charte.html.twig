@@ -1,0 +1,68 @@
+{# Catalogue des composants (environnement de développement uniquement) : textes de démonstration non traduits. #}
+{% extends 'espaces/client.html.twig' %}
+
+{% block title %}Charte · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="wrap">
+        <div class="page-head"><div><h1>Charte 2CA</h1><p class="muted">Composants de templates/composants, en thème clair ou sombre selon le système.</p></div></div>
+
+        <h2>Boutons et liens</h2>
+        <p style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 32px">
+            <twig:Bouton icone="check">Valider</twig:Bouton>
+            <twig:Bouton variante="terra">Commander</twig:Bouton>
+            <twig:Bouton variante="ghost">Annuler</twig:Bouton>
+            <twig:Bouton variante="light" taille="sm">Petit</twig:Bouton>
+            <twig:Bouton variante="danger" taille="xs">Supprimer</twig:Bouton>
+            <twig:Bouton disabled>Désactivé</twig:Bouton>
+            <twig:Lien href="#" iconeApres="right">Lien d'action</twig:Lien>
+            <twig:Lien href="#" variante="ghost" icone="download">Lien bouton</twig:Lien>
+        </p>
+
+        <h2>Puces et étiquettes</h2>
+        <p style="margin:12px 0 32px">
+            <twig:Puce ton="green">Validée</twig:Puce><twig:Puce ton="ochre">Brouillon</twig:Puce><twig:Puce ton="red">Annulée</twig:Puce><twig:Puce ton="muted">Passée</twig:Puce><twig:Puce>Neutre</twig:Puce>
+            <span class="labs">{% for label in ['vegetarien', 'bio', 'local', 'maison', 'peche_durable'] %}<twig:Etiquette label="{{ label }}" />{% endfor %}</span>
+        </p>
+
+        <h2>Formulaires</h2>
+        <div style="max-width:420px;margin:12px 0 32px">
+            <twig:Champ id="demo-nom" libelle="Nom" requis aide="Tel qu'il apparaîtra sur vos commandes." />
+            <twig:Champ id="demo-email" type="email" libelle="Adresse e-mail" valeur="pas-une-adresse" erreur="Saisissez une adresse e-mail valide." />
+            <twig:CaseACocher nom="demo-case" libelle="Sans porc" coche />
+            <twig:Interrupteur nom="demo-interrupteur" libelle="Recevoir les notifications" coche />
+        </div>
+
+        <h2>Alertes</h2>
+        <div style="margin:12px 0 32px">
+            <twig:Alerte ton="info">Les menus de la semaine prochaine sont publiés.</twig:Alerte>
+            <twig:Alerte ton="ok" titre="Commande validée.">Vous pouvez la modifier jusqu'à la date limite.</twig:Alerte>
+            <twig:Alerte ton="hot">Plus que 2 heures pour commander le déjeuner de demain.</twig:Alerte>
+            <twig:Alerte ton="err">La commande n'a pas pu être enregistrée.</twig:Alerte>
+        </div>
+
+        <h2>Dialogue de confirmation</h2>
+        <div style="margin:12px 0 32px">
+            <twig:DialogueConfirmation id="demo-dialogue" titre="Annuler la commande ?" action="#" jeton="demo" libelleConfirmer="Annuler la commande" danger>
+                <twig:block name="declencheur"><twig:Bouton variante="ghost">Ouvrir le dialogue</twig:Bouton></twig:block>
+                La commande du déjeuner de mardi sera annulée. Vous pourrez la reprendre avant la date limite.
+            </twig:DialogueConfirmation>
+        </div>
+
+        <h2>États</h2>
+        <div class="panel" style="margin:12px 0 32px"><twig:EtatVide icone="cal" titre="Aucun repas cette semaine" texte="Les menus seront publiés par la cuisine." /></div>
+        <div style="margin-bottom:32px"><twig:Squelette lignes="2" /></div>
+
+        <h2>Assiettes ({{ formes|length }} formes)</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:16px;margin:12px 0 32px">
+            {% for forme in formes %}
+                <figure style="margin:0;text-align:center"><twig:Assiette :forme="forme" :couleurs="['#E58B3A', '#F7E3C6', '#6F8A3C']" libelle="{{ forme.value }}" /><figcaption class="small muted">{{ forme.value }}</figcaption></figure>
+            {% endfor %}
+        </div>
+
+        <h2>Icônes</h2>
+        <p style="display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 32px">
+            {% for nom in icones %}<span title="{{ nom }}"><twig:Icone nom="{{ nom }}" taille="22" /></span>{% endfor %}
+        </p>
+    </div>
+{% endblock %}

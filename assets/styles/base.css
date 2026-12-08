@@ -1,0 +1,117 @@
+/* Socle : remise à zéro, typographie, focus, utilitaires. */
+
+* {
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+html,
+body {
+    margin: 0;
+}
+
+html {
+    scroll-padding-top: 90px;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 var(--sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+}
+
+img,
+svg {
+    max-width: 100%;
+}
+
+a {
+    color: var(--accent);
+    text-underline-offset: 3px;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    font-weight: 600;
+    text-wrap: balance;
+}
+
+h1 {
+    font: 600 clamp(30px, 3.2vw, 42px)/1.06 var(--serif);
+    letter-spacing: -.02em;
+    font-variation-settings: "opsz" 96;
+}
+
+h2 {
+    font: 560 21px/1.2 var(--serif);
+    letter-spacing: -.01em;
+    font-variation-settings: "opsz" 36;
+}
+
+h3 {
+    font-size: 16px;
+}
+
+p {
+    margin: 0;
+}
+
+:focus-visible {
+    outline: 2px solid var(--terra);
+    outline-offset: 2px;
+}
+
+h1:focus {
+    outline: none;
+}
+
+/* Lien d'évitement, visible au clavier */
+.skip {
+    position: absolute;
+    left: -999px;
+    top: 8px;
+    background: var(--paper);
+    padding: 8px 12px;
+    z-index: 99;
+
+    &:focus {
+        left: 8px;
+    }
+}
+
+/* Utilitaires */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.muted { color: var(--muted); }
+.small { font-size: 13.5px; }
+.center { text-align: center; }
+.nowrap { white-space: nowrap; }
+.mono { font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap; }
+.eyebrow { font-size: 13.5px; color: var(--muted); margin-bottom: 4px; }
+.ic { flex: none; vertical-align: middle; }
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

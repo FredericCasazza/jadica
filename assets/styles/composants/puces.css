@@ -1,0 +1,75 @@
+/* Puces (statuts), étiquettes de labels, avatars. */
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--paper2);
+    color: var(--ink2);
+    white-space: nowrap;
+    margin: 0 4px 4px 0;
+
+    &.green { background: var(--ok-soft); color: var(--ok); }
+    &.ochre { background: var(--ochre-soft); color: var(--ochre); }
+    &.red { background: var(--red-soft); color: var(--red); }
+    &.muted { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+}
+
+.labs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.lab {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--paper2);
+    color: var(--ink2);
+    white-space: nowrap;
+}
+
+.lab-vegetarien,
+.lab-bio { background: var(--ok-soft); color: var(--ok); }
+.lab-local { background: var(--ochre-soft); color: var(--ochre); }
+.lab-maison { background: var(--terra-soft); color: var(--terra); }
+
+.av {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--terra-soft);
+    color: var(--terra);
+    font-weight: 700;
+    font-size: 14px;
+    flex: none;
+
+    &.g { background: var(--sage-soft); color: var(--accent); }
+    &.sm { width: 30px; height: 30px; font-size: 12px; }
+}
+
+/* Logo : pictogramme assiette + nom en Fraunces */
+.logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--accent);
+
+    & b {
+        font: 600 26px/1 var(--serif);
+        letter-spacing: -.02em;
+        color: var(--ink);
+        font-variation-settings: "opsz" 72;
+    }
+}

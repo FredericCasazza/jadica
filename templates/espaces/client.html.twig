@@ -1,0 +1,59 @@
+{#
+    Gabarit de l'espace client. Les pages définissent « title » et « contenu », et peuvent fixer « rubrique »
+    (accueil, menus, commandes, compte) pour marquer l'entrée de navigation courante.
+    La navigation ne montre que les pages qui existent : chaque fonctionnalité ajoute sa rubrique.
+#}
+{% extends 'base.html.twig' %}
+
+{% set rubrique = rubrique ?? null %}
+{% set navigation = [
+    {cle: 'accueil', route: 'accueil', icone: 'home'},
+] %}
+
+{% block classe_body %}is-client{% endblock %}
+
+{% block body %}
+    <a class="skip" href="#page">{{ 'commun.aller_au_contenu'|trans }}</a>
+    <header class="c-top">
+        <div class="c-top-in">
+            <a href="{{ path('accueil') }}" class="brand"><twig:Logo /><span class="sr-only">{{ 'navigation.accueil'|trans }}</span></a>
+            <nav class="c-nav" aria-label="{{ 'navigation.principale'|trans }}">
+                {% for entree in navigation %}
+                    <a href="{{ path(entree.route) }}"{% if rubrique == entree.cle %} aria-current="page"{% endif %}>{{ ('navigation.' ~ entree.cle)|trans }}</a>
+                {% endfor %}
+            </nav>
+            <div class="c-tools">
+                {% block outils %}{% endblock %}
+                <div data-controller="menu">
+                    <button type="button" class="avatar" popovertarget="menu-compte" data-menu-target="bouton" aria-label="{{ 'compte.menu'|trans }}">
+                        {{- (app.user.prenom|first ~ app.user.nom|first)|upper -}}
+                    </button>
+                    <div id="menu-compte" class="pop" popover data-menu-target="menu">
+                        <div class="pop-head"><b>{{ app.user.nomComplet }}</b><small>{{ app.user.email }}</small></div>
+                        {% if is_granted('ROLE_CHEF') %}
+                            <a href="{{ path('gestion_accueil') }}"><twig:Icone nom="swap" taille="16" />{{ 'compte.espace_gestion'|trans }}</a>
+                        {% endif %}
+                        {{ include('espaces/_deconnexion.html.twig') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main id="page" class="c-page" tabindex="-1">
+        {% block contenu %}{% endblock %}
+    </main>
+
+    {% if navigation|length > 1 %}
+        <nav class="tabbar" aria-label="{{ 'navigation.principale'|trans }}">
+            {% for entree in navigation %}
+                <a href="{{ path(entree.route) }}"{% if rubrique == entree.cle %} aria-current="page"{% endif %}><twig:Icone nom="{{ entree.icone }}" taille="22" /><span>{{ ('navigation.' ~ entree.cle ~ '_court')|trans }}</span></a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+
+    <footer class="c-foot">
+        <twig:Logo />
+        <span>{{ 'pied.contact'|trans }}</span>
+    </footer>
+{% endblock %}

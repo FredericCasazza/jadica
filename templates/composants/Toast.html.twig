@@ -1,0 +1,8 @@
+{# Message flash affiché en toast, fermé automatiquement (contrôleur Stimulus « toast »). ton : ok, info, err. #}
+{% props ton = 'ok', message %}
+{% set icones = {ok: 'check', info: 'info', err: 'alert'} %}
+<li class="toast {{ ton }}" role="{{ ton == 'err' ? 'alert' : 'status' }}" data-controller="toast">
+    <twig:Icone nom="{{ icones[ton] ?? 'info' }}" />
+    <span>{{ message }}</span>
+    <button type="button" class="fermer" data-action="toast#fermer"><twig:Icone nom="x" taille="16" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+</li>

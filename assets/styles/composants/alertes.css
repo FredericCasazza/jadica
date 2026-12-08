@@ -1,0 +1,86 @@
+/* Alertes (bandeaux), notes, toasts. */
+
+.banner {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: var(--r2);
+    margin-bottom: 20px;
+    font-size: 15px;
+    background: var(--paper2);
+
+    & .ic { margin-top: 2px; }
+    & > div { color: var(--ink); }
+
+    &.ok { background: var(--ok-soft); color: var(--ok); }
+    &.hot { background: var(--terra-soft); color: var(--terra); }
+    &.err { background: var(--red-soft); color: var(--red); }
+    &.info { background: var(--sage-soft); color: var(--accent); }
+}
+
+.note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+    color: var(--ink2);
+    background: var(--paper2);
+    border-radius: var(--r);
+    padding: 10px 14px;
+    margin-bottom: 16px;
+
+    & .ic { color: var(--terra); margin-top: 2px; }
+}
+
+/* Toasts : messages flash, en bas à gauche */
+.toasts {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 80;
+    display: grid;
+    gap: 8px;
+    max-width: min(440px, calc(100% - 40px));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #2B2521;
+    color: #F6F1EA;
+    padding: 12px 16px;
+    border-radius: var(--r2);
+    box-shadow: var(--shadow);
+    font-size: 15px;
+    animation: tin .25s ease-out;
+
+    & .ic { color: #A9D3A2; }
+    &.err { background: #6E2318; }
+    &.err .ic,
+    &.info .ic { color: #F2C9B4; }
+
+    & .fermer {
+        margin-left: auto;
+        background: none;
+        border: 0;
+        color: #F2C9B4;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        padding: 4px;
+        border-radius: var(--r);
+    }
+
+    &.out { opacity: 0; transform: translateY(8px); transition: .3s; }
+}
+
+@keyframes tin { from { opacity: 0; transform: translateY(10px); } }
+
+@media (max-width: 760px) {
+    .toasts { bottom: 84px; left: 12px; }
+}

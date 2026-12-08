@@ -1,0 +1,58 @@
+{#
+    Gabarit de l'espace gestion. Les pages définissent « title » et « contenu », et peuvent fixer « rubrique »
+    pour marquer l'entrée courante. Seules les pages qui existent figurent dans la barre latérale.
+#}
+{% extends 'base.html.twig' %}
+
+{% set rubrique = rubrique ?? null %}
+{% set groupes = [
+    {cle: 'pilotage', entrees: [{cle: 'tableau_de_bord', route: 'gestion_accueil', icone: 'chart'}]},
+] %}
+
+{% block classe_body %}is-gestion{% endblock %}
+
+{% block body %}
+    <a class="skip" href="#page">{{ 'commun.aller_au_contenu'|trans }}</a>
+    <div class="g-wrap" data-controller="barre-laterale" data-action="keydown@window->barre-laterale#fermerSurEchap">
+        <aside class="g-side" id="barre-laterale">
+            <div class="g-brand">
+                <a href="{{ path('gestion_accueil') }}"><twig:Logo /></a>
+                <span>{{ 'gestion.nom'|trans }}</span>
+            </div>
+            <nav aria-label="{{ 'gestion.navigation'|trans }}">
+                {% for groupe in groupes %}
+                    <div class="g-grp">
+                        <p>{{ ('gestion.groupe.' ~ groupe.cle)|trans }}</p>
+                        {% for entree in groupe.entrees %}
+                            <a href="{{ path(entree.route) }}"{% if rubrique == entree.cle %} aria-current="page"{% endif %}><twig:Icone nom="{{ entree.icone }}" /><span>{{ ('gestion.rubrique.' ~ entree.cle)|trans }}</span></a>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </nav>
+            <div class="g-me">
+                <twig:Avatar :utilisateur="app.user" ton="accent" />
+                <div><b>{{ app.user.nomComplet }}</b><small>{{ (is_granted('ROLE_ADMIN') ? 'role.admin' : 'role.chef')|trans }}</small></div>
+            </div>
+            <div class="g-foot">
+                <a href="{{ path('accueil') }}"><twig:Icone nom="swap" taille="16" />{{ 'gestion.espace_client'|trans }}</a>
+                <form method="post" action="{{ path('deconnexion') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <button type="submit"><twig:Icone nom="logout" taille="16" />{{ 'gestion.deconnexion'|trans }}</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="g-main">
+            <header class="g-top">
+                <button type="button" class="icon-btn burger" aria-controls="barre-laterale" aria-expanded="false" data-barre-laterale-target="bouton" data-action="barre-laterale#basculer">
+                    <twig:Icone nom="menu" /><span class="sr-only">{{ 'gestion.ouvrir_menu'|trans }}</span>
+                </button>
+                <span class="g-date">{{ 'now'|format_date('full', locale='fr')|capitalize }}</span>
+            </header>
+            <main id="page" class="g-page" tabindex="-1">
+                {% block contenu %}{% endblock %}
+            </main>
+        </div>
+        <div class="side-scrim" data-action="click->barre-laterale#fermer"></div>
+    </div>
+{% endblock %}

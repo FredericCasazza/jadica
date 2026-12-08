@@ -1,0 +1,16 @@
+{# Champ de saisie hors formulaire Symfony (les formulaires Symfony passent par formulaires/theme.html.twig). #}
+{% props id, libelle, nom = id, type = 'text', valeur = null, aide = null, erreur = null, requis = false, lienHref = null, lienLibelle = null %}
+{% set etiquette %}<label for="{{ id }}">{{ libelle }}{% if requis %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>{% endset %}
+<div class="field">
+    {% if lienHref %}
+        <div class="lbl-row">{{ etiquette }}<a href="{{ lienHref }}" class="small">{{ lienLibelle }}</a></div>
+    {% else %}
+        {{ etiquette }}
+    {% endif %}
+    <input type="{{ type }}" id="{{ id }}" name="{{ nom }}"
+        {%- if valeur is not null %} value="{{ valeur }}"{% endif %}
+        {%- if requis %} required{% endif %}
+        {%- if erreur %} aria-invalid="true" aria-describedby="{{ id }}-erreur"{% elseif aide %} aria-describedby="{{ id }}-aide"{% endif %}
+        {{ attributes }}>
+    {% if erreur %}<p class="form-err" id="{{ id }}-erreur"><twig:Icone nom="alert" taille="16" />{{ erreur }}</p>{% elseif aide %}<small id="{{ id }}-aide">{{ aide }}</small>{% endif %}
+</div>

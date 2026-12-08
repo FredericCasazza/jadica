@@ -1,6 +1,15 @@
-{% extends 'base.html.twig' %}
+{% extends 'espaces/client.html.twig' %}
+
+{% set rubrique = 'accueil' %}
 
 {% block contenu %}
-    <h1>{{ 'accueil.bonjour'|trans({'%prenom%': app.user.prenom}) }}</h1>
-    <p>{{ 'accueil.provisoire'|trans }}</p>
+    <div class="wrap">
+        <div class="page-head">
+            <div>
+                <h1>{{ 'accueil.bonjour'|trans({'%prenom%': app.user.prenom}) }}</h1>
+                <p class="muted">{{ 'accueil.provisoire'|trans }}</p>
+            </div>
+        </div>
+        <twig:EtatVide icone="cal" titre="{{ 'accueil.vide_titre'|trans }}" texte="{{ 'accueil.vide_texte'|trans }}" />
+    </div>
 {% endblock %}

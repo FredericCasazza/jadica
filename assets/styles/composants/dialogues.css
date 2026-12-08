@@ -1,0 +1,109 @@
+/* Menus déroulants (attribut popover) et dialogues (<dialog>). */
+
+.pop {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 280px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--r2);
+    box-shadow: var(--shadow);
+    padding: 6px;
+
+    &.wide { width: 380px; max-width: calc(100vw - 24px); }
+
+    & a,
+    & button:not(.tlink) {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 12px;
+        border: 0;
+        background: none;
+        text-align: left;
+        border-radius: var(--r);
+        color: var(--ink);
+        text-decoration: none;
+        font-size: 15px;
+        cursor: pointer;
+
+        &:hover { background: var(--paper2); }
+    }
+
+    & form { margin: 0; }
+}
+
+.pop-head {
+    padding: 10px 12px 12px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+    display: grid;
+
+    & small { color: var(--muted); }
+}
+
+/* Dialogue modal */
+dialog.modal {
+    width: min(520px, calc(100% - 32px));
+    max-height: calc(100% - 48px);
+    padding: 0;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+
+    &[open] { animation: pop .2s ease-out; }
+    &::backdrop { background: rgb(20 30 22 / .45); }
+}
+
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+
+.m-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--line);
+
+    & h2 { font-size: 22px; }
+}
+
+.m-body {
+    padding: 20px 24px;
+    overflow: auto;
+}
+
+.m-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 24px;
+    border-top: 1px solid var(--line);
+    flex-wrap: wrap;
+
+    & form { margin: 0; }
+}
+
+.x {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: var(--paper2);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex: none;
+    color: var(--ink2);
+}
+
+@media (max-width: 600px) {
+    .m-head,
+    .m-body,
+    .m-foot { padding-inline: 16px; }
+}

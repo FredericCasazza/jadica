@@ -1,104 +1,16 @@
-/* Styles provisoires, en CSS natif : ils seront remplacés une fois les maquettes validées. */
+/* Charte 2CA, en CSS natif (variables, light-dark(), imbrication). Référence : docs/maquette. */
 
-:root {
-    --couleur-fond: #f6f7f9;
-    --couleur-surface: #ffffff;
-    --couleur-texte: #1d2433;
-    --couleur-texte-discret: #5b6472;
-    --couleur-bordure: #d8dce3;
-    --couleur-principale: #c0392b;
-    --couleur-erreur: #b42318;
-    --rayon: 8px;
-    --espace: 1rem;
+@import url("./variables.css");
+@import url("./polices.css");
+@import url("./base.css");
 
-    color-scheme: light;
-    font-family: system-ui, sans-serif;
-    color: var(--couleur-texte);
-    background: var(--couleur-fond);
-}
+@import url("./composants/boutons.css");
+@import url("./composants/puces.css");
+@import url("./composants/formulaires.css");
+@import url("./composants/alertes.css");
+@import url("./composants/dialogues.css");
+@import url("./composants/etats.css");
 
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-}
-
-.entete {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--espace);
-    background: var(--couleur-surface);
-    border-bottom: 1px solid var(--couleur-bordure);
-
-    & a {
-        color: inherit;
-    }
-}
-
-.entete__marque {
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.entete__compte {
-    display: flex;
-    gap: var(--espace);
-    color: var(--couleur-texte-discret);
-}
-
-.contenu {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: var(--espace);
-}
-
-.carte-connexion {
-    max-width: 380px;
-    margin: 10vh auto;
-    padding: calc(var(--espace) * 2);
-    background: var(--couleur-surface);
-    border: 1px solid var(--couleur-bordure);
-    border-radius: var(--rayon);
-}
-
-.formulaire {
-    display: grid;
-    gap: calc(var(--espace) / 2);
-
-    & input {
-        padding: 0.6rem;
-        font: inherit;
-        border: 1px solid var(--couleur-bordure);
-        border-radius: var(--rayon);
-    }
-
-    & .bouton {
-        margin-top: var(--espace);
-    }
-}
-
-.bouton {
-    padding: 0.7rem 1rem;
-    font: inherit;
-    font-weight: 600;
-    color: #fff;
-    background: var(--couleur-principale);
-    border: 0;
-    border-radius: var(--rayon);
-    cursor: pointer;
-}
-
-.alerte {
-    padding: 0.75rem;
-    border-radius: var(--rayon);
-    background: var(--couleur-surface);
-    border: 1px solid var(--couleur-bordure);
-}
-
-.alerte--erreur {
-    color: var(--couleur-erreur);
-    border-color: currentColor;
-}
+@import url("./espaces/connexion.css");
+@import url("./espaces/client.css");
+@import url("./espaces/gestion.css");

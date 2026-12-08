@@ -50,8 +50,8 @@ Ne commencez jamais une fonctionnalité si la vérification de la précédente �
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F0.3** : Connexion et déconnexion |
-| Fonctionnalité suivante, **à réaliser** | **F0.4** : Charte graphique et gabarits |
+| Dernière fonctionnalité terminée, **à vérifier** | **F0.4** : Charte graphique et gabarits |
+| Fonctionnalité suivante, **à réaliser** | **F0.5** : Pages d'erreur |
 
 ---
 
@@ -525,14 +525,14 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 - **Contenu** : PHPStan niveau 8, PHP-CS-Fixer, PHPUnit 12, Foundry, scripts Composer (§2), workflow `.github/workflows/qualite.yaml`.
 - **Critères** : `composer qualite` passe ; la CI s'exécute sur chaque push.
 
-#### F0.3 ✅ Connexion et déconnexion (fonctionnel, style provisoire)
+#### F0.3 ✅ Connexion et déconnexion
 
 - **Dépend de** : F0.1
 - **URL** : `/connexion`, `/deconnexion`
 - **Fait** : entité `Utilisateur` minimale, `form_login` (champs `email` et `mot_de_passe`), CSRF, 5 tentatives par minute (`login_throttling`), messages d'erreur en français, re-hash automatique des anciens mots de passe (`UtilisateurRepository::upgradePassword`), commande `jadica:utilisateur:creer`, tests fonctionnels.
-- **Reste à faire** : appliquer la charte (F0.4) ; renommer le préfixe de la commande si le nom `2ca` est retenu (voir §13).
+- **Reste à faire** : renommer le préfixe de la commande si le nom `2ca` est retenu (voir §13). La charte est appliquée depuis F0.4.
 
-#### F0.4 ⬜ Charte graphique et gabarits
+#### F0.4 ✅ Charte graphique et gabarits
 
 - **Dépend de** : F0.3
 - **Écran maquette** : toutes ; `docs/maquette/css/app.css`, `docs/maquette/js/ui.js`, `docs/maquette/js/app.js`
@@ -547,10 +547,10 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
   - Gabarit **gestion** : barre latérale (Pilotage, Activité, Référentiels), en-tête avec date, bloc utilisateur et lien vers l'espace client.
   - Page de connexion au style de la maquette, avec le nom 2CA.
 - **Critères** :
-  - [ ] Aucune requête vers un domaine externe au chargement d'une page.
-  - [ ] Le thème suit la préférence du système (clair / sombre).
-  - [ ] La page de connexion correspond à la maquette sur ordinateur et mobile.
-  - [ ] Navigation au clavier possible, focus visible.
+  - [x] Aucune requête vers un domaine externe au chargement d'une page.
+  - [x] Le thème suit la préférence du système (clair / sombre).
+  - [x] La page de connexion correspond à la maquette sur ordinateur et mobile.
+  - [x] Navigation au clavier possible, focus visible.
 
 #### F0.5 ⬜ Pages d'erreur
 
@@ -895,6 +895,7 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 | F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
 | F1.6 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
+| F1.2, F3.4 | Illustration des plats : le composant `Assiette` attend une forme (`FormeAssiette`) et trois couleurs. Faut-il les stocker sur `Plat` (choisies dans la fiche plat) ou les déduire de la catégorie ? Option la plus simple : deux champs nullables sur `Plat`, avec une valeur par défaut par catégorie. |
 | F6.4 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
 
 ---
@@ -914,15 +915,37 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
-### 2026-12-08 · Vérification de F0.3 Connexion et déconnexion · Claude
+### 2026-12-08 · F0.4 Charte graphique et gabarits · Claude
 
-Entrée provisoire, à fusionner dans celle de F0.4 une fois la fonctionnalité terminée.
-
-- **Vérification de F0.3** : `composer qualite` passe ; connexion, erreur en français, casse de l'e-mail et déconnexion conformes. Défauts trouvés et corrigés :
-  - les textes affichés étaient écrits en dur dans les gabarits (§11) : ils sont passés dans `translations/messages.fr.yaml` et `translations/validators.fr.yaml` ;
-  - la limitation à 5 tentatives par minute n'avait pas de test : `ConnexionTest::testLaConnexionEstBloqueeApresCinqEchecsEnUneMinute` ajouté (elle fonctionne) ;
-  - l'environnement local répondait en ~9 s par page à cause du partage de fichiers Windows / Docker : avec l'accord du responsable du projet, `vendor/` et `var/` sont passés dans des volumes Docker (`compose.yaml`, `docker/php/entrypoint.sh`, droits de `var/` par ACL pour Apache et la console). Une page répond en moins d'une seconde, `composer qualite` en 1 min 20 au lieu de plus de 10 min.
-- **Points d'attention** : la déconnexion se fait par un simple lien GET, sans jeton CSRF (`logout.enable_csrf` non activé) ; à revoir quand F0.4 refait l'en-tête (bouton dans un formulaire). Le nom affiché reste « Jadica » jusqu'à F0.4 (`application.nom`).
+- **Réalisé** :
+  - CSS natif dans `assets/styles/` : `variables.css` (couleurs claires et sombres en `light-dark()`, `--green` renommé `--accent`, rayons, ombres, espacements), `polices.css`, `base.css`, `composants/*.css`, `espaces/{connexion,client,gestion}.css` ; `app.css` ne fait que les `@import`.
+  - Polices Fraunces (droit et italique, axes `opsz` et `wght`) et Instrument Sans en `woff2` latin dans `assets/fonts/` (178 Ko), licence SIL OFL jointe ; source Fontsource 5.3.1.
+  - `symfony/ux-twig-component`, configuré sur `templates/composants/` (`<twig:Nom>`). Composants : `Bouton`, `Lien`, `Puce`, `Etiquette`, `Champ`, `CaseACocher`, `Interrupteur`, `Alerte`, `Toast`, `DialogueConfirmation` (`<dialog>` natif), `EtatVide`, `Squelette`, `Pagination`, `Logo`, `Avatar`, `Icone` (44 pictogrammes de la maquette), `Assiette`.
+  - Illustrations d'assiettes : enum `FormeAssiette` (31 formes) et service `GenerateurAssiette`, port de `ui.js`, tirage reproductible à partir d'une graine (le libellé par défaut).
+  - Thème de formulaires `templates/formulaires/theme.html.twig` : blocs `.field`, astérisque des champs obligatoires, erreurs reliées au champ (`aria-invalid`, `aria-describedby`).
+  - Gabarits `base.html.twig` (messages flash en toasts), `espaces/client.html.twig` (en-tête, menu du compte en `popover`, barre d'onglets mobile, pied de page) et `espaces/gestion.html.twig` (barre latérale repliable, date du jour, bloc utilisateur, lien vers l'espace client). Contrôleurs Stimulus : `toast`, `dialogue`, `menu`, `barre-laterale`.
+  - Page de connexion au style de la maquette, nom 2CA ; page provisoire `/gestion` (`ROLE_CHEF`, `access_control`) ; catalogue des composants `/_charte`, en environnement de développement uniquement.
+  - Déconnexion par formulaire POST avec jeton CSRF (`logout.enable_csrf`), route `/deconnexion` en POST seulement.
+  - `twig/intl-extra` ajouté pour les dates en français (`format_date`).
+  - 56 tests, tous verts (générateur d'assiettes, gabarits, accès à l'espace gestion, absence de ressource externe, thème de formulaires, déconnexion).
+- **Vérification de F0.3** : `composer qualite` passait ; connexion, erreur en français, casse de l'e-mail conformes. Défauts trouvés et corrigés (commit `Vérification de F0.3`) :
+  - textes écrits en dur dans les gabarits (§11) : passés dans `translations/messages.fr.yaml` et `translations/validators.fr.yaml` ;
+  - limitation à 5 tentatives par minute sans test : `ConnexionTest::testLaConnexionEstBloqueeApresCinqEchecsEnUneMinute` ajouté ;
+  - environnement local à ~9 s par page (partage de fichiers Windows / Docker) : avec l'accord du responsable du projet, `vendor/` et `var/` sont des volumes Docker (`compose.yaml`, `docker/php/entrypoint.sh`, droits de `var/` par ACL). Une page répond en moins d'une seconde, les tests en 20 s ;
+  - trouvé pendant F0.4 : les tests appelaient `loginUser()` sans nom de pare-feu, donc sur `main` au lieu de `principal`. L'utilisateur n'était jamais connecté et le test de déconnexion passait à tort. Tous les appels passent maintenant `'principal'`.
+- **Décisions prises** (validées par le responsable du projet lors de l'analyse) :
+  - en thème clair, `--muted`, `--terra`, `--ochre` et `--ok` légèrement foncés (#746B62, #A44926, #8A5E0E, #4B7645) pour atteindre 4,5:1 (RGAA AA) ; le thème sombre reprend la maquette telle quelle ;
+  - la navigation client et la barre latérale ne listent que les pages qui existent : chaque fonctionnalité ajoute son entrée (`navigation` dans `espaces/client.html.twig`, `groupes` dans `espaces/gestion.html.twig`, libellés dans `navigation.*` et `gestion.rubrique.*`) ;
+  - établissement, cloche et panier de l'en-tête client ne sont pas affichés : le bloc Twig `outils` les accueillera (F1.5, F2.2, F4.4) ;
+  - liens « Mot de passe oublié ? » et « Demander un accès » absents de la connexion jusqu'à F2.4 et F2.3 ;
+  - accroche de connexion : « Restauration collective des casernes de sapeurs-pompiers. » ; logo : pictogramme de la maquette suivi de « 2CA » ;
+  - les classes CSS reprennent celles de la maquette (`btn`, `chip`, `c-top`, `g-side`…) pour que ses écrans se transposent directement.
+- **Points d'attention pour la suite** :
+  - une page client étend `espaces/client.html.twig`, fixe `{% set rubrique = '…' %}` et remplit le bloc `contenu` ; une page gestion fait de même avec `espaces/gestion.html.twig` ;
+  - le composant `Assiette` attend une forme et trois couleurs : leur stockage pour les plats est à trancher en F1.2 (§13) ;
+  - les messages flash utilisent les types `ok`, `info` ou `err` et sont traduits (`addFlash('ok', 'cle.de.traduction')`) ;
+  - après un `composer require` dans le conteneur, lancer aussi `composer install` sur le poste pour que l'éditeur voie la dépendance (§2) ;
+  - le compte `recette@exemple.test` (administrateur, mot de passe des fabriques de test) existe dans la base de développement locale, pas ailleurs.
 
 ### 2026-12-08 · F0.1 à F0.3 Socle, qualité, connexion · Claude
 
@@ -939,5 +962,5 @@ Entrée provisoire, à fusionner dans celle de F0.4 une fois la fonctionnalité 
   - L'existant est commité sur `develop` (`F0.1 à F0.3 : environnement, qualité et connexion`), avec un `.gitattributes` qui impose les fins de ligne LF (indispensable pour `bin/console` dans le conteneur). La branche `develop` est poussée sur GitHub (dépôt public, `develop` est la branche par défaut) ; `main` n'existe pas encore.
   - La page de connexion et `assets/styles/app.css` ont un style **provisoire** : F0.4 les remplace entièrement par la charte de la maquette.
   - La CI GitHub tourne sur chaque push vers `develop` et `main` et sur les pull requests ; son premier passage est vert.
-  - Les tests prennent environ 1 min 15 sous Windows, à cause du partage de fichiers entre Windows et Docker. Placer le projet dans WSL accélère nettement. (Amélioré depuis : voir l'entrée « Vérification de F0.3 ».)
+  - Les tests prennent environ 1 min 15 sous Windows, à cause du partage de fichiers entre Windows et Docker. Placer le projet dans WSL accélère nettement. (Corrigé depuis : voir l'entrée F0.4.)
   - Le binaire `docker` peut ne pas être dans le PATH d'un terminal ouvert avant l'installation de Docker Desktop : rouvrir le terminal.

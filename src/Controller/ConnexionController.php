@@ -25,7 +25,7 @@ final class ConnexionController extends AbstractController
     }
 
     /** Interceptée par le pare-feu de Symfony : ce code n'est jamais exécuté. */
-    #[Route('/deconnexion', name: 'deconnexion', methods: ['GET'])]
+    #[Route('/deconnexion', name: 'deconnexion', methods: ['POST'])]
     public function deconnexion(): never
     {
         throw new \LogicException('La déconnexion est gérée par le pare-feu (security.yaml).');

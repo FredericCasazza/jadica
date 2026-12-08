@@ -1,16 +1,72 @@
 application:
-    nom: Jadica # devient 2CA avec la charte (F0.4)
+    nom: 2CA
 
-entete:
-    mon_compte: Mon compte
+commun:
+    aller_au_contenu: Aller au contenu
+    fermer: Fermer
+    retour: Retour
+    chargement: Chargement…
+
+navigation:
+    principale: Navigation principale
+    accueil: Accueil
+    accueil_court: Accueil
+
+compte:
+    menu: Menu du compte
+    espace_gestion: Voir l'espace gestion
     deconnexion: Se déconnecter
+
+pied:
+    contact: Une question sur un repas ? Adressez-vous à la cuisine centrale.
+
+gestion:
+    nom: Gestion
+    navigation: Navigation de l'espace gestion
+    ouvrir_menu: Ouvrir le menu
+    espace_client: Espace client
+    deconnexion: Déconnexion
+    provisoire: Le tableau de bord arrivera ici.
+    vide_titre: Rien à afficher pour l'instant
+    vide_texte: Les commandes, la production et les chiffres de la semaine apparaîtront sur cette page.
+    groupe:
+        pilotage: Pilotage
+        activite: Activité
+        referentiels: Référentiels
+    rubrique:
+        tableau_de_bord: Tableau de bord
+
+role:
+    utilisateur: Utilisateur
+    client: Client
+    chef: Chef cuisinier
+    admin: Administrateur
+
+label_plat:
+    vegetarien: Végétarien
+    bio: Bio
+    local: Producteur local
+    maison: Fait maison
+    peche_durable: Pêche durable
+
+pagination:
+    titre: Pagination
+    position: 'Page %page% sur %pages%'
+    total: '{0} aucun élément|{1} 1 élément|]1,Inf[ %count% éléments'
+    precedente: Page précédente
+    suivante: Page suivante
 
 connexion:
     titre: Connexion
+    sous_titre: Accédez à vos menus et à vos commandes.
+    accroche: Restauration collective des casernes de sapeurs-pompiers.
     email: Adresse e-mail
+    email_exemple: prenom.nom@exemple.fr
     mot_de_passe: Mot de passe
     bouton: Se connecter
 
 accueil:
     bonjour: 'Bonjour %prenom%'
     provisoire: La réservation des repas arrivera ici.
+    vide_titre: Aucun menu pour l'instant
+    vide_texte: Les menus de votre établissement s'afficheront ici dès leur publication.

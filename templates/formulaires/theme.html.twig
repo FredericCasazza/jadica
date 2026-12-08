@@ -1,0 +1,74 @@
+{#
+    Thème des formulaires Symfony aux couleurs de la maquette (déclaré dans config/packages/twig.yaml).
+    Chaque ligne est un bloc .field : libellé, champ, aide, erreurs ; un champ en erreur porte aria-invalid.
+#}
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    {%- set widget_attr = {} -%}
+    {%- if help is not empty -%}
+        {%- set widget_attr = {attr: attr|merge({'aria-describedby': id ~ '_help'})} -%}
+    {%- endif -%}
+    {%- if errors|length > 0 -%}
+        {%- set widget_attr = {attr: attr|merge({'aria-invalid': 'true', 'aria-describedby': id ~ '_erreurs'})} -%}
+    {%- endif -%}
+    <div{% with {attr: row_attr|merge({class: ('field ' ~ (row_attr.class ?? ''))|trim})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row -%}
+
+{%- block form_label_content -%}
+    {{- parent() -}}
+    {%- if required %} <span class="req" aria-hidden="true">*</span>{% endif -%}
+{%- endblock form_label_content -%}
+
+{%- block form_help -%}
+    {%- if help is not empty -%}
+        <small id="{{ id }}_help">{{ help|trans(help_translation_parameters, translation_domain) }}</small>
+    {%- endif -%}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="form-err" id="{{ id }}_erreurs">
+            {%- for error in errors -%}
+                <li><twig:Icone nom="alert" taille="16" />{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{# Cases à cocher et boutons radio : le libellé entoure le champ (.check, .radio). #}
+{%- block checkbox_row -%}
+    <div{% with {attr: row_attr|merge({class: ('field ' ~ (row_attr.class ?? ''))|trim})} %}{{ block('attributes') }}{% endwith %}>
+        <label class="check" for="{{ id }}">
+            {{- form_widget(form, errors|length > 0 ? {attr: attr|merge({'aria-invalid': 'true'})} : {}) -}}
+            <span>{{ label is not same as(false) ? (label is empty ? name|humanize : label|trans(label_translation_parameters, translation_domain)) }}</span>
+        </label>
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock checkbox_row -%}
+
+{%- block radio_row -%}
+    {{- block('checkbox_row') -}}
+{%- endblock radio_row -%}
+
+{%- block choice_widget_expanded -%}
+    <div {{ block('widget_container_attributes') }} class="checks">
+        {%- for child in form %}
+            <label class="{{ multiple ? 'check' : 'radio' }}" for="{{ child.vars.id }}">
+                {{- form_widget(child) -}}
+                <span>{{ child.vars.label|trans(child.vars.label_translation_parameters, choice_translation_domain) }}</span>
+            </label>
+        {% endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{%- block button_widget -%}
+    {%- set attr = attr|merge({class: (attr.class ?? 'btn primary')|trim}) -%}
+    {{- parent() -}}
+{%- endblock button_widget -%}

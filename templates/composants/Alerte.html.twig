@@ -1,0 +1,7 @@
+{# Bandeau d'information. ton : info, ok, hot (attention), err (erreur). #}
+{% props ton = 'info', titre = null %}
+{% set icones = {info: 'info', ok: 'check', hot: 'alert', err: 'alert'} %}
+<div {{ attributes.defaults({class: 'banner ' ~ ton, role: ton == 'err' ? 'alert' : 'status'}) }}>
+    <twig:Icone nom="{{ icones[ton] ?? 'info' }}" />
+    <div>{% if titre %}<b>{{ titre }}</b> {% endif %}{% block content %}{% endblock %}</div>
+</div>

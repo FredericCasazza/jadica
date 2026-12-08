@@ -1,0 +1,5 @@
+{# Initiales d'un utilisateur dans une pastille. taille : sm ; ton : accent. #}
+{% props utilisateur, taille = null, ton = null %}
+<span {{ attributes.defaults({class: 'av' ~ (taille == 'sm' ? ' sm') ~ (ton == 'accent' ? ' g'), 'aria-hidden': 'true'}) }}>
+    {{- (utilisateur.prenom|first ~ utilisateur.nom|first)|upper -}}
+</span>

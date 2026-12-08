@@ -1,27 +1,49 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'connexion.titre'|trans }} · {{ parent() }}{% endblock %}
+{% block classe_body %}is-login{% endblock %}
+
+{# Assiettes décoratives de la table dressée (formes et couleurs de la maquette). #}
+{% set assiettes = [
+    {forme: 'mijote', couleurs: ['#EBDDB8', '#D9C48E', '#E58B3A'], libelle: 'Blanquette de veau à l’ancienne'},
+    {forme: 'soupe', couleurs: ['#E58B3A', '#F7E3C6', '#6F8A3C'], libelle: 'Velouté de potimarron, crème de noisette'},
+    {forme: 'tarte', couleurs: ['#E9B95A', '#F2D99A', '#B9762E'], libelle: 'Tarte fine aux pommes'},
+    {forme: 'legume_mix', couleurs: ['#E58B3A', '#4F8A35', '#E8CF4A'], libelle: 'Poêlée de légumes de saison'},
+    {forme: 'fromage', couleurs: ['#F1D58A', '#C99A3E', '#9C7A35'], libelle: 'Comté AOP 12 mois'},
+    {forme: 'fruit_agrume', couleurs: ['#F28C28', '#F5A548', '#3F7A35'], libelle: 'Clémentines de Corse'},
+    {forme: 'mijote', couleurs: ['#E2A73A', '#F1D9A0', '#4E8A3E'], libelle: 'Curry de pois chiches, lait de coco'},
+] %}
 
 {% block body %}
-    <main class="carte-connexion">
-        <h1>{{ 'connexion.titre'|trans }}</h1>
+    <main class="login">
+        <section class="login-art" aria-hidden="true">
+            <div class="table-top">
+                {% for assiette in assiettes %}
+                    <div class="lp lp{{ loop.index0 }}"><twig:Assiette forme="{{ assiette.forme }}" :couleurs="assiette.couleurs" libelle="{{ assiette.libelle }}" /></div>
+                {% endfor %}
+            </div>
+            <div class="login-cap">
+                <twig:Logo />
+                <p>{{ 'connexion.accroche'|trans }}</p>
+            </div>
+        </section>
 
-        {% if erreur %}
-            <p class="alerte alerte--erreur" role="alert">
-                {{ erreur.messageKey|trans(erreur.messageData, 'security') }}
-            </p>
-        {% endif %}
+        <section class="login-form">
+            <form method="post" action="{{ path('connexion') }}">
+                <h1>{{ 'connexion.titre'|trans }}</h1>
+                <p class="sub">{{ 'connexion.sous_titre'|trans }}</p>
 
-        <form method="post" action="{{ path('connexion') }}" class="formulaire">
-            <label for="email">{{ 'connexion.email'|trans }}</label>
-            <input type="email" id="email" name="email" value="{{ dernier_email }}" autocomplete="email" required autofocus>
+                {% if erreur %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.messageKey|trans(erreur.messageData, 'security') }}</p>
+                {% endif %}
 
-            <label for="mot_de_passe">{{ 'connexion.mot_de_passe'|trans }}</label>
-            <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
+                <twig:Champ id="email" type="email" libelle="{{ 'connexion.email'|trans }}" valeur="{{ dernier_email }}" autocomplete="username" placeholder="{{ 'connexion.email_exemple'|trans }}" requis autofocus />
+                <twig:Champ id="mot_de_passe" type="password" libelle="{{ 'connexion.mot_de_passe'|trans }}" autocomplete="current-password" requis />
 
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
-            <button type="submit" class="bouton">{{ 'connexion.bouton'|trans }}</button>
-        </form>
+                <twig:Bouton type="submit" taille="lg" bloc>{{ 'connexion.bouton'|trans }}</twig:Bouton>
+            </form>
+        </section>
     </main>
 {% endblock %}

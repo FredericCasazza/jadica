@@ -1,0 +1,7 @@
+{# Interrupteur marche / arrêt : une case à cocher stylée, accessible au clavier et aux lecteurs d'écran. #}
+{% props nom, libelle, coche = false %}
+<label class="switch">
+    <input type="checkbox" role="switch" name="{{ nom }}" value="1"{% if coche %} checked{% endif %} {{ attributes }}>
+    <span class="sw" aria-hidden="true"></span>
+    <span>{{ libelle }}</span>
+</label>

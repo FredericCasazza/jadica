@@ -1,0 +1,17 @@
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'tableau_de_bord' %}
+
+{% block title %}{{ 'gestion.rubrique.tableau_de_bord'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'gestion.rubrique.tableau_de_bord'|trans }}</h1>
+            <p class="muted">{{ 'gestion.provisoire'|trans }}</p>
+        </div>
+    </div>
+    <div class="panel">
+        <twig:EtatVide icone="chart" titre="{{ 'gestion.vide_titre'|trans }}" texte="{{ 'gestion.vide_texte'|trans }}" />
+    </div>
+{% endblock %}

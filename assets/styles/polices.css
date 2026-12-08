@@ -1,0 +1,26 @@
+/* Polices hébergées par l'application (jamais Google Fonts), sous-ensemble latin, licence SIL OFL 1.1 (assets/fonts/LICENCE-*.txt).
+   Source : Fontsource (@fontsource-variable/fraunces et instrument-sans 5.3.1). */
+
+@font-face {
+    font-family: "Fraunces";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("../fonts/fraunces-latin-opsz-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+    font-family: "Fraunces";
+    font-style: italic;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("../fonts/fraunces-latin-opsz-italic.woff2") format("woff2-variations");
+}
+
+@font-face {
+    font-family: "Instrument Sans";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400 700;
+    src: url("../fonts/instrument-sans-latin-wght-normal.woff2") format("woff2-variations");
+}

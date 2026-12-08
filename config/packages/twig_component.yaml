@@ -1,0 +1,6 @@
+twig_component:
+    # Composants anonymes (sans classe PHP) : templates/composants/<Nom>.html.twig, utilisés par <twig:Nom>.
+    anonymous_template_directory: 'composants/'
+    defaults:
+        # Composants avec classe PHP : src/Twig/Composants/<Nom>.php, gabarit dans templates/composants/.
+        App\Twig\Composants\: 'composants/'

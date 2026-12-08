@@ -47,7 +47,7 @@ final class ConnexionTest extends WebTestCase
 
         self::assertResponseRedirects('/connexion');
         $this->navigateur->followRedirect();
-        self::assertSelectorTextContains('.alerte--erreur', 'Identifiants invalides');
+        self::assertSelectorTextContains('.form-err', 'Identifiants invalides');
     }
 
     public function testUnUtilisateurSeConnecteEtArriveSurLAccueil(): void
@@ -70,15 +70,35 @@ final class ConnexionTest extends WebTestCase
         self::assertResponseRedirects('/');
     }
 
-    public function testUnUtilisateurSeDeconnecte(): void
+    public function testUnUtilisateurSeDeconnecteParLeMenuDuCompte(): void
     {
-        $this->navigateur->loginUser(UtilisateurFactory::createOne());
+        $this->navigateur->loginUser(UtilisateurFactory::createOne(), 'principal');
+        $this->navigateur->request('GET', '/');
 
-        $this->navigateur->request('GET', '/deconnexion');
+        $this->navigateur->submitForm('Se déconnecter');
 
         self::assertResponseRedirects('/connexion');
         $this->navigateur->request('GET', '/');
         self::assertResponseRedirects('/connexion');
+    }
+
+    public function testLaDeconnexionSansJetonEstRefusee(): void
+    {
+        $this->navigateur->loginUser(UtilisateurFactory::createOne(), 'principal');
+
+        $this->navigateur->request('POST', '/deconnexion', ['_csrf_token' => 'jeton-invalide']);
+        $this->navigateur->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testUnLienDeDeconnexionNeSuffitPas(): void
+    {
+        $this->navigateur->loginUser(UtilisateurFactory::createOne(), 'principal');
+
+        $this->navigateur->request('GET', '/deconnexion');
+
+        self::assertResponseStatusCodeSame(405);
     }
 
     public function testLaConnexionEstBloqueeApresCinqEchecsEnUneMinute(): void
@@ -92,7 +112,7 @@ final class ConnexionTest extends WebTestCase
 
         self::assertResponseRedirects('/connexion');
         $this->navigateur->followRedirect();
-        self::assertSelectorTextContains('.alerte--erreur', 'Plusieurs tentatives de connexion ont échoué');
+        self::assertSelectorTextContains('.form-err', 'Plusieurs tentatives de connexion ont échoué');
     }
 
     private function seConnecter(string $email, string $motDePasse): void

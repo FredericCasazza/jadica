@@ -1,0 +1,7 @@
+{# Lien. Avec variante, il prend l'apparence d'un bouton ; sinon c'est un lien d'action discret (tlink). #}
+{% props href, variante = null, taille = null, icone = null, iconeApres = null %}
+<a href="{{ href }}" {{ attributes.defaults({class: variante ? 'btn ' ~ variante ~ (taille ? ' ' ~ taille) : 'tlink'}) }}>
+    {%- if icone %}<twig:Icone nom="{{ icone }}" taille="16" />{% endif -%}
+    {% block content %}{% endblock %}
+    {%- if iconeApres %}<twig:Icone nom="{{ iconeApres }}" taille="16" />{% endif -%}
+</a>

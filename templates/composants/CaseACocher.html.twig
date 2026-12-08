@@ -1,0 +1,6 @@
+{# Case à cocher avec son libellé. #}
+{% props nom, libelle, valeur = '1', coche = false %}
+<label class="check">
+    <input type="checkbox" name="{{ nom }}" value="{{ valeur }}"{% if coche %} checked{% endif %} {{ attributes }}>
+    <span>{{ libelle }}</span>
+</label>

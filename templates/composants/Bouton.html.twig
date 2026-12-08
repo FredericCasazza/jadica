@@ -1,0 +1,6 @@
+{# Bouton d'action. variante : primary, terra, ghost, light, danger ; taille : lg, sm, xs. #}
+{% props variante = 'primary', taille = null, icone = null, type = 'button', bloc = false %}
+<button type="{{ type }}" {{ attributes.defaults({class: 'btn ' ~ variante ~ (taille ? ' ' ~ taille) ~ (bloc ? ' block')}) }}>
+    {%- if icone %}<twig:Icone nom="{{ icone }}" taille="16" />{% endif -%}
+    {% block content %}{% endblock %}
+</button>

@@ -1,0 +1,8 @@
+{# Squelette de chargement (pendant un chargement Turbo, par exemple). #}
+{% props lignes = 6 %}
+<div class="skel" aria-busy="true" role="status">
+    <span class="sr-only">{{ 'commun.chargement'|trans }}</span>
+    <div class="sk sk-title"></div>
+    <div class="sk-row">{% for i in 1..3 %}<div class="sk sk-card"></div>{% endfor %}</div>
+    {% for i in 1..lignes %}<div class="sk sk-line"></div>{% endfor %}
+</div>

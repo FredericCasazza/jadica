@@ -1,0 +1,56 @@
+/* Identité de la maquette « Tablée » (docs/maquette/css/app.css), sous le nom 2CA.
+   Fond crème, encre brune, terracotta pour l'action et l'urgence, ocre pour l'attente.
+   Thème clair et sombre selon la préférence du système, avec light-dark().
+   Écarts à la maquette : --green renommé --accent (§4) ; en thème clair, --muted, --terra, --ochre et --ok
+   légèrement foncés pour atteindre un contraste de 4,5:1 (RGAA / WCAG AA). */
+
+:root {
+    color-scheme: light dark;
+
+    /* Couleurs */
+    --bg: light-dark(#FBF9F5, #161412);
+    --paper: light-dark(#FFFFFF, #1E1B18);
+    --paper2: light-dark(#F5F0E8, #28241F);
+    --ink: light-dark(#2B2521, #F2ECE4);
+    --ink2: light-dark(#5C534C, #CBC2B8);
+    --muted: light-dark(#746B62, #9E948A);
+    --line: light-dark(#EEE8DE, #34302B);
+    --line2: light-dark(#DFD6C9, #48413A);
+    --accent: light-dark(#B9532D, #EC8A62);
+    --on-accent: light-dark(#FFFFFF, #1E1410);
+    --ok: light-dark(#4B7645, #9FC79B);
+    --ok-soft: light-dark(#EAF2E5, #1F2B1E);
+    --band: light-dark(#F6EFE6, #1E1B18);
+    --band2: light-dark(#FFFFFF, #28241F);
+    --band-ink: var(--ink);
+    --sage: light-dark(#EBB99F, #7C4A35);
+    --sage-soft: light-dark(#FCF0E9, #33241D);
+    --terra: light-dark(#A44926, #E5815A);
+    --terra-soft: light-dark(#F6E0D2, #3A2318);
+    --ochre: light-dark(#8A5E0E, #E2B65E);
+    --ochre-soft: light-dark(#F4E6C6, #33291A);
+    --red: light-dark(#A3382B, #EC8877);
+    --red-soft: light-dark(#F6DDD7, #3A1E1A);
+
+    /* Rayons, ombres */
+    --r: 6px;
+    --r2: 10px;
+    --r3: 14px;
+    --shadow: 0 1px 2px rgb(30 40 30 / .06), 0 8px 24px -12px rgb(30 40 30 / .18);
+
+    /* Typographie */
+    --serif: "Fraunces", Georgia, "Times New Roman", serif;
+    --sans: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+
+    /* Espacements */
+    --e1: 4px;
+    --e2: 8px;
+    --e3: 12px;
+    --e4: 16px;
+    --e5: 24px;
+    --e6: 32px;
+    --e7: 40px;
+
+    /* Largeur du contenu de l'espace client */
+    --largeur: min(1240px, 100% - 2 * max(5vw, 16px));
+}

@@ -1,0 +1,6 @@
+{# Étiquette de label d'un plat (LabelPlat) : vegetarien, bio, local, maison, peche_durable. #}
+{% props label %}
+<span {{ attributes.defaults({class: 'lab lab-' ~ label}) }}>
+    {%- if label == 'vegetarien' %}<twig:Icone nom="leaf" taille="13" />{% endif -%}
+    {{ ('label_plat.' ~ label)|trans }}
+</span>

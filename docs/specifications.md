@@ -42,7 +42,7 @@ Vous travaillez seul sur une fonctionnalité, en relais : un développeur vous a
    - dans §12, passer son statut de ⬜ à ✅ ;
    - mettre à jour l'état d'avancement ci-dessous (dernière terminée, suivante à réaliser) ;
    - ajouter une entrée au journal de passation (§14) ;
-   - committer sur `main` avec le message `F<numéro> : <titre de la fonctionnalité>`, documentation comprise.
+   - committer sur la branche `develop` avec le message `F<numéro> : <titre de la fonctionnalité>`, documentation comprise.
 
 Ne commencez jamais une fonctionnalité si la vérification de la précédente échoue. N'enchaînez jamais l'analyse et le développement sans les deux accords : le responsable du projet doit toujours savoir ce que vous faites et où vous en êtes. Prévenez-le aussi à la fin de chaque étape (vérification faite, analyse présentée, développement terminé, main passée). Ne modifiez pas le périmètre (§1) ni les décisions de ce document sans accord du responsable du projet.
 
@@ -103,6 +103,7 @@ L'ancienne application (Symfony 4.4, PHP 7.2, 2019-2020) est remplacée par une 
 | Anti-robot | Champ pot de miel + RateLimiter. Pas de reCAPTCHA. |
 | Tests | PHPUnit 12, Foundry (fabriques), DAMA DoctrineTestBundle |
 | Qualité | PHPStan niveau 8 (extensions Symfony et Doctrine), PHP-CS-Fixer (`@Symfony`, `@Symfony:risky`) |
+| Branches | `develop` reçoit le travail courant, un commit par fonctionnalité ; `main` ne reçoit que ce qui part en production, par fusion de `develop` décidée par le responsable du projet |
 | CI | GitHub Actions : style, analyse, tests, sur chaque push et chaque pull request |
 | Production | Hébergement web mutualisé OVH (offre Pro ou Performance, accès SSH), Apache, racine sur `public/` |
 | Recette | Sous-domaine du même hébergement (par exemple `recette.2ca-sdis.com`), avec sa propre base |
@@ -923,7 +924,7 @@ Modèle d'entrée :
 - **Vérification de la fonctionnalité précédente** : sans objet (première passation).
 - **Décisions prises** : aucune hors de ce document.
 - **Points d'attention pour la suite** :
-  - **Rien n'est encore commité** : le premier développeur suivant committe l'existant (`F0.1 à F0.3 : socle, qualité, connexion`) avant de commencer F0.4.
+  - L'existant est commité sur `develop` (`F0.1 à F0.3 : environnement, qualité et connexion`), avec un `.gitattributes` qui impose les fins de ligne LF (indispensable pour `bin/console` dans le conteneur). Rien n'est encore poussé, `main` n'a aucun commit.
   - La page de connexion et `assets/styles/app.css` ont un style **provisoire** : F0.4 les remplace entièrement par la charte de la maquette.
   - La CI GitHub n'a pas encore tourné (aucun push) : vérifier qu'elle passe au premier push.
   - Les tests prennent environ 1 min 15 sous Windows, à cause du partage de fichiers entre Windows et Docker. Placer le projet dans WSL accélère nettement.

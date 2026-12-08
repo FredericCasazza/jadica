@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F0.5** : Pages d'erreur (revue faite et corrigée, voir §14 ; la prochaine revue porte sur F0.6) |
-| Fonctionnalité suivante, **à réaliser** | **F0.6** : Déploiement et recette. Développée et commitée ; reste l'installation de la recette sur le serveur OVH (voir F0.6 et §14). |
+| Dernière fonctionnalité terminée, **à vérifier** | **F0.6** : Déploiement et recette. Développée et commitée ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
+| Fonctionnalité suivante, **à réaliser** | **F1.1** : Établissements, périodes et catégories : entités |
 
 ---
 
@@ -573,7 +573,7 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
   - Sous-domaine de recette pointé sur `public/`, base de recette dédiée.
 - **Critères** : [ ] la recette affiche la page de connexion (vérifié en répétition locale, reste à faire sur le serveur OVH) ; [x] un second déploiement sans changement ne casse rien (répétition locale) ; [x] la procédure est décrite dans `docs/deploiement.md`.
 - **Fait** : `bin/deployer`, `.ovhconfig`, `docs/deploiement.md`, journaux de production dans `var/log/`, contrôle « production » dans la CI, répétition locale du déploiement (voir §14).
-- **Reste à faire** : préparer l'hébergement OVH (base, multisite sur `recette/public`, SSL), faire le premier déploiement de la recette en suivant `docs/deploiement.md`, puis cocher le premier critère et passer le statut à ✅.
+- **Reste à faire** : préparer l'hébergement OVH (base, multisite sur `recette/public`, SSL), faire le premier déploiement de la recette en suivant `docs/deploiement.md`, puis cocher le premier critère et passer le statut à ✅. Reporté par le responsable du projet ; les fonctionnalités suivantes peuvent avancer en attendant.
 
 ### Lot L1 : données
 
@@ -935,9 +935,9 @@ Modèle d'entrée :
 - **Défaut trouvé et corrigé** : `symfony/monolog-bundle` était en `require-dev` alors que le bundle est actif dans tous les environnements : `composer install --no-dev` aurait rendu l'application inutilisable en production. Il passe en `require` (mêmes versions). En production, les journaux vont dans `var/log/prod-AAAA-MM-JJ.log` (30 jours) au lieu de `php://stderr`, peu accessible sur un mutualisé ; les dépréciations ne sont plus journalisées en production.
 - **Décisions prises** (propositions de l'analyse, sans objection du responsable du projet) : `develop` en recette et `main` en production ; recette non protégée (elle n'affiche que la connexion) ; HTTPS imposé par l'option SSL du multisite OVH, pas par `.htaccess` ; `.env.local` ajoute `APP_DEBUG=0` et `DEFAULT_URI` aux variables prévues ; pas de `composer dump-env prod`.
 - **Points d'attention pour la suite** :
-  - **F0.6 n'est pas encore ✅** : le premier critère demande la recette réelle sur OVH, à laquelle je n'ai pas accès. Le développeur suivant (ou le responsable du projet) suit `docs/deploiement.md`, vérifie la page de connexion en HTTPS, coche le critère et passe le statut à ✅ avant de commencer F1.1. Vérifier aussi les points du §13 (PHP 8.4, `.ovhconfig`, HTTPS derrière le proxy) ;
-  - la tâche « production » de la CI n'a pas encore tourné : elle tournera au prochain push ;
-  - à partir de maintenant, chaque fonctionnalité est déployée et vérifiée en recette (§11) ;
+  - **F0.6 n'est pas encore ✅** : le premier critère demande la recette réelle sur OVH, à laquelle je n'ai pas accès. Le responsable du projet a reporté son installation : **on peut enchaîner F1.1 en attendant**. Le jour venu, suivre `docs/deploiement.md`, vérifier la page de connexion en HTTPS, cocher le critère, passer le statut à ✅ et vérifier les points du §13 (PHP 8.4, `.ovhconfig`, HTTPS derrière le proxy) ;
+  - la tâche « production » de la CI est verte (premier passage après le push de F0.6) ;
+  - le critère « déployée et vérifiée en recette » (§11) s'appliquera aux fonctionnalités suivantes une fois la recette en place ; d'ici là, il est sans objet ;
   - aucune identité git n'est configurée sur ce poste : les commits sont faits avec celle des commits précédents (`git -c user.name=… -c user.email=…`).
 
 ### 2026-12-08 · Revue de F0.5 Pages d'erreur · Claude

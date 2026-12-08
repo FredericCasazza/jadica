@@ -1,0 +1,23 @@
+{#
+    Gabarit des pages d'erreur. Page autonome : elle ne dépend ni de l'utilisateur, ni de la base, ni de la session
+    (une 404 survient avant le pare-feu, une 500 peut venir de la base). Aucune donnée technique n'est affichée.
+    Les pages filles définissent « cle » (erreur.<cle>.titre / .texte) et « icone ».
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ ('erreur.' ~ cle ~ '.titre')|trans }} · {{ parent() }}{% endblock %}
+{% block classe_body %}is-erreur{% endblock %}
+{# Pas de messages flash : ils ouvriraient la session. #}
+{% block toasts %}{% endblock %}
+
+{% block body %}
+    <main class="erreur">
+        <a href="{{ path('accueil') }}" class="brand"><twig:Logo /><span class="sr-only">{{ 'navigation.accueil'|trans }}</span></a>
+        <div class="panel">
+            <twig:EtatVide icone="{{ icone }}" titre="{{ ('erreur.' ~ cle ~ '.titre')|trans }}" texte="{{ ('erreur.' ~ cle ~ '.texte')|trans }}">
+                <twig:Lien href="{{ path('accueil') }}" variante="primary">{{ 'erreur.retour_accueil'|trans }}</twig:Lien>
+            </twig:EtatVide>
+            <p class="erreur-code small muted">{{ 'erreur.code'|trans({'%code%': status_code}) }}</p>
+        </div>
+    </main>
+{% endblock %}

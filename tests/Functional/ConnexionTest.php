@@ -103,12 +103,14 @@ final class ConnexionTest extends WebTestCase
 
     public function testLaConnexionEstBloqueeApresCinqEchecsEnUneMinute(): void
     {
-        UtilisateurFactory::createOne(['email' => 'limite@exemple.fr']);
+        // Adresse unique : le compteur de tentatives vit dans le cache, qui survit d'une exécution des tests à l'autre.
+        $email = 'limite-'.bin2hex(random_bytes(4)).'@exemple.fr';
+        UtilisateurFactory::createOne(['email' => $email]);
 
         for ($tentative = 1; $tentative <= 5; ++$tentative) {
-            $this->seConnecter('limite@exemple.fr', 'mauvais-mot-de-passe');
+            $this->seConnecter($email, 'mauvais-mot-de-passe');
         }
-        $this->seConnecter('limite@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
+        $this->seConnecter($email, UtilisateurFactory::MOT_DE_PASSE);
 
         self::assertResponseRedirects('/connexion');
         $this->navigateur->followRedirect();

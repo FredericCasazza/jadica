@@ -50,8 +50,8 @@ Ne commencez jamais une fonctionnalité si la vérification de la précédente �
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F0.4** : Charte graphique et gabarits |
-| Fonctionnalité suivante, **à réaliser** | **F0.5** : Pages d'erreur |
+| Dernière fonctionnalité terminée, **à vérifier** | **F0.5** : Pages d'erreur |
+| Fonctionnalité suivante, **à réaliser** | **F0.6** : Déploiement et recette |
 
 ---
 
@@ -552,11 +552,11 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
   - [x] La page de connexion correspond à la maquette sur ordinateur et mobile.
   - [x] Navigation au clavier possible, focus visible.
 
-#### F0.5 ⬜ Pages d'erreur
+#### F0.5 ✅ Pages d'erreur
 
 - **Dépend de** : F0.4
 - **Description** : pages 403, 404 et 500 en français, au style de la charte (`templates/bundles/TwigBundle/Exception/`).
-- **Critères** : [ ] chaque page propose un retour à l'accueil ; [ ] aucune trace technique n'est affichée en production.
+- **Critères** : [x] chaque page propose un retour à l'accueil ; [x] aucune trace technique n'est affichée en production.
 
 #### F0.6 ⬜ Déploiement et recette
 
@@ -914,6 +914,22 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-08 · F0.5 Pages d'erreur · Claude
+
+- **Réalisé** :
+  - Gabarits `templates/bundles/TwigBundle/Exception/` : `_erreur.html.twig` (logo, composant `EtatVide`, bouton « Revenir à l'accueil », code d'erreur), `error404`, `error403`, `error500` et `error.html.twig` (générique, pour les autres codes : 405…). Chaque page ne fait que fixer `cle` (textes `erreur.<cle>.*`) et `icone`.
+  - Style `assets/styles/espaces/erreur.css` (panneau centré, comme la connexion), importé dans `app.css`.
+  - Textes dans `translations/messages.fr.yaml` (`erreur.*`).
+  - `base.html.twig` : les toasts des messages flash sont dans un bloc `toasts`, vidé par les pages d'erreur pour ne pas ouvrir de session.
+  - `PagesErreurTest` (client avec `debug => false`, comme en production) : 404, 403, 405 générique et 500 ; chacune propose le retour à l'accueil et n'affiche aucune trace technique (pile d'appels, chemins, classes PHP, message SQL). 60 tests, tous verts.
+  - Vérifié dans le navigateur en clair, sombre et mobile.
+- **Vérification de F0.4** : conforme (`composer qualite`, gabarits, connexion, thèmes). Défaut corrigé : `ConnexionTest::testLaConnexionEstBloqueeApresCinqEchecsEnUneMinute` échouait par intermittence, le compteur de limitation restant dans le cache entre deux lancements ; le test utilise maintenant une adresse différente à chaque lancement.
+- **Décisions prises** : aucune hors de l'analyse validée.
+- **Points d'attention pour la suite** :
+  - ces pages d'erreur ne s'affichent qu'avec `APP_DEBUG=0` : la recette et la production (F0.6) doivent tourner avec `APP_ENV=prod` et `APP_DEBUG=0`, sinon Symfony montre sa page de débogage ;
+  - en développement, aperçu par `/_error/404`, `/_error/403`, `/_error/500` : il faut être connecté, car l'`access_control` couvre toutes les routes ;
+  - les pages d'erreur ne dépendent pas de l'utilisateur connecté ni de la base : à conserver, une erreur 500 pouvant venir de la base elle-même.
 
 ### 2026-12-08 · F0.4 Charte graphique et gabarits · Claude
 

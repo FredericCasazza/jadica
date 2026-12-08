@@ -70,3 +70,19 @@ accueil:
     provisoire: La réservation des repas arrivera ici.
     vide_titre: Aucun menu pour l'instant
     vide_texte: Les menus de votre établissement s'afficheront ici dès leur publication.
+
+erreur:
+    retour_accueil: Revenir à l'accueil
+    code: 'Code d’erreur : %code%'
+    introuvable:
+        titre: Page introuvable
+        texte: Cette page n'existe pas ou a été déplacée.
+    interdit:
+        titre: Accès refusé
+        texte: Vous n'avez pas les droits nécessaires pour afficher cette page.
+    serveur:
+        titre: Une erreur est survenue
+        texte: L'incident a été enregistré. Réessayez dans quelques instants.
+    generique:
+        titre: La demande n'a pas abouti
+        texte: Cette action n'est pas possible pour le moment. Revenez à l'accueil pour continuer.

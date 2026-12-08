@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
 {% block contenu %}
-    <h1>Bonjour {{ app.user.prenom }}</h1>
-    <p>La réservation des repas arrivera ici.</p>
+    <h1>{{ 'accueil.bonjour'|trans({'%prenom%': app.user.prenom}) }}</h1>
+    <p>{{ 'accueil.provisoire'|trans }}</p>
 {% endblock %}

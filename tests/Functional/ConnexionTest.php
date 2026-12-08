@@ -81,6 +81,20 @@ final class ConnexionTest extends WebTestCase
         self::assertResponseRedirects('/connexion');
     }
 
+    public function testLaConnexionEstBloqueeApresCinqEchecsEnUneMinute(): void
+    {
+        UtilisateurFactory::createOne(['email' => 'limite@exemple.fr']);
+
+        for ($tentative = 1; $tentative <= 5; ++$tentative) {
+            $this->seConnecter('limite@exemple.fr', 'mauvais-mot-de-passe');
+        }
+        $this->seConnecter('limite@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
+
+        self::assertResponseRedirects('/connexion');
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.alerte--erreur', 'Plusieurs tentatives de connexion ont échoué');
+    }
+
     private function seConnecter(string $email, string $motDePasse): void
     {
         $this->navigateur->request('GET', '/connexion');

@@ -5,7 +5,7 @@ COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /u
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git unzip \
+    && apt-get install -y --no-install-recommends acl git unzip \
     && rm -rf /var/lib/apt/lists/* \
     && install-php-extensions intl pdo_mysql zip opcache xdebug \
     && a2enmod rewrite
@@ -18,3 +18,9 @@ RUN sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-avail
 COPY php.ini /usr/local/etc/php/conf.d/zz-jadica.ini
 
 WORKDIR /var/www/app
+
+# Prépare les volumes vendor/ et var/ avant de lancer Apache (voir compose.yaml).
+COPY entrypoint.sh /usr/local/bin/entrypoint-jadica
+RUN chmod +x /usr/local/bin/entrypoint-jadica
+ENTRYPOINT ["entrypoint-jadica"]
+CMD ["apache2-foreground"]

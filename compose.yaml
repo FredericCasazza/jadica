@@ -6,6 +6,9 @@ services:
       - "8000:80"
     volumes:
       - ./:/var/www/app
+      # vendor/ et var/ restent dans des volumes Docker : lus à travers le partage de fichiers Windows, ils rendaient chaque requête très lente.
+      - vendor:/var/www/app/vendor
+      - var:/var/www/app/var
     environment:
       XDEBUG_MODE: "${XDEBUG_MODE:-off}"
     depends_on:
@@ -31,3 +34,5 @@ services:
 
 volumes:
   donnees_bdd:
+  vendor:
+  var:

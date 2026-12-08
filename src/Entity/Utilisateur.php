@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
 #[ORM\Table(name: 'utilisateur')]
-#[UniqueEntity(fields: ['email'], message: 'Un compte existe déjà avec cette adresse e-mail.')]
+#[UniqueEntity(fields: ['email'], message: 'utilisateur.email_deja_utilise')]
 class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 {
     /** Rôle de base, attribué à tout compte. */

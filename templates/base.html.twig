@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}Jadica{% endblock %}</title>
+        <title>{% block title %}{{ 'application.nom'|trans }}{% endblock %}</title>
         {% block stylesheets %}{% endblock %}
         {% block javascripts %}
             {{ importmap('app') }}
@@ -12,11 +12,11 @@
     <body>
         {% block body %}
             <header class="entete">
-                <a class="entete__marque" href="{{ path('accueil') }}">Jadica</a>
+                <a class="entete__marque" href="{{ path('accueil') }}">{{ 'application.nom'|trans }}</a>
                 {% if app.user %}
-                    <nav class="entete__compte" aria-label="Mon compte">
+                    <nav class="entete__compte" aria-label="{{ 'entete.mon_compte'|trans }}">
                         <span>{{ app.user.nomComplet }}</span>
-                        <a href="{{ path('deconnexion') }}">Se déconnecter</a>
+                        <a href="{{ path('deconnexion') }}">{{ 'entete.deconnexion'|trans }}</a>
                     </nav>
                 {% endif %}
             </header>

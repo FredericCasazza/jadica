@@ -120,6 +120,8 @@ docker compose up -d
 | Mailpit (e-mails de test) | http://localhost:8025 |
 | MySQL | `localhost:3306`, base `jadica`, utilisateur `jadica` |
 
+Dans le conteneur, `vendor/` et `var/` sont des volumes Docker, hors du partage de fichiers avec Windows (trop lent). Au premier démarrage, le conteneur lance lui-même `composer install` : l'application répond une fois l'installation finie (`docker compose logs -f php`). Le dossier `vendor/` du poste Windows ne sert plus qu'à l'éditeur ; après un `composer require` dans le conteneur, lancer aussi `composer install` sur le poste pour que l'éditeur voie la nouvelle dépendance.
+
 Les commandes PHP s'exécutent dans le conteneur :
 
 ```powershell
@@ -912,6 +914,16 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-08 · Vérification de F0.3 Connexion et déconnexion · Claude
+
+Entrée provisoire, à fusionner dans celle de F0.4 une fois la fonctionnalité terminée.
+
+- **Vérification de F0.3** : `composer qualite` passe ; connexion, erreur en français, casse de l'e-mail et déconnexion conformes. Défauts trouvés et corrigés :
+  - les textes affichés étaient écrits en dur dans les gabarits (§11) : ils sont passés dans `translations/messages.fr.yaml` et `translations/validators.fr.yaml` ;
+  - la limitation à 5 tentatives par minute n'avait pas de test : `ConnexionTest::testLaConnexionEstBloqueeApresCinqEchecsEnUneMinute` ajouté (elle fonctionne) ;
+  - l'environnement local répondait en ~9 s par page à cause du partage de fichiers Windows / Docker : avec l'accord du responsable du projet, `vendor/` et `var/` sont passés dans des volumes Docker (`compose.yaml`, `docker/php/entrypoint.sh`, droits de `var/` par ACL pour Apache et la console). Une page répond en moins d'une seconde, `composer qualite` en 1 min 20 au lieu de plus de 10 min.
+- **Points d'attention** : la déconnexion se fait par un simple lien GET, sans jeton CSRF (`logout.enable_csrf` non activé) ; à revoir quand F0.4 refait l'en-tête (bouton dans un formulaire). Le nom affiché reste « Jadica » jusqu'à F0.4 (`application.nom`).
+
 ### 2026-12-08 · F0.1 à F0.3 Socle, qualité, connexion · Claude
 
 - **Réalisé** :
@@ -927,5 +939,5 @@ Modèle d'entrée :
   - L'existant est commité sur `develop` (`F0.1 à F0.3 : environnement, qualité et connexion`), avec un `.gitattributes` qui impose les fins de ligne LF (indispensable pour `bin/console` dans le conteneur). La branche `develop` est poussée sur GitHub (dépôt public, `develop` est la branche par défaut) ; `main` n'existe pas encore.
   - La page de connexion et `assets/styles/app.css` ont un style **provisoire** : F0.4 les remplace entièrement par la charte de la maquette.
   - La CI GitHub tourne sur chaque push vers `develop` et `main` et sur les pull requests ; son premier passage est vert.
-  - Les tests prennent environ 1 min 15 sous Windows, à cause du partage de fichiers entre Windows et Docker. Placer le projet dans WSL accélère nettement.
+  - Les tests prennent environ 1 min 15 sous Windows, à cause du partage de fichiers entre Windows et Docker. Placer le projet dans WSL accélère nettement. (Amélioré depuis : voir l'entrée « Vérification de F0.3 ».)
   - Le binaire `docker` peut ne pas être dans le PATH d'un terminal ouvert avant l'installation de Docker Desktop : rouvrir le terminal.

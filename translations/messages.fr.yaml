@@ -1,0 +1,16 @@
+application:
+    nom: Jadica # devient 2CA avec la charte (F0.4)
+
+entete:
+    mon_compte: Mon compte
+    deconnexion: Se déconnecter
+
+connexion:
+    titre: Connexion
+    email: Adresse e-mail
+    mot_de_passe: Mot de passe
+    bouton: Se connecter
+
+accueil:
+    bonjour: 'Bonjour %prenom%'
+    provisoire: La réservation des repas arrivera ici.

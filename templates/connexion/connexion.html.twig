@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Connexion · {{ parent() }}{% endblock %}
+{% block title %}{{ 'connexion.titre'|trans }} · {{ parent() }}{% endblock %}
 
 {% block body %}
     <main class="carte-connexion">
-        <h1>Connexion</h1>
+        <h1>{{ 'connexion.titre'|trans }}</h1>
 
         {% if erreur %}
             <p class="alerte alerte--erreur" role="alert">
@@ -13,15 +13,15 @@
         {% endif %}
 
         <form method="post" action="{{ path('connexion') }}" class="formulaire">
-            <label for="email">Adresse e-mail</label>
+            <label for="email">{{ 'connexion.email'|trans }}</label>
             <input type="email" id="email" name="email" value="{{ dernier_email }}" autocomplete="email" required autofocus>
 
-            <label for="mot_de_passe">Mot de passe</label>
+            <label for="mot_de_passe">{{ 'connexion.mot_de_passe'|trans }}</label>
             <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
 
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
-            <button type="submit" class="bouton">Se connecter</button>
+            <button type="submit" class="bouton">{{ 'connexion.bouton'|trans }}</button>
         </form>
     </main>
 {% endblock %}

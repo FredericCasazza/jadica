@@ -38,7 +38,7 @@ final class GabaritsTest extends WebTestCase
 
     public function testAucunePageNeChargeDeRessourceExterne(): void
     {
-        $chef = UtilisateurFactory::createOne(['roles' => [Utilisateur::ROLE_CHEF]]);
+        $chef = UtilisateurFactory::new()->client()->chef()->create();
 
         $pages = ['/connexion' => null, '/' => $chef, '/gestion' => $chef];
         foreach ($pages as $url => $utilisateur) {
@@ -56,7 +56,7 @@ final class GabaritsTest extends WebTestCase
 
     public function testLeGabaritClientAfficheLEnTeteEtLeMenuDuCompte(): void
     {
-        $this->navigateur->loginUser(UtilisateurFactory::createOne(['prenom' => 'Camille', 'nom' => 'Martin', 'roles' => [Utilisateur::ROLE_CLIENT]]), 'principal');
+        $this->navigateur->loginUser(UtilisateurFactory::new()->client()->create(['prenom' => 'Camille', 'nom' => 'Martin']), 'principal');
 
         $this->navigateur->request('GET', '/');
 
@@ -69,7 +69,7 @@ final class GabaritsTest extends WebTestCase
 
     public function testUnChefVoitLeLienVersLEspaceGestion(): void
     {
-        $this->navigateur->loginUser(UtilisateurFactory::createOne(['roles' => [Utilisateur::ROLE_CHEF]]), 'principal');
+        $this->navigateur->loginUser(UtilisateurFactory::new()->client()->chef()->create(), 'principal');
 
         $this->navigateur->request('GET', '/');
 

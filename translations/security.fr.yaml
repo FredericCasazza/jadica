@@ -1,0 +1,3 @@
+# Messages de connexion propres à l'application ; les autres viennent des traductions fournies par Symfony.
+connexion:
+    compte_desactive: Ce compte est désactivé. Contactez votre administrateur.

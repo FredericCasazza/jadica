@@ -82,6 +82,11 @@ class DemandeClient
         return StatutDemande::EnAttente === $this->statut;
     }
 
+    public function isRefusee(): bool
+    {
+        return StatutDemande::Refusee === $this->statut;
+    }
+
     public function getMotifRefus(): ?string
     {
         return $this->motifRefus;

@@ -54,6 +54,34 @@ final class UtilisateurTest extends TestCase
         self::assertStringNotContainsString(Allergene::class, serialize($utilisateur));
     }
 
+    public function testLaSessionResteOuverteTantQueRienDeSensibleNAChange(): void
+    {
+        $enBase = (new Utilisateur())->setEmail('camille@exemple.fr')->setRoles([Utilisateur::ROLE_CHEF, Utilisateur::ROLE_CLIENT])
+            ->setMotDePasse('$2y$04$hash')->setPrenom('Camille');
+        $enSession = unserialize(serialize($enBase));
+        self::assertInstanceOf(Utilisateur::class, $enSession);
+
+        self::assertTrue($enSession->isEqualTo($enBase), 'Le mot de passe est comparé à son empreinte gardée en session.');
+        self::assertTrue($enBase->isEqualTo($enBase));
+        $enBase->setPrenom('Camilla')->setRoles([Utilisateur::ROLE_CLIENT, Utilisateur::ROLE_CHEF]);
+        self::assertTrue($enSession->isEqualTo($enBase), 'Ni le prénom ni l\'ordre des rôles ne comptent.');
+    }
+
+    public function testLaSessionSeFermeQuandUnElementSensibleChange(): void
+    {
+        // RG-23 pour la désactivation ; e-mail, mot de passe et rôles comme Symfony par défaut.
+        $original = static fn (): Utilisateur => (new Utilisateur())->setEmail('camille@exemple.fr')
+            ->setRoles([Utilisateur::ROLE_CLIENT])->setMotDePasse('$2y$04$hash');
+        $enSession = unserialize(serialize($original()));
+        self::assertInstanceOf(Utilisateur::class, $enSession);
+
+        self::assertFalse($enSession->isEqualTo($original()->setActif(false)), 'compte désactivé');
+        self::assertFalse($enSession->isEqualTo($original()->setEmail('autre@exemple.fr')), 'e-mail');
+        self::assertFalse($enSession->isEqualTo($original()->setMotDePasse('$2y$04$autre')), 'mot de passe');
+        self::assertFalse($enSession->isEqualTo($original()->ajouterRole(Utilisateur::ROLE_CHEF)), 'rôles');
+        self::assertFalse($original()->setActif(false)->isEqualTo($original()), 'session d\'un compte désactivé');
+    }
+
     public function testUnNouveauCompteEstActifSansRegimeEtRecoitToutesLesNotifications(): void
     {
         $utilisateur = new Utilisateur();

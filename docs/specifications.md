@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F1.5** : Utilisateur complet, demandes, invitations, notifications, paramètres |
-| Fonctionnalité suivante, **à réaliser** | **F2.1** : Voters et contrôle d'accès |
+| Dernière fonctionnalité terminée, **à vérifier** | **F2.1** : Voters et contrôle d'accès |
+| Fonctionnalité suivante, **à réaliser** | **F2.2** : Notifications internes |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -237,7 +237,7 @@ Voters à créer :
 | Voter | Attributs |
 | --- | --- |
 | `CommandeVoter` | `COMMANDE_VOIR`, `COMMANDE_MODIFIER`, `COMMANDE_VALIDER`, `COMMANDE_ANNULER` |
-| `RepasVoter` | `REPAS_RESERVER` (le repas est-il réservable par cet utilisateur ?) |
+| `RepasVoter` | `REPAS_CONSULTER` (l'utilisateur est-il un client validé : actif, rôle client, établissement actif ?), `REPAS_RESERVER` (le repas est-il réservable par cet utilisateur ?) |
 | `GestionVoter` | `GESTION_ACCES`, `GESTION_CATALOGUE`, `GESTION_UTILISATEURS`, `GESTION_PARAMETRES` |
 
 ---
@@ -619,11 +619,12 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 ### Lot L2 : comptes et accès
 
-#### F2.1 ⬜ Voters et contrôle d'accès
+#### F2.1 ✅ Voters et contrôle d'accès
 
 - **Dépend de** : F1.5
 - **Description** : `GestionVoter`, `RepasVoter` (RG-3), `CommandeVoter` (RG-9, RG-10) (§5) ; règles `access_control` : `/gestion` réservé à `ROLE_CHEF` ; un client non validé est redirigé vers « Mon compte » avec l'état de sa demande.
-- **Critères** : [ ] chaque attribut de chaque Voter testé pour chaque rôle ; [ ] un compte désactivé ne peut pas se connecter (RG-23, `UserChecker`) ; [ ] `Utilisateur.derniereConnexion` est mise à jour à chaque connexion réussie (décision de F1.5).
+- **Critères** : [x] chaque attribut de chaque Voter testé pour chaque rôle ; [x] un compte désactivé ne peut pas se connecter (RG-23, `UserChecker`) ; [x] `Utilisateur.derniereConnexion` est mise à jour à chaque connexion réussie (décision de F1.5).
+- **Fait aussi** (validé à l'analyse) : page « Mon compte » minimale (`/mon-compte` : identité, établissement, état de la demande), que F2.7 complète ; attribut `REPAS_CONSULTER` (client validé) ; un compte désactivé pendant sa session est déconnecté à sa requête suivante.
 
 #### F2.2 ⬜ Notifications internes
 
@@ -664,6 +665,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **URL** : `/gestion/demandes`
 - **Description** : liste des demandes en attente (utilisateur, établissement demandé, date) ; accepter (RG-15) ou refuser avec un motif facultatif ; e-mail dans les deux cas. Historique des demandes traitées.
 - **Critères** : [ ] une demande traitée ne peut plus l'être une seconde fois ; [ ] après acceptation, l'utilisateur accède aux menus à sa prochaine requête.
+- **Attention** (F2.1) : aujourd'hui, un changement de rôles ferme la session de l'utilisateur à sa requête suivante (comportement de Symfony, conservé par `Utilisateur::isEqualTo()` et testé). Pour le second critère, il faut décider : soit l'utilisateur se reconnecte (et le critère est reformulé), soit la session est mise à jour avec les nouveaux rôles.
 
 #### F2.7 ⬜ Mon compte
 
@@ -672,7 +674,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Écran maquette** : `#client-compte`
 - **Description** :
   - Identité : prénom, nom, e-mail ; établissement affiché (non modifiable par le client).
-  - État de la demande client si l'utilisateur n'est pas encore client ; possibilité de refaire une demande après un refus.
+  - État de la demande client si l'utilisateur n'est pas encore client (affiché depuis F2.1) ; possibilité de refaire une demande après un refus.
   - Mot de passe : ancien + nouveau.
   - Préférences alimentaires : régime, allergies à signaler (14 cases).
   - Notifications (chefs et administrateurs) : types reçus.
@@ -933,6 +935,28 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F2.1 Voters et contrôle d'accès · Claude
+
+- **Réalisé** :
+  - `GestionVoter` (`GESTION_ACCES` : chef ou administrateur ; `GESTION_CATALOGUE`, `GESTION_UTILISATEURS`, `GESTION_PARAMETRES` : administrateur). Les rôles passent par le gestionnaire de décisions (hiérarchie) ; un compte désactivé n'a aucun droit.
+  - `RepasVoter` : `REPAS_CONSULTER` (sans sujet : client validé = actif, rôle client, établissement actif) et `REPAS_RESERVER` (RG-3 : en plus, repas publié, date limite non atteinte à la seconde près, proposé à l'établissement du client).
+  - `CommandeVoter` (RG-9, RG-10) : `COMMANDE_VOIR` (propriétaire, chef, administrateur) ; `COMMANDE_MODIFIER` (propriétaire, non annulée, avant la date limite, `REPAS_RESERVER`) ; `COMMANDE_VALIDER` (idem, brouillon ; la composition RG-7/RG-8 reste au workflow, qui l'explique) ; `COMMANDE_ANNULER` (propriétaire, non annulée, avant la date limite, même repas dépublié ou établissement changé).
+  - `VerificateurUtilisateur` (`UserChecker`, RG-23) : contrôle **après** le mot de passe, pour ne pas révéler l'existence d'un compte ; message « Ce compte est désactivé. Contactez votre administrateur. » (`translations/security.fr.yaml`).
+  - `Utilisateur::isEqualTo()` : mêmes contrôles que Symfony (identifiant, mot de passe via son empreinte CRC32C, rôles) plus `actif` : un compte désactivé pendant sa session est déconnecté à sa requête suivante.
+  - `DerniereConnexionSubscriber` : `derniereConnexion` mise à jour à chaque connexion réussie (horloge).
+  - `GestionnaireAccesRefuse` (`access_denied_handler`) : un refus de `REPAS_CONSULTER` envoie sur « Mon compte » avec un message ; tout autre refus reste un 403.
+  - « Mon compte » minimal (`/mon-compte`, `CompteController`, maquette `#client-compte`) : identité, établissement, état de la dernière demande (en attente, refusée avec motif), établissement désactivé, aucun rattachement. `DemandeClientRepository::trouverDerniere()`, `DemandeClient::isRefusee()`. Entrée « Mon compte » dans la navigation et le menu du compte.
+  - Accueil client protégé par `#[IsGranted(REPAS_CONSULTER)]`, accueil gestion par `#[IsGranted(GESTION_ACCES)]` (la règle `^/gestion` → `ROLE_CHEF` reste dans `access_control`) ; le gabarit client teste `GESTION_ACCES`.
+  - Tests (267 au total, tous verts) : matrice de chaque attribut des trois Voters pour 12 profils (anonyme, utilisateur, client, sans établissement, établissement désactivé, compte désactivé, chef et administrateur avec ou sans établissement) ; cas limites (non publié, date limite à la seconde, autre établissement, commande d'un autre, validée, annulée, repas dépublié, client qui a changé d'établissement) ; parcours fonctionnels (redirection et message, demande en attente ou refusée, établissement désactivé, 403 de la gestion, compte désactivé à la connexion et en session, mauvais mot de passe sur compte désactivé, changement de prénom sans déconnexion, changement de rôles, dernière connexion). Contrôle par mutation : neutraliser l'établissement actif, la date limite de `CommandeVoter`, `actif` dans `isEqualTo()` ou le `UserChecker` fait échouer au moins un test.
+  - Vérifié dans le navigateur : redirection et toast, « Mon compte » d'un utilisateur en attente (ordinateur clair et sombre, mobile) et d'un client, message du compte désactivé, 403 de la gestion pour un client. Les comptes de test locaux ont été supprimés ensuite.
+- **Revue de F1.5** : voir l'entrée « Revue de F1.5 » plus bas.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) : « Mon compte » minimal dès F2.1 ; `REPAS_CONSULTER` ajouté à `RepasVoter` (§5 mis à jour) ; chefs et administrateurs sans établissement envoyés sur « Mon compte » depuis l'espace client, mais gardent la gestion ; déconnexion d'un compte désactivé en cours de session ; établissement désactivé = pas d'accès aux menus ; règles de `CommandeVoter` ci-dessus ; message de compte désactivé après le mot de passe.
+- **Points d'attention pour la suite** :
+  - **F2.6** : un changement de rôles ferme la session (comportement de Symfony, testé) ; le critère « accède aux menus à sa prochaine requête » demande une décision (noté dans F2.6) ;
+  - toute nouvelle page de l'espace client doit porter `#[IsGranted(RepasVoter::CONSULTER)]` (ou un attribut plus fort) ; toute page de gestion, `GestionVoter::ACCES` ou l'attribut de sa rubrique ; les pages ouvertes à tout utilisateur connecté (« Mon compte », notifications) n'en portent pas ;
+  - la reprise d'une commande annulée (F4.3) se contrôle par `REPAS_RESERVER`, pas par `COMMANDE_MODIFIER` ;
+  - en environnement de test, une page 403 est la page de débogage de Symfony : vérifier le code, pas le titre.
 
 ### 2026-12-09 · F1.6 Import des données déplacée en F6.4 · Claude
 

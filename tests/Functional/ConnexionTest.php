@@ -53,7 +53,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testUnUtilisateurSeConnecteEtArriveSurLAccueil(): void
     {
-        UtilisateurFactory::createOne(['email' => 'client@exemple.fr', 'prenom' => 'Camille']);
+        UtilisateurFactory::new()->client()->create(['email' => 'client@exemple.fr', 'prenom' => 'Camille']);
 
         $this->seConnecter('client@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
 
@@ -87,7 +87,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testUnUtilisateurSeDeconnecteParLeMenuDuCompte(): void
     {
-        $this->navigateur->loginUser(UtilisateurFactory::createOne(), 'principal');
+        $this->navigateur->loginUser(UtilisateurFactory::new()->client()->create(), 'principal');
         $this->navigateur->request('GET', '/');
 
         $this->navigateur->submitForm('Se déconnecter');
@@ -99,7 +99,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testLaDeconnexionSansJetonEstRefusee(): void
     {
-        $this->navigateur->loginUser(UtilisateurFactory::createOne(), 'principal');
+        $this->navigateur->loginUser(UtilisateurFactory::new()->client()->create(), 'principal');
 
         $this->navigateur->request('POST', '/deconnexion', ['_csrf_token' => 'jeton-invalide']);
         $this->navigateur->request('GET', '/');
@@ -109,7 +109,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testUnLienDeDeconnexionNeSuffitPas(): void
     {
-        $this->navigateur->loginUser(UtilisateurFactory::createOne(), 'principal');
+        $this->navigateur->loginUser(UtilisateurFactory::new()->client()->create(), 'principal');
 
         $this->navigateur->request('GET', '/deconnexion');
 

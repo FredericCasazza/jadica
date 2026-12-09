@@ -25,4 +25,19 @@ class DemandeClientRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['utilisateur' => $utilisateur, 'statut' => StatutDemande::EnAttente]);
     }
+
+    /** La demande la plus récente de cet utilisateur, quel que soit son statut (« Mon compte »). */
+    public function trouverDerniere(Utilisateur $utilisateur): ?DemandeClient
+    {
+        return $this->createQueryBuilder('demande')
+            ->addSelect('etablissement')
+            ->join('demande.etablissement', 'etablissement')
+            ->where('demande.utilisateur = :utilisateur')
+            ->setParameter('utilisateur', $utilisateur)
+            ->orderBy('demande.dateCreation', 'DESC')
+            ->addOrderBy('demande.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
 }

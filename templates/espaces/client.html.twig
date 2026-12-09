@@ -8,6 +8,7 @@
 {% set rubrique = rubrique ?? null %}
 {% set navigation = [
     {cle: 'accueil', route: 'accueil', icone: 'home'},
+    {cle: 'compte', route: 'compte', icone: 'user'},
 ] %}
 
 {% block classe_body %}is-client{% endblock %}
@@ -30,7 +31,8 @@
                     </button>
                     <div id="menu-compte" class="pop" popover data-menu-target="menu">
                         <div class="pop-head"><b>{{ app.user.nomComplet }}</b><small>{{ app.user.email }}</small></div>
-                        {% if is_granted('ROLE_CHEF') %}
+                        <a href="{{ path('compte') }}"><twig:Icone nom="user" taille="16" />{{ 'navigation.compte'|trans }}</a>
+                        {% if is_granted('GESTION_ACCES') %}
                             <a href="{{ path('gestion_accueil') }}"><twig:Icone nom="swap" taille="16" />{{ 'compte.espace_gestion'|trans }}</a>
                         {% endif %}
                         {{ include('espaces/_deconnexion.html.twig') }}

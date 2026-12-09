@@ -1,0 +1,73 @@
+{#
+    « Mon compte », version minimale (F2.1) : identité, établissement et état de la demande client.
+    Maquette : #client-compte. F2.7 ajoute les modifications, le mot de passe, les préférences et la suppression.
+#}
+{% extends 'espaces/client.html.twig' %}
+
+{% set rubrique = 'compte' %}
+
+{% block title %}{{ 'compte.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="wrap page-head">
+        <div>
+            <h1>{{ 'compte.titre'|trans }}</h1>
+            {% if utilisateur.dateCreation %}
+                <p class="muted">{{ 'compte.inscrit_depuis'|trans({'%date%': utilisateur.dateCreation|format_date('long')}) }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="wrap account">
+        <section class="acc-sec" aria-labelledby="compte-identite">
+            <div class="acc-intro">
+                <h2 id="compte-identite">{{ 'compte.identite.titre'|trans }}</h2>
+                <p class="muted">{{ 'compte.identite.texte'|trans }}</p>
+            </div>
+            <dl class="acc-fields acc-kv">
+                <div><dt>{{ 'compte.identite.prenom'|trans }}</dt><dd>{{ utilisateur.prenom }}</dd></div>
+                <div><dt>{{ 'compte.identite.nom'|trans }}</dt><dd>{{ utilisateur.nom }}</dd></div>
+                <div class="acc-kv-large"><dt>{{ 'compte.identite.email'|trans }}</dt><dd>{{ utilisateur.email }}</dd></div>
+            </dl>
+        </section>
+
+        <section class="acc-sec" aria-labelledby="compte-etablissement">
+            <div class="acc-intro">
+                <h2 id="compte-etablissement">{{ 'compte.etablissement.titre'|trans }}</h2>
+                <p class="muted">{{ 'compte.etablissement.texte'|trans }}</p>
+            </div>
+            <div class="acc-fields">
+                {% if utilisateur.etablissement %}
+                    <div class="etab-card">
+                        <span class="ec-ic"><twig:Icone nom="building" taille="22" /></span>
+                        <div>
+                            <b>{{ utilisateur.etablissement.libelle }}</b>
+                            <p class="small muted">{{ 'compte.etablissement.modification'|trans }}</p>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if not is_granted('REPAS_CONSULTER') %}
+                    {% if demande and demande.enAttente %}
+                        <twig:Alerte ton="info" titre="{{ 'compte.demande.en_attente_titre'|trans }}">
+                            {{ 'compte.demande.en_attente'|trans({'%etablissement%': demande.etablissement.libelle, '%date%': demande.dateCreation|format_date('long')}) }}
+                        </twig:Alerte>
+                    {% elseif demande and demande.refusee %}
+                        <twig:Alerte ton="hot" titre="{{ 'compte.demande.refusee_titre'|trans }}">
+                            {{ 'compte.demande.refusee'|trans({'%etablissement%': demande.etablissement.libelle, '%date%': demande.dateTraitement|format_date('long')}) }}
+                            {% if demande.motifRefus %}<br>{{ 'compte.demande.motif'|trans({'%motif%': demande.motifRefus}) }}{% endif %}
+                        </twig:Alerte>
+                    {% elseif utilisateur.etablissement and not utilisateur.etablissement.actif %}
+                        <twig:Alerte ton="hot" titre="{{ 'compte.acces.ferme_titre'|trans }}">
+                            {{ 'compte.acces.etablissement_inactif'|trans({'%etablissement%': utilisateur.etablissement.libelle}) }}
+                        </twig:Alerte>
+                    {% else %}
+                        <twig:Alerte ton="info" titre="{{ 'compte.acces.ferme_titre'|trans }}">
+                            {{ 'compte.acces.sans_demande'|trans }}
+                        </twig:Alerte>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </section>
+    </div>
+{% endblock %}

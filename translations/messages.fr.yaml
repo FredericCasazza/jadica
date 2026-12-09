@@ -11,11 +11,36 @@ navigation:
     principale: Navigation principale
     accueil: Accueil
     accueil_court: Accueil
+    compte: Mon compte
+    compte_court: Compte
 
 compte:
     menu: Menu du compte
     espace_gestion: Voir l'espace gestion
     deconnexion: Se déconnecter
+    titre: Mon compte
+    inscrit_depuis: 'Inscrit depuis le %date%'
+    acces_menus_ferme: Votre accès aux menus n'est pas encore ouvert. Retrouvez ici l'état de votre demande.
+    identite:
+        titre: Identité
+        texte: Ces informations permettent à la cuisine de vous identifier lors du service.
+        prenom: Prénom
+        nom: Nom
+        email: Adresse e-mail
+    etablissement:
+        titre: Établissement
+        texte: Votre rattachement détermine les menus qui vous sont proposés.
+        modification: Pour changer d'établissement, adressez-vous à la cuisine centrale.
+    demande:
+        en_attente_titre: Demande en cours de traitement.
+        en_attente: 'Votre demande pour rejoindre %etablissement%, envoyée le %date%, attend la réponse d''un administrateur.'
+        refusee_titre: Demande refusée.
+        refusee: 'Votre demande pour rejoindre %etablissement% a été refusée le %date%.'
+        motif: 'Motif : %motif%'
+    acces:
+        ferme_titre: Accès aux menus fermé.
+        etablissement_inactif: '%etablissement% ne propose plus de menus pour le moment. Adressez-vous à la cuisine centrale.'
+        sans_demande: Vous n'êtes rattaché à aucun établissement. Adressez-vous à la cuisine centrale pour ouvrir votre accès aux menus.
 
 pied:
     contact: Une question sur un repas ? Adressez-vous à la cuisine centrale.

@@ -121,6 +121,55 @@
     & .muted { margin-top: 6px; }
 }
 
+/* Mon compte (maquette : #client-compte) */
+.account { display: grid; }
+
+.acc-sec {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 16px 48px;
+    padding: 28px 0;
+    border-top: 1px solid var(--line);
+}
+
+.acc-intro p { font-size: 14.5px; margin-top: 6px; }
+
+.acc-fields { display: grid; gap: 14px; align-content: start; }
+
+.acc-kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    margin: 0;
+
+    & dt { font-size: 13.5px; font-weight: 600; color: var(--ink2); }
+    & dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+    & .acc-kv-large { grid-column: 1 / -1; }
+}
+
+.etab-card {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--r2);
+    padding: 16px;
+
+    & > div { flex: 1; min-width: 0; }
+    & p { margin-top: 4px; }
+}
+
+.ec-ic {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r);
+    background: var(--sage-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+
 @media (max-width: 1180px) {
     .c-etab { display: none; }
 }
@@ -161,4 +210,6 @@
 
     .is-client { padding-bottom: 70px; }
     .page-head { padding-top: 24px; }
+    .acc-sec { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .acc-kv { grid-template-columns: minmax(0, 1fr); }
 }

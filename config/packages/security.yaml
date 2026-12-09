@@ -21,6 +21,10 @@ security:
         principal:
             lazy: true
             provider: utilisateurs
+            # RG-23 : un compte désactivé ne peut pas se connecter.
+            user_checker: App\Security\VerificateurUtilisateur
+            # Un utilisateur qui n'est pas encore client validé est envoyé sur « Mon compte » ; les autres refus restent des 403.
+            access_denied_handler: App\Security\GestionnaireAccesRefuse
             form_login:
                 login_path: connexion
                 check_path: connexion
@@ -38,10 +42,10 @@ security:
                 max_attempts: 5
                 interval: '1 minute'
 
-    # Seule la première règle qui correspond est appliquée.
+    # Seule la première règle qui correspond est appliquée. Les droits fins sont dans les Voters (src/Security/Voter),
+    # appelés par les contrôleurs (#[IsGranted]) et les gabarits (is_granted()).
     access_control:
         - { path: ^/connexion$, roles: PUBLIC_ACCESS }
-        # Provisoire : les droits fins passeront par GestionVoter (F2.1).
         - { path: ^/gestion, roles: ROLE_CHEF }
         - { path: ^/, roles: ROLE_UTILISATEUR }
 

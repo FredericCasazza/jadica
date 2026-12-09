@@ -14,6 +14,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Clock\Clock;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -22,7 +23,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'utilisateur')]
 #[ORM\HasLifecycleCallbacks]
 #[UniqueEntity(fields: ['email'], message: 'utilisateur.email_deja_utilise')]
-class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
+class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     /** Rôle de base, attribué à tout compte. */
     public const string ROLE_UTILISATEUR = 'ROLE_UTILISATEUR';
@@ -65,7 +66,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne]
     private ?Etablissement $etablissement = null;
 
-    /** Un compte désactivé ne peut plus se connecter ; ses commandes sont conservées (RG-23, contrôle en F2.1). */
+    /** Un compte désactivé ne peut plus se connecter ; ses commandes sont conservées (RG-23, VerificateurUtilisateur, isEqualTo()). */
     #[ORM\Column]
     private bool $actif = true;
 
@@ -91,7 +92,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?\DateTimeImmutable $dateCreation = null;
 
-    /** Mise à jour à chaque connexion (F2.1). */
+    /** Mise à jour à chaque connexion réussie (DerniereConnexionSubscriber). */
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $derniereConnexion = null;
 
@@ -352,6 +353,32 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
             $prefixe.'motDePasse' => hash('crc32c', $this->motDePasse),
             $prefixe.'actif' => $this->actif,
         ];
+    }
+
+    /**
+     * Symfony compare à chaque requête l'utilisateur gardé en session avec celui relu en base : s'ils diffèrent,
+     * la session est fermée. Mêmes contrôles que Symfony par défaut (identifiant, mot de passe, rôles), plus
+     * RG-23 : un compte désactivé pendant sa session est déconnecté à sa requête suivante.
+     */
+    public function isEqualTo(UserInterface $utilisateur): bool
+    {
+        if (!$utilisateur instanceof self || !$utilisateur->actif || $this->actif !== $utilisateur->actif) {
+            return false;
+        }
+
+        // En session, le hash du mot de passe est remplacé par son empreinte CRC32C (__serialize()).
+        $memeMotDePasse = $this->motDePasse === $utilisateur->motDePasse
+            || $this->motDePasse === hash('crc32c', $utilisateur->motDePasse);
+        $rolesTries = static function (self $compte): array {
+            $roles = $compte->getRoles();
+            sort($roles);
+
+            return $roles;
+        };
+
+        return $memeMotDePasse
+            && $this->getUserIdentifier() === $utilisateur->getUserIdentifier()
+            && $rolesTries($this) === $rolesTries($utilisateur);
     }
 
     #[\Deprecated]

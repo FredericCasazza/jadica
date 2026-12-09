@@ -8,6 +8,10 @@
 {% set groupes = [
     {cle: 'pilotage', entrees: [{cle: 'tableau_de_bord', route: 'gestion_accueil', icone: 'chart'}]},
 ] %}
+{% if is_granted('GESTION_UTILISATEURS') %}
+    {# Mène aux invitations (F2.5) en attendant la liste des utilisateurs (F2.8). #}
+    {% set groupes = groupes|merge([{cle: 'referentiels', entrees: [{cle: 'utilisateurs', route: 'gestion_invitation', icone: 'users'}]}]) %}
+{% endif %}
 
 {% block classe_body %}is-gestion{% endblock %}
 

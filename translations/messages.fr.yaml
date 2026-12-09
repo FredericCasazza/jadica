@@ -61,6 +61,7 @@ gestion:
         referentiels: Référentiels
     rubrique:
         tableau_de_bord: Tableau de bord
+        utilisateurs: Utilisateurs
 
 role:
     utilisateur: Utilisateur
@@ -128,6 +129,55 @@ email:
         bouton: Choisir un nouveau mot de passe
         validite: Ce lien est valable jusqu'au %date% et ne peut servir qu'une fois.
         pas_vous: Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail ; votre mot de passe reste inchangé.
+    invitation:
+        sujet: Invitation à rejoindre 2CA
+        explication: '%administrateur% vous invite à rejoindre 2CA, l''outil de réservation des repas. Votre rôle : %role%.'
+        etablissement: 'Votre établissement : %etablissement%.'
+        consigne: Cliquez sur le bouton ci-dessous pour choisir votre mot de passe et activer votre compte.
+        bouton: Activer mon compte
+        validite: Ce lien est valable jusqu'au %date% et ne peut servir qu'une fois.
+        pas_vous: Si vous ne vous attendiez pas à cette invitation, ignorez cet e-mail ; aucun compte ne sera créé.
+
+invitation:
+    titre: Utilisateurs
+    sous_titre: Invitez une personne ; elle reçoit un lien valable 7 jours pour choisir son mot de passe.
+    inviter: Inviter un utilisateur
+    prenom: Prénom
+    nom: Nom
+    email: Adresse e-mail
+    email_aide: Un lien d'activation valable 7 jours sera envoyé.
+    role: Rôle
+    etablissement: Établissement
+    etablissement_aide: Obligatoire pour un client.
+    etablissement_aucun: Aucun établissement
+    bouton: Envoyer l'invitation
+    en_attente: Invitations en attente
+    nombre: '{1} 1 invitation|]1,Inf[ %count% invitations'
+    vide_titre: Aucune invitation en attente
+    vide_texte: Les invitations envoyées apparaissent ici jusqu'à leur activation.
+    colonne:
+        personne: Personne invitée
+        role: Rôle
+        etablissement: Établissement
+        validite: Lien
+        action: Action
+    valable_jusqu_au: Valable jusqu'au %date%
+    expiree_le: Expirée le %date%
+    renvoyer: Renvoyer
+    renvoyer_a: Renvoyer l'invitation à %nom%
+    envoyee: Invitation envoyée à %email%.
+    renvoyee: Nouvelle invitation envoyée à %email% ; le lien précédent ne fonctionne plus.
+    envoi_impossible: L'invitation est enregistrée, mais l'e-mail n'a pas pu être envoyé. Réessayez avec « Renvoyer ».
+    deja_utilisee: Cette invitation a déjà servi.
+    adresse_inscrite: Un compte existe déjà avec cette adresse ; l'invitation n'a pas été renvoyée.
+    lien_invalide: Ce lien d'invitation n'est plus valable (expiré, remplacé ou déjà utilisé). Demandez une nouvelle invitation à votre administrateur.
+    adresse_deja_inscrite: Un compte existe déjà avec cette adresse. Connectez-vous, ou utilisez « Mot de passe oublié ? ».
+    compte_cree: Votre compte est activé. Bienvenue sur 2CA !
+    acceptation:
+        titre: Activer mon compte
+        sous_titre: 'Bonjour %prenom%, choisissez votre mot de passe pour rejoindre 2CA. Rôle : %role%.'
+        etablissement: 'Établissement : %etablissement%.'
+        bouton: Activer mon compte
 
 inscription:
     titre: Demander un accès

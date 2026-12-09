@@ -112,6 +112,11 @@ class Invitation
         return $this->nom;
     }
 
+    public function getNomComplet(): string
+    {
+        return $this->prenom.' '.$this->nom;
+    }
+
     public function getEtablissement(): ?Etablissement
     {
         return $this->etablissement;
@@ -165,6 +170,22 @@ class Invitation
         }
 
         $this->dateUtilisation = $maintenant;
+    }
+
+    /**
+     * Une nouvelle invitation remplace celle-ci (renvoi, F2.5) : elle expire à l'instant même ; la ligne est gardée.
+     *
+     * @throws \LogicException si elle a déjà servi
+     */
+    public function remplacer(\DateTimeImmutable $maintenant): void
+    {
+        if (null !== $this->dateUtilisation) {
+            throw new \LogicException('Cette invitation a déjà servi.');
+        }
+
+        if ($maintenant < $this->dateExpiration) {
+            $this->dateExpiration = $maintenant;
+        }
     }
 
     #[Assert\Callback]

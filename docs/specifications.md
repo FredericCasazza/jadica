@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F2.4** : Mot de passe oublié |
-| Fonctionnalité suivante, **à réaliser** | **F2.5** : Invitations |
+| Dernière fonctionnalité terminée, **à vérifier** | **F2.5** : Invitations |
+| Fonctionnalité suivante, **à réaliser** | **F2.6** : Traitement des demandes client |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -655,13 +655,14 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Critères** : [x] jeton expiré ou déjà utilisé refusé ; [x] le jeton est stocké haché ; [x] e-mail visible dans Mailpit.
 - **Fait aussi** (validé à l'analyse) : expéditeur des e-mails dans la variable d'environnement `MAILER_EXPEDITEUR`, jamais en base (D-4) ; limite appliquée à toute adresse, inscrite ou non, avec un message d'attente ; pot de miel rempli = réponse habituelle sans envoi ; compte désactivé = réponse habituelle sans envoi, et lien déjà envoyé refusé ; utilisateur connecté renvoyé vers l'accueil ; en-tête `Referrer-Policy: no-referrer` sur la page du lien ; liens « Mot de passe oublié ? » sur la connexion et sous une adresse déjà inscrite.
 
-#### F2.5 ⬜ Invitations
+#### F2.5 ✅ Invitations
 
 - **Dépend de** : F2.4
 - **URL** : `/gestion/utilisateurs/inviter`, `/invitation/{jeton}`
 - **Écran maquette** : `#gestion-utilisateurs`, bouton « Inviter »
 - **Description** : l'administrateur saisit prénom, nom, e-mail, rôle et établissement ; e-mail d'invitation (RG-17). La personne invitée choisit son mot de passe et son compte est créé directement avec le rôle et l'établissement prévus.
-- **Critères** : [ ] e-mail déjà inscrit refusé ; [ ] invitation expirée ou utilisée refusée ; [ ] renvoyer une invitation en crée une nouvelle et invalide l'ancienne.
+- **Critères** : [x] e-mail déjà inscrit refusé ; [x] invitation expirée ou utilisée refusée ; [x] renvoyer une invitation en crée une nouvelle et invalide l'ancienne.
+- **Fait aussi** (validé à l'analyse) : page `/gestion/utilisateurs/inviter` (entrée « Utilisateurs » de la barre latérale, administrateurs seulement) avec la liste des invitations en attente et un bouton « Renvoyer », en attendant la liste des utilisateurs (F2.8) ; une nouvelle invitation (ou un renvoi) fait expirer à l'instant les précédentes de la même adresse (`Invitation::remplacer()`, sans migration) ; établissement obligatoire pour un client, facultatif pour un chef ou un administrateur ; à l'activation, même case de consentement que l'inscription, puis connexion automatique et accueil ; adresse inscrite entre-temps refusée, renvoi vers la connexion.
 
 #### F2.6 ⬜ Traitement des demandes client
 
@@ -916,7 +917,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | Fonctionnalité | Question |
 | --- | --- |
 | F2.7 | La maquette propose aussi, côté client, des notifications par e-mail : publication des menus, rappel la veille de la clôture, SMS. Elles ne sont pas retenues à ce jour. Le rappel avant clôture a été écarté explicitement. |
-| F6.3 | Le consentement de l'inscription (F2.3) a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
+| F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
 | F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
@@ -941,6 +942,25 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F2.5 Invitations · Claude
+
+- **Réalisé** :
+  - `Invitations` (service) : `inviter()` et `renvoyer()` (même création : refus si l'adresse a déjà un compte, `AdresseDejaInscriteException` ; jeton aléatoire de 64 caractères hexadécimaux, seule l'empreinte en base ; les invitations non utilisées de la même adresse expirent à l'instant, `Invitation::remplacer()` ; enregistrement en transaction, puis e-mail par `Courrier`, hors transaction : un échec SMTP laisse l'invitation, à renvoyer) ; `trouverUtilisable()` (RG-17) ; `accepter()` (compte créé avec le rôle, l'établissement et le mot de passe haché, invitation marquée utilisée, en transaction ; refus si un compte a été créé entre-temps).
+  - `InvitationRepository` : `trouverParJeton()`, `trouverNonUtilisees()`, `trouverEnAttente()` (la plus récente de chaque adresse, ni utilisée ni d'une adresse inscrite, valable ou expirée ; établissement joint, sans N+1).
+  - Saisie : `Form\Donnees\NouvelleInvitation` (contraintes, établissement obligatoire pour un client) et `InvitationType` (rôles client, chef, administrateur ; établissements actifs, RG-19) ; contrainte `AdresseNonInscrite` (message commun « Un compte existe déjà avec cette adresse e-mail. ») ; `AcceptationInvitationType` (`NouveauMotDePasseType` + consentement de l'inscription).
+  - `Gestion\InvitationController` (`GESTION_UTILISATEURS`) : `/gestion/utilisateurs/inviter` (formulaire de la fenêtre « Inviter » de la maquette, invitations en attente avec « Renvoyer ») et `POST /gestion/utilisateurs/invitations/{id}/renvoyer` (jeton CSRF `invitations`). Entrée « Utilisateurs » (groupe « Référentiels ») dans la barre latérale, pour les administrateurs.
+  - `InvitationController` : `/invitation/{jeton}` public (`security.yaml`) ; lien invalide ou adresse déjà inscrite → connexion avec un message ; utilisateur connecté → accueil ; `Referrer-Policy: no-referrer` ; connexion par `Security::login()` puis accueil.
+  - E-mail `emails/invitation` (HTML et texte) : administrateur, rôle, établissement, lien, date d'expiration. Styles repris de la maquette : `.form-grid`, `.p-head`, `.tbl.dense`, tableau empilé `.stack` sur mobile, `.cell-user`.
+  - Tests (393 au total, tous verts) : entité (remplacement, bornes), dépôt (invitations en attente, pas de N+1), service (e-mail, empreinte, 7 jours à la seconde, remplacement, renvoi, adresse inscrite, compte créé avec rôle et établissement, expirée, compte créé entre-temps, échec SMTP), parcours gestion (accès par rôle, barre latérale, listes, client, chef sans établissement, adresse inscrite, neuf saisies invalides, bornes, jeton CSRF, renvoi, renvoi refusé, 404) et activation (page, activation et connexion, connexion ensuite, lien utilisé, expiré, inconnu, tronqué, adresse inscrite entre-temps, saisies invalides sans consommer le lien, jeton CSRF, utilisateur connecté).
+  - Vérifié dans le navigateur (données locales supprimées ensuite) : page d'invitation en thème sombre, barre latérale, invitation d'un client, liste en attente, e-mail dans Mailpit, page d'activation sur mobile en thème clair, activation jusqu'à l'accueil client connecté.
+- **Revue de F2.4** : voir l'entrée « Revue de F2.4 » plus bas.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) : page d'invitation avec la liste des invitations en attente ; renvoi = l'ancienne expire à l'instant (pas de migration) ; consentement puis connexion automatique à l'activation ; établissement facultatif pour un chef ou un administrateur.
+- **Points d'attention pour la suite** :
+  - **F2.8** : la liste des utilisateurs portera le bouton « Inviter » vers `gestion_invitation` ; l'entrée « Utilisateurs » de la barre latérale (`templates/espaces/gestion.html.twig`) pointera alors vers la liste ;
+  - les invitations jamais activées restent dans la liste « en attente » (expirées) tant que personne ne les renvoie : aucune suppression n'est prévue par le document ;
+  - les messages flash avec paramètres sont traduits dans le contrôleur, puis repassés dans `|trans` par `base.html.twig` : en dev, le profileur les compte comme traductions manquantes (sans effet à l'écran) ;
+  - les dates des e-mails d'invitation forcent `locale: 'fr'` (sans requête, `format_datetime` écrivait « December ») ; ceux de F2.4, envoyés seulement depuis une requête, ne le font pas encore.
 
 ### 2026-12-09 · Revue de F2.4 Mot de passe oublié · Claude
 

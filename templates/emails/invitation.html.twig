@@ -1,0 +1,23 @@
+{# Invitation (F2.5) : lien d'activation, valable 7 jours et utilisable une fois (RG-17). #}
+{% extends 'emails/_base.html.twig' %}
+
+{% block contenu %}
+    <p style="margin:0 0 16px;">{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}</p>
+    <p style="margin:0 0 16px;">{{ 'email.invitation.explication'|trans({'%administrateur%': administrateur, '%role%': role|trans}) }}{% if etablissement %} {{ 'email.invitation.etablissement'|trans({'%etablissement%': etablissement}) }}{% endif %}</p>
+    <p style="margin:0 0 16px;">{{ 'email.invitation.consigne'|trans }}</p>
+{% endblock %}
+
+{% block action %}
+    <tr>
+        <td align="center" style="padding:8px 28px 16px;">
+            <a href="{{ lien }}" style="display:inline-block; padding:12px 24px; background:#A44926; color:#FFFFFF; text-decoration:none; font-weight:600; border-radius:999px;">{{ 'email.invitation.bouton'|trans }}</a>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding:0 28px 16px; font-size:14px; color:#5C534C;">
+            <p style="margin:0 0 12px;">{{ 'email.invitation.validite'|trans({'%date%': expiration|format_datetime(pattern: "d MMMM 'à' H 'h' mm", locale: 'fr')}) }}</p>
+            <p style="margin:0 0 12px;">{{ 'email.lien_copie'|trans }}<br><a href="{{ lien }}" style="color:#A44926; word-break:break-all;">{{ lien }}</a></p>
+            <p style="margin:0;">{{ 'email.invitation.pas_vous'|trans }}</p>
+        </td>
+    </tr>
+{% endblock %}

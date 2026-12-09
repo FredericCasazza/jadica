@@ -48,6 +48,7 @@ security:
         - { path: ^/connexion$, roles: PUBLIC_ACCESS }
         - { path: ^/inscription$, roles: PUBLIC_ACCESS }
         - { path: ^/mot-de-passe-oublie(/|$), roles: PUBLIC_ACCESS }
+        - { path: ^/invitation/, roles: PUBLIC_ACCESS }
         - { path: ^/gestion, roles: ROLE_CHEF }
         - { path: ^/, roles: ROLE_UTILISATEUR }
 

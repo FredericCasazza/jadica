@@ -167,3 +167,16 @@
     .g-top .cloche { margin-left: auto; }
     .g-page { padding: 20px 16px 56px; }
 }
+
+/* Invitations (F2.5) : formulaire et invitations en attente, côte à côte sur grand écran. */
+.invitations {
+    display: grid;
+    gap: 20px;
+    align-items: start;
+
+    & h2 { font-size: 19px; margin-bottom: 14px; }
+}
+
+@media (min-width: 1280px) {
+    .invitations { grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); }
+}

@@ -1,0 +1,17 @@
+{% autoescape false %}
+{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}
+
+{{ 'email.invitation.explication'|trans({'%administrateur%': administrateur, '%role%': role|trans}) }}{% if etablissement %} {{ 'email.invitation.etablissement'|trans({'%etablissement%': etablissement}) }}{% endif %}
+
+
+{{ 'email.invitation.consigne'|trans }}
+
+{{ lien }}
+
+{{ 'email.invitation.validite'|trans({'%date%': expiration|format_datetime(pattern: "d MMMM 'à' H 'h' mm", locale: 'fr')}) }}
+
+{{ 'email.invitation.pas_vous'|trans }}
+
+--
+{{ 'email.pied'|trans }}
+{% endautoescape %}

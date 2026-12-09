@@ -1,0 +1,92 @@
+{#
+    Invitations (F2.5) : formulaire de la fenêtre « Inviter un utilisateur » de la maquette (#gestion-utilisateurs),
+    et invitations en attente avec un bouton « Renvoyer ». Variables : formulaire, enAttente, maintenant.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'utilisateurs' %}
+
+{% block title %}{{ 'invitation.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'invitation.titre'|trans }}</h1>
+            <p class="muted">{{ 'invitation.sous_titre'|trans }}</p>
+        </div>
+    </div>
+
+    <div class="invitations">
+        <section class="panel" aria-labelledby="titre-inviter">
+            <h2 id="titre-inviter">{{ 'invitation.inviter'|trans }}</h2>
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+                <div class="form-grid">
+                    {{ form_row(formulaire.prenom) }}
+                    {{ form_row(formulaire.nom) }}
+                    {{ form_row(formulaire.email, {row_attr: {class: 'span2'}}) }}
+                    {{ form_row(formulaire.role) }}
+                    {{ form_row(formulaire.etablissement) }}
+                </div>
+                {{ form_rest(formulaire) }}
+                <div class="form-foot">
+                    <twig:Bouton type="submit" icone="send">{{ 'invitation.bouton'|trans }}</twig:Bouton>
+                </div>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+
+        <section class="panel flush" aria-labelledby="titre-en-attente">
+            <div class="p-head pad">
+                <h2 id="titre-en-attente">{{ 'invitation.en_attente'|trans }}</h2>
+                {% if enAttente is not empty %}<span class="muted small">{{ 'invitation.nombre'|trans({'%count%': enAttente|length}) }}</span>{% endif %}
+            </div>
+            {% if enAttente is empty %}
+                <twig:EtatVide icone="mail" titre="{{ 'invitation.vide_titre'|trans }}" texte="{{ 'invitation.vide_texte'|trans }}" niveau="3" />
+            {% else %}
+                <div class="scroll">
+                    <table class="tbl dense stack">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'invitation.colonne.personne'|trans }}</th>
+                                <th scope="col">{{ 'invitation.colonne.role'|trans }}</th>
+                                <th scope="col">{{ 'invitation.colonne.etablissement'|trans }}</th>
+                                <th scope="col">{{ 'invitation.colonne.validite'|trans }}</th>
+                                <th scope="col"><span class="sr-only">{{ 'invitation.colonne.action'|trans }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for invitation in enAttente %}
+                                {% set expiration = invitation.dateExpiration|format_datetime(pattern: "d MMM 'à' H 'h' mm", locale: 'fr') %}
+                                <tr>
+                                    <td>
+                                        <span class="cell-user">
+                                            <twig:Avatar :utilisateur="invitation" taille="sm" />
+                                            <span><b>{{ invitation.nomComplet }}</b><br><span class="muted small">{{ invitation.email }}</span></span>
+                                        </span>
+                                    </td>
+                                    <td data-l="{{ 'invitation.colonne.role'|trans }}">{{ ('role.' ~ invitation.role|slice(5)|lower)|trans }}</td>
+                                    <td data-l="{{ 'invitation.colonne.etablissement'|trans }}">{{ invitation.etablissement ? invitation.etablissement.libelle : 'invitation.etablissement_aucun'|trans }}</td>
+                                    <td data-l="{{ 'invitation.colonne.validite'|trans }}">
+                                        {% if invitation.isUtilisable(maintenant) %}
+                                            <span class="chip green">{{ 'invitation.valable_jusqu_au'|trans({'%date%': expiration}) }}</span>
+                                        {% else %}
+                                            <span class="chip muted">{{ 'invitation.expiree_le'|trans({'%date%': expiration}) }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="nowrap">
+                                        <form method="post" action="{{ path('gestion_invitation_renvoyer', {id: invitation.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('invitations') }}">
+                                            <twig:Bouton type="submit" variante="ghost" taille="sm" icone="send" aria-label="{{ 'invitation.renvoyer_a'|trans({'%nom%': invitation.nomComplet}) }}">{{ 'invitation.renvoyer'|trans }}</twig:Bouton>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

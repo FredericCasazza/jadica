@@ -1,0 +1,37 @@
+{# Activation d'un compte depuis le lien d'invitation (F2.5) : même mise en page que la connexion. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'invitation.acceptation.titre'|trans }} · {{ parent() }}{% endblock %}
+{% block classe_body %}is-login{% endblock %}
+
+{% block body %}
+    <main class="login">
+        {{ include('connexion/_table_dressee.html.twig') }}
+
+        <section class="login-form">
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                <h1>{{ 'invitation.acceptation.titre'|trans }}</h1>
+                <p class="sub">
+                    {{ 'invitation.acceptation.sous_titre'|trans({'%prenom%': invitation.prenom, '%role%': ('role.' ~ invitation.role|slice(5)|lower)|trans}) }}
+                    {%- if invitation.etablissement %} {{ 'invitation.acceptation.etablissement'|trans({'%etablissement%': invitation.etablissement.libelle}) }}{% endif %}
+                </p>
+
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+
+                <div class="field">
+                    <label for="identifiant">{{ 'invitation.email'|trans }}</label>
+                    {# Identifiant en lecture seule : les gestionnaires de mots de passe savent à quel compte associer le mot de passe. #}
+                    <input type="email" id="identifiant" name="identifiant" value="{{ invitation.email }}" autocomplete="username" readonly>
+                </div>
+                {{ form_row(formulaire.motDePasse.first) }}
+                {{ form_row(formulaire.motDePasse.second) }}
+                {{ form_row(formulaire.consentement) }}
+                {{ form_rest(formulaire) }}
+
+                <twig:Bouton type="submit" taille="lg" bloc>{{ 'invitation.acceptation.bouton'|trans }}</twig:Bouton>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+    </main>
+{% endblock %}

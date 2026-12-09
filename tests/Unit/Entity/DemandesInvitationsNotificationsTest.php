@@ -129,6 +129,42 @@ final class DemandesInvitationsNotificationsTest extends TestCase
         $invitation->marquerUtilisee(new \DateTimeImmutable('2026-12-16 10:00:00'));
     }
 
+    public function testUneInvitationRemplaceeExpireALInstantMeme(): void
+    {
+        $invitation = $this->invitation(new \DateTimeImmutable('2026-12-09 10:00:00'));
+
+        $invitation->remplacer(new \DateTimeImmutable('2026-12-10 08:00:00'));
+
+        // RG-17 (F2.5) : renvoyer une invitation invalide l'ancienne.
+        self::assertSame('2026-12-10 08:00:00', $invitation->getDateExpiration()->format('Y-m-d H:i:s'));
+        self::assertTrue($invitation->isUtilisable(new \DateTimeImmutable('2026-12-10 07:59:59')));
+        self::assertFalse($invitation->isUtilisable(new \DateTimeImmutable('2026-12-10 08:00:00')));
+        self::assertNull($invitation->getDateUtilisation(), 'Remplacée n\'est pas utilisée.');
+    }
+
+    public function testRemplacerUneInvitationDejaExpireeGardeSaDateDExpiration(): void
+    {
+        $invitation = $this->invitation(new \DateTimeImmutable('2026-12-09 10:00:00'));
+
+        $invitation->remplacer(new \DateTimeImmutable('2026-12-20 08:00:00'));
+
+        self::assertSame('2026-12-16 10:00:00', $invitation->getDateExpiration()->format('Y-m-d H:i:s'));
+    }
+
+    public function testUneInvitationUtiliseeNePeutPasEtreRemplacee(): void
+    {
+        $invitation = $this->invitation(new \DateTimeImmutable('2026-12-09 10:00:00'));
+        $invitation->marquerUtilisee(new \DateTimeImmutable('2026-12-10 08:00:00'));
+
+        $this->expectException(\LogicException::class);
+        $invitation->remplacer(new \DateTimeImmutable('2026-12-10 09:00:00'));
+    }
+
+    public function testLeNomCompletDUneInvitation(): void
+    {
+        self::assertSame('Camille Martin', $this->invitation(new \DateTimeImmutable('2026-12-09 10:00:00'))->getNomComplet());
+    }
+
     public function testUneInvitationNeGardeQueLEmpreinteDuJeton(): void
     {
         $administrateur = new Utilisateur();

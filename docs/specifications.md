@@ -944,6 +944,16 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F2.6 Traitement des demandes client · Claude
+
+- **Conforme** : les deux critères sont remplis et testés (demande traitée une seule fois, relue et verrouillée en transaction ; accès aux menus à la requête suivante, sans reconnexion) ; RG-14 et RG-15 respectées ; e-mails d'acceptation et de refus (HTML échappé, version texte, sujet « [2CA] ») ; logique dans `DemandesClient`, contrôleur fin, droits par `GESTION_UTILISATEURS`, jetons CSRF, listes sans N+1, textes traduits ; décisions de l'analyse appliquées (option B pour la session, établissement désactivé, motif de 500 caractères). `StockageJetonRolesAJour` relu au regard du pare-feu : ni `remember_me` ni `switch_user` ne sont configurés, seuls les `UsernamePasswordToken` sont recréés. Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (données locales supprimées ensuite) : liste et badge de la barre latérale, acceptation et refus par les fenêtres de confirmation, motif contenant du HTML affiché échappé dans l'historique et dans l'e-mail, e-mails dans Mailpit ; ordinateur en thème sombre et clair, mobile en thème clair.
+- **Défauts trouvés** : aucun dans le code.
+- **Tests corrigés ou ajoutés** :
+  - `testSeulsLesAdministrateursTraitentLesDemandes` acceptait 302 ou 403 pour chaque rôle : une redirection aurait masqué une action réussie. Il exige désormais une 403 pour l'utilisateur, le client et le chef, en lecture comme en action.
+  - Nouveau `testLHistoriqueGardeUneDemandeDontLAdministrateurAEteSupprime` : `traiteePar` vidé en base (`SET NULL`) et mention « par un administrateur supprimé » dans l'historique (branche du gabarit jusqu'ici non testée).
+- **Remarques** (sans correction) : une demande d'un compte désactivé peut être acceptée ; l'utilisateur reçoit alors un e-mail lui annonçant l'accès aux menus alors qu'il ne peut pas se connecter (cas rare, non tranché par le document ; à revoir avec F2.8 si besoin). Les messages flash déjà traduits repassent par `|trans` dans `base.html.twig` : sans effet aujourd'hui, mais un message contenant une clé de traduction existante serait remplacé.
+
 ### 2026-12-09 · F2.6 Traitement des demandes client · Claude
 
 - **Réalisé** :

@@ -56,11 +56,11 @@ final class GestionDemandesTest extends WebTestCase
         foreach ($cas as $role => $utilisateur) {
             $this->navigateur->loginUser($utilisateur, 'principal');
             $this->navigateur->request('GET', self::PAGE);
-            self::assertContains($this->navigateur->getResponse()->getStatusCode(), [302, 403], $role);
+            self::assertResponseStatusCodeSame(403, $role);
             self::assertStringNotContainsString('Demandes d\'accès', (string) $this->navigateur->getResponse()->getContent(), $role);
             foreach (['accepter', 'refuser'] as $action) {
                 $this->navigateur->request('POST', $this->lien($demande, $action));
-                self::assertContains($this->navigateur->getResponse()->getStatusCode(), [302, 403], $role.' : '.$action);
+                self::assertResponseStatusCodeSame(403, $role.' : '.$action);
             }
         }
 
@@ -151,6 +151,24 @@ final class GestionDemandesTest extends WebTestCase
         self::assertSelectorTextContains('.toast.ok', 'La demande de Camille Martin pour CSP Bellerive est refusée.');
         self::assertSelectorTextContains('.demandes .chip.red', 'Refusée');
         self::assertSelectorTextContains('.demandes td.motif', 'Vous n\'êtes pas affecté à cette caserne.');
+    }
+
+    /** L'administrateur qui a traité la demande a été supprimé depuis : la demande reste dans l'historique. */
+    public function testLHistoriqueGardeUneDemandeDontLAdministrateurAEteSupprime(): void
+    {
+        $autreAdministrateur = UtilisateurFactory::new()->admin()->create();
+        $demande = $this->demande(['prenom' => 'Camille', 'nom' => 'Martin']);
+        self::getContainer()->get(DemandesClient::class)->refuser($demande, $autreAdministrateur, null);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->remove($entityManager->find(Utilisateur::class, $autreAdministrateur->getId()) ?? self::fail());
+        $entityManager->flush();
+        self::assertNull($this->relire($demande)->getTraiteePar());
+
+        $this->page();
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.demandes tbody', 'Camille Martin');
+        self::assertSelectorTextContains('.demandes tbody', 'par un administrateur supprimé');
     }
 
     public function testRefuserSansMotif(): void

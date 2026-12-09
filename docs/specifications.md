@@ -923,6 +923,14 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F1.2 Allergènes et plats : entités · Claude
+
+- **Conforme** : CI verte sur `3252293` ; `composer qualite` passe (99 tests) ; les deux critères sont remplis ; couverture de 100 % sur `Plat` et `LabelPlat` (seul `Allergene::getId()` était non couvert, couvert depuis) ; migration réversible et vérifiée sur base vide ; rien hors périmètre (pas d'écran, pas de requête de liste). Revue faite dans la même session que le développement : à relire aussi par le développeur suivant.
+- **Défauts trouvés** : aucun.
+- **Points d'attention** (sans correction) :
+  - `Plat::setCategorie()` et `Periode::setHeureDebut()` n'acceptent pas `null` : un formulaire soumis avec ce champ vide doit afficher une erreur de champ et non lever une exception. À vérifier par un test fonctionnel dans F3.2 et F3.4 (sinon rendre le paramètre nullable, la contrainte `NotNull` restant le garde-fou) ;
+  - les données de démonstration des fabriques (`AllergeneFactory::defaults()`) créent un allergène fictif si on appelle `createOne()` : ne s'en servir que pour retrouver les allergènes existants (`find`, `parCodes`).
+
 ### 2026-12-09 · F1.2 Allergènes et plats : entités · Claude
 
 - **Réalisé** :

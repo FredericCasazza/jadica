@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F1.2** : Allergènes et plats : entités |
-| Fonctionnalité suivante, **à réaliser** | **F1.3** : Repas et plats proposés : entités |
+| Dernière fonctionnalité terminée, **à vérifier** | **F1.3** : Repas et plats proposés : entités |
+| Fonctionnalité suivante, **à réaliser** | **F1.4** : Commandes : entité et cycle de vie |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
 ---
@@ -409,7 +409,7 @@ Chaque règle est couverte par au moins un test unitaire. Les références RG so
 
 | Réf. | Règle |
 | --- | --- |
-| RG-1 | La date limite d'un repas = date du repas + heure de début de la période − délai de réservation (en heures). Elle est calculée à la création, recalculée si la date ou la période changent, et peut être modifiée à la main par un administrateur. |
+| RG-1 | La date limite d'un repas = date du repas + heure de début de la période − délai de réservation (en heures). Le délai se compte en heures d'horloge, à l'heure de Paris : un repas à 12 h avec 24 h de délai ferme la veille à 12 h, même la nuit d'un changement d'heure. Elle est calculée à la création, recalculée si la date ou la période changent, et peut être modifiée à la main par un administrateur. |
 | RG-2 | Un repas est créé non publié. Seuls les repas publiés sont visibles des clients. |
 | RG-3 | Un repas est réservable par un utilisateur si : il est publié, sa date limite n'est pas atteinte, il est proposé à l'établissement de l'utilisateur, et l'utilisateur est actif, a le rôle client et un établissement. |
 | RG-4 | Le client voit les repas publiés de son établissement dans une vue semaine, de la semaine en cours aux semaines suivantes, avec un bandeau de jours qui distingue les jours où des repas sont proposés. |
@@ -592,11 +592,11 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 - **Description** : entité `Allergene` + migration qui insère les 14 allergènes ; enum `LabelPlat` ; entité `Plat` (§6).
 - **Critères** : [x] les 14 allergènes sont présents après migration ; [x] un plat accepte plusieurs allergènes et labels.
 
-#### F1.3 ⬜ Repas et plats proposés : entités
+#### F1.3 ✅ Repas et plats proposés : entités
 
 - **Dépend de** : F1.2
 - **Description** : entités `Repas` et `PlatRepas` (§6) ; service `CalculateurDateLimite` (RG-1).
-- **Critères** : [ ] RG-1 testée (y compris changement d'heure été/hiver, fuseau Europe/Paris) ; [ ] RG-21 garantie.
+- **Critères** : [x] RG-1 testée (y compris changement d'heure été/hiver, fuseau Europe/Paris) ; [x] RG-21 garantie.
 
 #### F1.4 ⬜ Commandes : entité et cycle de vie
 
@@ -922,6 +922,30 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F1.3 Repas et plats proposés : entités · Claude
+
+- **Réalisé** :
+  - Service `CalculateurDateLimite::calculer(date, période)` (RG-1) : date du repas à l'heure de début de la période (heure et minutes seulement), moins le délai en heures d'horloge, résultat à l'heure de Paris. Le recul est fait en UTC (sans changement d'heure) puis relu à Paris, pour ne pas dépendre du comportement de `modify()` selon les versions de PHP.
+  - `Kernel` impose le fuseau `Europe/Paris` au démarrage (`Kernel::FUSEAU`), quel que soit le réglage du serveur.
+  - Entité `Repas` : date (jour seul), période, établissements (au moins un, table `repas_etablissement`), date limite, `publie` faux à la création (RG-2), plats proposés triés par position, `dateCreation` et `dateModification` remplies à l'enregistrement par l'horloge de Symfony (`symfony/clock`, ajoutée en dépendance explicite). Méthodes : `proposerPlat()` (après les plats de la même catégorie ; deux fois le même plat refusé), `retirerPlatPropose()`, `designerPlatDuJour()`, `getPlatDuJour()`.
+  - Entité `PlatRepas` : repas, plat, position, plat du jour, suggestion du chef ; unicité (repas, plat) en base ; supprimée avec son repas ou quand elle est retirée.
+  - RG-21 : seul `Repas::designerPlatDuJour()` coche la case (en décochant l'ancien) ; `PlatRepas::marquerPlatDuJour()` est marqué `@internal` ; une contrainte `Callback` sur `Repas` refuse deux plats du jour.
+  - Migration `Version20261209100713` (tables `repas`, `repas_etablissement`, `plat_repas`), vérifiée sur base vide (montée, descente, remontée, `doctrine:schema:validate`).
+  - Fabrique `RepasFactory` (`publie()`, `pour(établissements…)`, `avecPlats(plats…)` dont le premier devient plat du jour ; date limite calculée automatiquement).
+  - Tests (135 au total, tous verts) : RG-1 sur 12 cas (délais de 0 à 48 h, changements de mois, d'année, année bissextile, passage à l'heure d'été et d'hiver, été), fuseau du serveur différent, heure relue au 1er janvier 1970, période sans heure ; RG-21 (désignation, remplacement, retrait, plat d'un autre repas refusé, validation de deux plats du jour) ; RG-2 ; positions des plats proposés ; doublons refusés en mémoire et en base ; relecture complète d'un repas ; horodatage avec une horloge figée ; fuseau imposé par le `Kernel`. Couverture de 100 % des nouvelles classes. Les tests de RG-1 échouent bien (4 cas de changement d'heure) si le délai est compté en durée écoulée.
+- **Revue de F1.2** : voir l'entrée suivante.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) :
+  - RG-1 en heures d'horloge (précisé au §7) ;
+  - RG-21 : la case `platDuJour` du §6 est conservée, garantie par l'entité et la validation, pas par la base ;
+  - le contrôle « un repas par date, période et établissement » est reporté à F3.5, qui le liste dans ses règles.
+- **Écart à l'analyse** : pas de `PlatRepasFactory`. Un plat proposé ne se crée que par `Repas::proposerPlat()` : la fabrique `RepasFactory::avecPlats()` suffit et évite de contourner cette règle.
+- **Points d'attention pour la suite** :
+  - les services de F3.5 et F3.7 doivent appeler `CalculateurDateLimite` à la création et quand la date ou la période changent (l'entité ne recalcule rien d'elle-même) ;
+  - une heure limite qui tomberait dans le trou du passage à l'heure d'été (entre 2 h et 3 h) est repoussée d'une heure par PHP : sans conséquence avec des repas à midi et le soir ;
+  - `dateModification` n'est mise à jour que si une colonne du repas change : retirer ou ajouter seulement des plats ne la modifie pas ;
+  - dans les tests, figer l'heure avec `ClockSensitiveTrait::mockTime()` ;
+  - la liste des repas (F3.8, F4.2) doit joindre période, établissements et plats proposés dans la requête (N+1).
 
 ### 2026-12-09 · Revue de F1.2 Allergènes et plats : entités · Claude
 

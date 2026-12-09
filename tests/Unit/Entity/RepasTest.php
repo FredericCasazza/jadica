@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Entity;
+
+use App\Entity\CategoriePlat;
+use App\Entity\Etablissement;
+use App\Entity\Plat;
+use App\Entity\PlatRepas;
+use App\Entity\Repas;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+final class RepasTest extends TestCase
+{
+    use ClockSensitiveTrait;
+
+    public function testUnRepasEstCreeNonPublie(): void
+    {
+        $repas = new Repas();
+
+        self::assertFalse($repas->isPublie()); // RG-2
+        self::assertNull($repas->getId());
+        self::assertNull($repas->getDate());
+        self::assertNull($repas->getPeriode());
+        self::assertNull($repas->getDateLimite());
+        self::assertCount(0, $repas->getEtablissements());
+        self::assertCount(0, $repas->getPlatsProposes());
+        self::assertNull($repas->getPlatDuJour());
+        self::assertTrue($repas->setPublie(true)->isPublie());
+    }
+
+    public function testLaDateDuRepasNeGardeQueLeJour(): void
+    {
+        $repas = (new Repas())->setDate(new \DateTimeImmutable('2026-12-15 14:32:10'));
+
+        self::assertSame('2026-12-15 00:00:00', $repas->getDate()?->format('Y-m-d H:i:s'));
+    }
+
+    public function testLesEtablissementsNeSontPasDoubles(): void
+    {
+        $nice = new Etablissement();
+        $cannes = new Etablissement();
+
+        $repas = (new Repas())->setEtablissements([$nice, $cannes, $nice]);
+
+        self::assertSame([$nice, $cannes], $repas->getEtablissements()->getValues());
+        self::assertSame([$cannes], $repas->setEtablissements([$cannes])->getEtablissements()->getValues());
+    }
+
+    public function testUnPlatProposeSeRangeApresLesPlatsDeSaCategorie(): void
+    {
+        $entree = new CategoriePlat();
+        $dessert = new CategoriePlat();
+        $repas = new Repas();
+
+        $salade = $repas->proposerPlat($this->plat($entree));
+        $tarte = $repas->proposerPlat($this->plat($dessert));
+        $soupe = $repas->proposerPlat($this->plat($entree));
+        $terrine = $repas->proposerPlat($this->plat($entree), 7);
+        $oeufs = $repas->proposerPlat($this->plat($entree));
+
+        self::assertSame([0, 0, 1, 7, 8], [$salade->getPosition(), $tarte->getPosition(), $soupe->getPosition(), $terrine->getPosition(), $oeufs->getPosition()]);
+        self::assertSame($repas, $salade->getRepas());
+        self::assertFalse($salade->isPlatDuJour());
+        self::assertFalse($salade->isSuggestionChef());
+        self::assertCount(5, $repas->getPlatsProposes());
+    }
+
+    public function testUnMemePlatNePeutEtreProposeDeuxFois(): void
+    {
+        $repas = new Repas();
+        $plat = $this->plat(new CategoriePlat());
+        $repas->proposerPlat($plat);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $repas->proposerPlat($plat);
+    }
+
+    public function testUnPlatProposePeutEtreRetire(): void
+    {
+        $repas = new Repas();
+        $platPropose = $repas->proposerPlat($this->plat(new CategoriePlat()));
+
+        $repas->retirerPlatPropose($platPropose);
+
+        self::assertCount(0, $repas->getPlatsProposes());
+    }
+
+    public function testDesignerUnPlatDuJourRetireLAncien(): void
+    {
+        $repas = new Repas();
+        $categorie = new CategoriePlat();
+        $premier = $repas->proposerPlat($this->plat($categorie));
+        $second = $repas->proposerPlat($this->plat($categorie));
+
+        $repas->designerPlatDuJour($premier);
+        self::assertSame($premier, $repas->getPlatDuJour());
+
+        $repas->designerPlatDuJour($second); // RG-21
+        self::assertSame($second, $repas->getPlatDuJour());
+        self::assertFalse($premier->isPlatDuJour());
+        self::assertTrue($second->isPlatDuJour());
+
+        $repas->designerPlatDuJour(null);
+        self::assertNull($repas->getPlatDuJour());
+        self::assertFalse($second->isPlatDuJour());
+    }
+
+    public function testLePlatDuJourDoitEtreProposeDansLeRepas(): void
+    {
+        $autreRepas = new Repas();
+        $platDUnAutreRepas = $autreRepas->proposerPlat($this->plat(new CategoriePlat()));
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new Repas())->designerPlatDuJour($platDUnAutreRepas);
+    }
+
+    public function testLesDatesDeCreationEtDeModificationSuiventLHorloge(): void
+    {
+        $horloge = self::mockTime(new \DateTimeImmutable('2026-12-09 10:00:00'));
+        \assert($horloge instanceof MockClock);
+        $repas = new Repas();
+
+        $repas->horodaterCreation();
+        $horloge->sleep(3600);
+        $repas->horodaterModification();
+
+        self::assertSame('2026-12-09 10:00:00', $repas->getDateCreation()?->format('Y-m-d H:i:s'));
+        self::assertSame('2026-12-09 11:00:00', $repas->getDateModification()?->format('Y-m-d H:i:s'));
+    }
+
+    public function testUnPlatProposeGardeSesProprietes(): void
+    {
+        $plat = $this->plat(new CategoriePlat());
+        $platPropose = (new PlatRepas(new Repas(), $plat, 2))->setPosition(4)->setSuggestionChef(true);
+
+        self::assertNull($platPropose->getId());
+        self::assertSame($plat, $platPropose->getPlat());
+        self::assertSame(4, $platPropose->getPosition());
+        self::assertTrue($platPropose->isSuggestionChef());
+    }
+
+    private function plat(CategoriePlat $categorie): Plat
+    {
+        return (new Plat())->setLibelle('Plat')->setCategorie($categorie);
+    }
+}

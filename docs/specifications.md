@@ -925,6 +925,14 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F1.4 Commandes : entité et cycle de vie · Claude
+
+- **Conforme** : CI verte sur `71c17b6` (confirmé par le responsable du projet) ; `composer qualite` passe (193 tests) ; les deux critères sont remplis ; RG-5, RG-6, RG-7, RG-8, RG-9 testées aux bornes ; les gardes sont réellement vérifiées (tests en échec quand on les retire) ; migration réversible et vérifiée sur base vide ; rien hors périmètre (pas d'écran, pas de Voter). Revue faite dans la même session que le développement : à relire aussi par le développeur suivant.
+- **Défauts trouvés** : aucun.
+- **Points d'attention** (sans correction) :
+  - `CommandeFactory` crée par défaut un client et un repas d'établissements différents : sans conséquence pour F1.4, mais les tests de réservation (RG-3, F4.3) devront passer un client et un repas du même établissement ;
+  - seul `choisirPlat()` refuse une commande annulée ; `retirerPlat()` et `setRemarque()` s'en remettent au workflow (`modifier` est impossible depuis l'état annulé). Les services de F4.3 et F4.6 doivent donc toujours appliquer `modifier` avant de toucher une commande.
+
 ### 2026-12-09 · F1.4 Commandes : entité et cycle de vie · Claude
 
 - **Réalisé** :

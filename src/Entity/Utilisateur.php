@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\Regime;
+use App\Enum\TypeNotification;
 use App\Repository\UtilisateurRepository;
+use App\Security\EmpreinteJeton;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
 #[ORM\Table(name: 'utilisateur')]
+#[ORM\HasLifecycleCallbacks]
 #[UniqueEntity(fields: ['email'], message: 'utilisateur.email_deja_utilise')]
 class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 {
@@ -22,6 +29,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public const string ROLE_CLIENT = 'ROLE_CLIENT';
     public const string ROLE_CHEF = 'ROLE_CHEF';
     public const string ROLE_ADMIN = 'ROLE_ADMIN';
+
+    /** RG-16 : durée de validité d'un lien de réinitialisation du mot de passe. */
+    public const string DUREE_JETON_REINITIALISATION = '+2 days';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -54,6 +64,42 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne]
     private ?Etablissement $etablissement = null;
 
+    /** Un compte désactivé ne peut plus se connecter ; ses commandes sont conservées (RG-23, contrôle en F2.1). */
+    #[ORM\Column]
+    private bool $actif = true;
+
+    #[ORM\Column(length: 15, enumType: Regime::class)]
+    private Regime $regime = Regime::Aucun;
+
+    /** @var Collection<int, Allergene> allergènes signalés sur les plats qui en contiennent (RG-20) */
+    #[ORM\ManyToMany(targetEntity: Allergene::class)]
+    #[ORM\JoinTable(name: 'utilisateur_allergene')]
+    private Collection $allergenesASignaler;
+
+    /** @var list<string> valeurs de TypeNotification reçues (§9) */
+    #[ORM\Column(type: Types::JSON)]
+    private array $notificationsActivees;
+
+    /** Empreinte (EmpreinteJeton) du jeton de réinitialisation du mot de passe, jamais le jeton lui-même. */
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $jetonReinitialisation = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $dateExpirationJeton = null;
+
+    #[ORM\Column]
+    private ?\DateTimeImmutable $dateCreation = null;
+
+    /** Mise à jour à chaque connexion (F2.1). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $derniereConnexion = null;
+
+    public function __construct()
+    {
+        $this->allergenesASignaler = new ArrayCollection();
+        $this->notificationsActivees = array_map(static fn (TypeNotification $type): string => $type->value, TypeNotification::cases());
+    }
+
     public function getId(): ?int
     {
         return $this->id;
@@ -69,6 +115,129 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->etablissement = $etablissement;
 
         return $this;
+    }
+
+    public function isActif(): bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function getRegime(): Regime
+    {
+        return $this->regime;
+    }
+
+    public function setRegime(Regime $regime): static
+    {
+        $this->regime = $regime;
+
+        return $this;
+    }
+
+    /** @return Collection<int, Allergene> */
+    public function getAllergenesASignaler(): Collection
+    {
+        return $this->allergenesASignaler;
+    }
+
+    /** @param iterable<Allergene> $allergenes */
+    public function setAllergenesASignaler(iterable $allergenes): static
+    {
+        $this->allergenesASignaler->clear();
+        foreach ($allergenes as $allergene) {
+            if (!$this->allergenesASignaler->contains($allergene)) {
+                $this->allergenesASignaler->add($allergene);
+            }
+        }
+
+        return $this;
+    }
+
+    /** @return list<TypeNotification> */
+    public function getNotificationsActivees(): array
+    {
+        return array_map(TypeNotification::from(...), $this->notificationsActivees);
+    }
+
+    /** @param iterable<TypeNotification> $types */
+    public function setNotificationsActivees(iterable $types): static
+    {
+        $valeurs = [];
+        foreach ($types as $type) {
+            $valeurs[] = $type->value;
+        }
+        $this->notificationsActivees = array_values(array_unique($valeurs));
+
+        return $this;
+    }
+
+    public function isNotificationActivee(TypeNotification $type): bool
+    {
+        return \in_array($type->value, $this->notificationsActivees, true);
+    }
+
+    /**
+     * RG-16 : enregistre l'empreinte d'un nouveau jeton de réinitialisation, valable 2 jours ; remplace le précédent.
+     */
+    public function definirJetonReinitialisation(string $jeton, \DateTimeImmutable $maintenant): static
+    {
+        $this->jetonReinitialisation = EmpreinteJeton::calculer($jeton);
+        $this->dateExpirationJeton = $maintenant->modify(self::DUREE_JETON_REINITIALISATION);
+
+        return $this;
+    }
+
+    /** RG-16 : le jeton est celui enregistré, n'a pas déjà servi et n'a pas expiré. */
+    public function isJetonReinitialisationValide(string $jeton, \DateTimeImmutable $maintenant): bool
+    {
+        return null !== $this->jetonReinitialisation
+            && null !== $this->dateExpirationJeton
+            && hash_equals($this->jetonReinitialisation, EmpreinteJeton::calculer($jeton))
+            && $maintenant < $this->dateExpirationJeton;
+    }
+
+    /** RG-16 : un jeton ne sert qu'une fois. */
+    public function consommerJetonReinitialisation(): static
+    {
+        $this->jetonReinitialisation = null;
+        $this->dateExpirationJeton = null;
+
+        return $this;
+    }
+
+    public function getDateExpirationJeton(): ?\DateTimeImmutable
+    {
+        return $this->dateExpirationJeton;
+    }
+
+    public function getDateCreation(): ?\DateTimeImmutable
+    {
+        return $this->dateCreation;
+    }
+
+    public function getDerniereConnexion(): ?\DateTimeImmutable
+    {
+        return $this->derniereConnexion;
+    }
+
+    public function setDerniereConnexion(\DateTimeImmutable $derniereConnexion): static
+    {
+        $this->derniereConnexion = $derniereConnexion;
+
+        return $this;
+    }
+
+    #[ORM\PrePersist]
+    public function horodaterCreation(): void
+    {
+        $this->dateCreation = Clock::get()->now();
     }
 
     public function getEmail(): string
@@ -146,6 +315,11 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    public function ajouterRole(string $role): static
+    {
+        return $this->setRoles([...$this->roles, $role]);
+    }
+
     /** Mot de passe hashé, exigé par Symfony. */
     public function getPassword(): string
     {
@@ -160,16 +334,23 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * Ne stocke jamais le hash du mot de passe dans la session : il est remplacé par son empreinte CRC32C.
+     * Ce qui est gardé en session : de quoi reconnaître le compte et voir s'il a changé. Le hash du mot de passe est
+     * remplacé par son empreinte CRC32C ; les relations (établissement, allergènes) n'y vont pas : Symfony recharge
+     * l'utilisateur depuis la base à chaque requête.
      *
      * @return array<string, mixed>
      */
     public function __serialize(): array
     {
-        $donnees = (array) $this;
-        $donnees["\0".self::class."\0motDePasse"] = hash('crc32c', $this->motDePasse);
+        $prefixe = "\0".self::class."\0";
 
-        return $donnees;
+        return [
+            $prefixe.'id' => $this->id,
+            $prefixe.'email' => $this->email,
+            $prefixe.'roles' => $this->roles,
+            $prefixe.'motDePasse' => hash('crc32c', $this->motDePasse),
+            $prefixe.'actif' => $this->actif,
+        ];
     }
 
     #[\Deprecated]

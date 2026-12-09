@@ -31,6 +31,21 @@ final class UtilisateurFactory extends PersistentObjectFactory
         ]);
     }
 
+    public function chef(): self
+    {
+        return $this->with(['roles' => [Utilisateur::ROLE_CHEF]]);
+    }
+
+    public function admin(): self
+    {
+        return $this->with(['roles' => [Utilisateur::ROLE_ADMIN]]);
+    }
+
+    public function inactif(): self
+    {
+        return $this->with(['actif' => false]);
+    }
+
     /** @return array<string, mixed> */
     protected function defaults(): array
     {

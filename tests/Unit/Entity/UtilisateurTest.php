@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Entity;
 
+use App\Entity\Allergene;
+use App\Entity\Etablissement;
 use App\Entity\Utilisateur;
+use App\Enum\Regime;
+use App\Enum\TypeNotification;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class UtilisateurTest extends TestCase
 {
+    use ClockSensitiveTrait;
+
     public function testLeRoleUtilisateurEstToujoursPresent(): void
     {
         $utilisateur = (new Utilisateur())->setRoles([Utilisateur::ROLE_CHEF]);
@@ -28,5 +35,107 @@ final class UtilisateurTest extends TestCase
         $utilisateur = (new Utilisateur())->setMotDePasse('$2y$04$hash-secret');
 
         self::assertStringNotContainsString('hash-secret', serialize($utilisateur));
+    }
+
+    public function testLaSessionNeGardeQueDeQuoiReconnaitreLeCompte(): void
+    {
+        $utilisateur = (new Utilisateur())->setEmail('camille@exemple.fr')->setRoles([Utilisateur::ROLE_CLIENT])
+            ->setEtablissement((new Etablissement())->setLibelle('Caserne de Nice'))
+            ->setAllergenesASignaler([new Allergene('gluten', 'Gluten')]);
+
+        $copie = unserialize(serialize($utilisateur));
+
+        self::assertInstanceOf(Utilisateur::class, $copie);
+        self::assertSame('camille@exemple.fr', $copie->getUserIdentifier());
+        self::assertSame([Utilisateur::ROLE_CLIENT, Utilisateur::ROLE_UTILISATEUR], $copie->getRoles());
+        self::assertTrue($copie->isActif());
+        self::assertNull($copie->getEtablissement());
+        self::assertStringNotContainsString('Caserne', serialize($utilisateur));
+        self::assertStringNotContainsString(Allergene::class, serialize($utilisateur));
+    }
+
+    public function testUnNouveauCompteEstActifSansRegimeEtRecoitToutesLesNotifications(): void
+    {
+        $utilisateur = new Utilisateur();
+
+        self::assertTrue($utilisateur->isActif());
+        self::assertSame(Regime::Aucun, $utilisateur->getRegime());
+        self::assertSame(TypeNotification::cases(), $utilisateur->getNotificationsActivees()); // §9
+        self::assertCount(0, $utilisateur->getAllergenesASignaler());
+        self::assertNull($utilisateur->getEtablissement());
+        self::assertNull($utilisateur->getDateCreation());
+        self::assertNull($utilisateur->getDerniereConnexion());
+        self::assertNull($utilisateur->getDateExpirationJeton());
+    }
+
+    public function testLesPreferencesSontModifiables(): void
+    {
+        $gluten = new Allergene('gluten', 'Gluten');
+        $lait = new Allergene('lait', 'Lait');
+        $utilisateur = (new Utilisateur())
+            ->setActif(false)
+            ->setRegime(Regime::SansPorc)
+            ->setAllergenesASignaler([$gluten, $lait, $gluten])
+            ->setNotificationsActivees([TypeNotification::CommandeValidee, TypeNotification::CommandeValidee])
+            ->setDerniereConnexion(new \DateTimeImmutable('2026-12-09 08:00'));
+
+        self::assertFalse($utilisateur->isActif());
+        self::assertSame(Regime::SansPorc, $utilisateur->getRegime());
+        self::assertSame([$gluten, $lait], $utilisateur->getAllergenesASignaler()->getValues());
+        self::assertSame([TypeNotification::CommandeValidee], $utilisateur->getNotificationsActivees());
+        self::assertTrue($utilisateur->isNotificationActivee(TypeNotification::CommandeValidee));
+        self::assertFalse($utilisateur->isNotificationActivee(TypeNotification::NouvelleDemande));
+        self::assertSame('2026-12-09 08:00', $utilisateur->getDerniereConnexion()?->format('Y-m-d H:i'));
+        self::assertSame([], $utilisateur->setNotificationsActivees([])->getNotificationsActivees());
+    }
+
+    public function testAjouterUnRoleGardeLesAutres(): void
+    {
+        $utilisateur = (new Utilisateur())->setRoles([Utilisateur::ROLE_CHEF])
+            ->ajouterRole(Utilisateur::ROLE_CLIENT)->ajouterRole(Utilisateur::ROLE_CLIENT);
+
+        self::assertSame([Utilisateur::ROLE_CHEF, Utilisateur::ROLE_CLIENT, Utilisateur::ROLE_UTILISATEUR], $utilisateur->getRoles());
+    }
+
+    public function testUnJetonDeReinitialisationEstValableDeuxJours(): void
+    {
+        $utilisateur = (new Utilisateur())->definirJetonReinitialisation('jeton-secret', new \DateTimeImmutable('2026-12-09 10:00:00'));
+
+        // RG-16
+        self::assertSame('2026-12-11 10:00:00', $utilisateur->getDateExpirationJeton()?->format('Y-m-d H:i:s'));
+        self::assertTrue($utilisateur->isJetonReinitialisationValide('jeton-secret', new \DateTimeImmutable('2026-12-11 09:59:59')));
+        self::assertFalse($utilisateur->isJetonReinitialisationValide('jeton-secret', new \DateTimeImmutable('2026-12-11 10:00:00')));
+        self::assertFalse($utilisateur->isJetonReinitialisationValide('autre-jeton', new \DateTimeImmutable('2026-12-09 10:00:01')));
+    }
+
+    public function testUnJetonDeReinitialisationNeSertQuUneFois(): void
+    {
+        $maintenant = new \DateTimeImmutable('2026-12-09 10:00:00');
+        $utilisateur = (new Utilisateur())->definirJetonReinitialisation('jeton-secret', $maintenant);
+
+        $utilisateur->consommerJetonReinitialisation(); // RG-16
+
+        self::assertFalse($utilisateur->isJetonReinitialisationValide('jeton-secret', $maintenant));
+        self::assertNull($utilisateur->getDateExpirationJeton());
+    }
+
+    public function testUnNouveauJetonRemplaceLePrecedent(): void
+    {
+        $maintenant = new \DateTimeImmutable('2026-12-09 10:00:00');
+        $utilisateur = (new Utilisateur())->definirJetonReinitialisation('premier', $maintenant)->definirJetonReinitialisation('second', $maintenant);
+
+        self::assertFalse($utilisateur->isJetonReinitialisationValide('premier', $maintenant));
+        self::assertTrue($utilisateur->isJetonReinitialisationValide('second', $maintenant));
+        self::assertFalse((new Utilisateur())->isJetonReinitialisationValide('', $maintenant), 'Sans jeton, rien n\'est valide.');
+    }
+
+    public function testLaDateDeCreationSuitLHorloge(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-09 10:00:00'));
+        $utilisateur = new Utilisateur();
+
+        $utilisateur->horodaterCreation();
+
+        self::assertSame('2026-12-09 10:00:00', $utilisateur->getDateCreation()?->format('Y-m-d H:i:s'));
     }
 }

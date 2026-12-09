@@ -99,3 +99,20 @@ commande:
         vide: Choisissez au moins un plat.
         categorie_obligatoire: 'Choisissez au moins un plat dans la catégorie « %categorie% ».'
         limite_depassee: '{1} La catégorie « %categorie% » est limitée à un plat.|]1,Inf[ La catégorie « %categorie% » est limitée à %count% plats.'
+
+regime:
+    aucun: Aucun régime particulier
+    vegetarien: Végétarien
+    sans_porc: Sans porc
+    sans_gluten: Sans gluten
+
+statut_demande:
+    en_attente: En attente
+    acceptee: Acceptée
+    refusee: Refusée
+
+type_notification:
+    nouvelle_inscription: Nouvelle inscription
+    nouvelle_demande: Nouvelle demande d'accès
+    commande_validee: Commande validée
+    commande_annulee: Commande annulée

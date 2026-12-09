@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F1.4** : Commandes : entité et cycle de vie |
-| Fonctionnalité suivante, **à réaliser** | **F1.5** : Utilisateur complet, demandes, invitations, notifications, paramètres |
+| Dernière fonctionnalité terminée, **à vérifier** | **F1.5** : Utilisateur complet, demandes, invitations, notifications, paramètres |
+| Fonctionnalité suivante, **à réaliser** | **F1.6** : Import des données de l'ancienne application |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
 ---
@@ -258,7 +258,7 @@ Toutes les entités ont un `id` entier auto-incrémenté.
 | regime | enum `Regime` | `aucun`, `vegetarien`, `sans_porc`, `sans_gluten` ; défaut `aucun` |
 | allergenesASignaler | ManyToMany Allergene | facultatif |
 | notificationsActivees | json | liste de types de notification (voir §9) |
-| jetonReinitialisation | string(64), nullable | haché en base |
+| jetonReinitialisation | string(64), nullable | haché en base, unique |
 | dateExpirationJeton | datetime_immutable, nullable | |
 | dateCreation | datetime_immutable | |
 | derniereConnexion | datetime_immutable, nullable | |
@@ -293,7 +293,7 @@ Toutes les entités ont un `id` entier auto-incrémenté.
 | jeton | string(64) | haché en base, unique |
 | dateExpiration | datetime_immutable | création + 7 jours |
 | dateUtilisation | datetime_immutable, nullable | |
-| creePar | ManyToOne Utilisateur | |
+| creePar | ManyToOne Utilisateur, nullable | vidé si l'administrateur est supprimé ; l'invitation est conservée |
 | dateCreation | datetime_immutable | |
 
 ### Periode (`periode`)
@@ -606,11 +606,11 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 - **Critères** : [x] contrainte unique (utilisateur, repas) ; [x] chaque transition et chaque garde testées.
 - **Fait aussi** : propriété `Utilisateur.etablissement`, avancée de F1.5 pour RG-6.
 
-#### F1.5 ⬜ Utilisateur complet, demandes, invitations, notifications, paramètres
+#### F1.5 ✅ Utilisateur complet, demandes, invitations, notifications, paramètres
 
 - **Dépend de** : F1.4
 - **Description** : compléter `Utilisateur` (§6 ; `etablissement` existe depuis F1.4) ; entités `DemandeClient`, `Invitation`, `Notification`, `Parametre` ; enums `Regime`, `StatutDemande`, `TypeNotification`.
-- **Critères** : [ ] migrations OK ; [ ] la ligne unique de `Parametre` est créée par migration avec les valeurs par défaut.
+- **Critères** : [x] migrations OK ; [x] la ligne unique de `Parametre` est créée par migration avec les valeurs par défaut.
 
 #### F1.6 ⬜ Import des données de l'ancienne application
 
@@ -644,7 +644,7 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 
 - **Dépend de** : F1.5
 - **Description** : `GestionVoter`, `RepasVoter` (RG-3), `CommandeVoter` (RG-9, RG-10) (§5) ; règles `access_control` : `/gestion` réservé à `ROLE_CHEF` ; un client non validé est redirigé vers « Mon compte » avec l'état de sa demande.
-- **Critères** : [ ] chaque attribut de chaque Voter testé pour chaque rôle ; [ ] un compte désactivé ne peut pas se connecter (RG-23, `UserChecker`).
+- **Critères** : [ ] chaque attribut de chaque Voter testé pour chaque rôle ; [ ] un compte désactivé ne peut pas se connecter (RG-23, `UserChecker`) ; [ ] `Utilisateur.derniereConnexion` est mise à jour à chaque connexion réussie (décision de F1.5).
 
 #### F2.2 ⬜ Notifications internes
 
@@ -924,6 +924,32 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F1.5 Utilisateur complet, demandes, invitations, notifications, paramètres · Claude
+
+- **Réalisé** :
+  - `Utilisateur` complété (§6) : `actif`, `regime`, allergènes à signaler (table `utilisateur_allergene`), types de notification reçus (tous par défaut, liste JSON comme les labels des plats), `dateCreation` (horloge, à l'enregistrement), `derniereConnexion`, jeton de réinitialisation. Seule l'empreinte du jeton est enregistrée (`EmpreinteJeton`, SHA-256, colonne unique) ; `definirJetonReinitialisation()`, `isJetonReinitialisationValide()` (comparaison `hash_equals`, valable 2 jours, RG-16), `consommerJetonReinitialisation()` (une seule fois) ; `ajouterRole()`.
+  - La session ne garde de l'utilisateur que l'identifiant, l'e-mail, les rôles, `actif` et l'empreinte CRC32C du mot de passe : les relations (établissement, allergènes) n'y vont plus. Un test fonctionnel vérifie qu'un client rattaché à un établissement reste connecté d'une requête à l'autre.
+  - Enums `Regime`, `StatutDemande`, `TypeNotification`, traduisibles.
+  - `DemandeClient` : naît en attente ; `accepter()` donne le rôle client et l'établissement (RG-15) ; `refuser()` avec motif facultatif ; une demande traitée ne peut plus l'être ; `DemandeClientRepository::trouverEnAttente()` (RG-14).
+  - `Invitation` : e-mail normalisé, rôle client, chef ou administrateur (`Assert\Choice`), établissement obligatoire pour un client (`Callback`), empreinte du jeton (unique), expiration à 7 jours, `isUtilisable()`, `marquerUtilisee()` une seule fois (RG-17), `correspondAuJeton()`.
+  - `Notification` : destinataire, type, message (255), lien, date, `marquerLue()` ; index (destinataire, lue) pour la cloche.
+  - `Parametre` et `ParametreRepository::obtenir()` ; durées positives ou nulles.
+  - Suppression d'un utilisateur : ses demandes, notifications et allergènes à signaler sont supprimés ; `traiteePar` et `creePar` sont remis à vide.
+  - Migration `Version20261209121306` : les comptes existants reçoivent actif, aucun régime, tous les types de notification et la date de la migration comme date de création ; la ligne de `parametre` est insérée (0, 0). Vérifiée sur la base de développement (un compte existant) et sur base vide (montée, descente, remontée, `doctrine:schema:validate`).
+  - Fabriques `DemandeClientFactory`, `InvitationFactory`, `NotificationFactory` ; `UtilisateurFactory::chef()`, `admin()`, `inactif()`.
+  - Tests (234 au total, tous verts) : valeurs par défaut ; préférences ; RG-15 ; refus ; double traitement refusé (quatre combinaisons) ; RG-14 (recherche de la demande en attente) ; RG-16 et RG-17 aux bornes (une seconde avant, à la seconde), usage unique, jeton remplacé ; seule l'empreinte est en base ; unicité des jetons ; validations aux bornes ; ligne de paramètres créée par la migration ; cascades ; libellés des enums ; contenu de la session. Les tests de bornes échouent si l'expiration est comparée avec `<=`. Couverture de 100 % des nouvelles classes (hors `Parametre::getId()`, couvert depuis).
+- **Revue de F1.4** : voir l'entrée suivante.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) :
+  - `derniereConnexion` est mise à jour en F2.1 (ajouté à ses critères) ; F1.5 ne crée que le champ ;
+  - `Invitation.creePar` facultatif, vidé à la suppression de l'administrateur (§6 mis à jour) ;
+  - RG-14 contrôlée par l'application (MySQL n'a pas d'index unique partiel) : F2.3 et F2.7 doivent appeler `trouverEnAttente()` avant de créer une demande ;
+  - les méthodes métier (accepter, refuser, utiliser une invitation, poser et consommer un jeton) sont dans les entités ; services, e-mails et notifications restent pour F2.x.
+- **Points d'attention pour la suite** :
+  - générer les jetons avec `bin2hex(random_bytes(32))` et ne jamais les enregistrer ni les journaliser en clair ; les retrouver par `EmpreinteJeton::calculer()` ;
+  - F2.5 « renvoyer une invitation invalide l'ancienne » : aucune méthode n'existe encore pour cela (par exemple la marquer utilisée ou la supprimer) ;
+  - F2.7 « supprimer le compte et ses commandes » : la clé étrangère `commande.utilisateur_id` refuse la suppression d'un utilisateur qui a des commandes ; le service doit supprimer les commandes d'abord ;
+  - `Parametre` est lu par `ParametreRepository::obtenir()`, qui lève une exception si la migration n'a pas été jouée.
 
 ### 2026-12-09 · Revue de F1.4 Commandes : entité et cycle de vie · Claude
 

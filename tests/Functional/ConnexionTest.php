@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Tests\Factory\EtablissementFactory;
 use App\Tests\Factory\UtilisateurFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -58,6 +59,20 @@ final class ConnexionTest extends WebTestCase
 
         self::assertResponseRedirects('/');
         $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('h1', 'Bonjour Camille');
+    }
+
+    public function testUnClientRattacheAUnEtablissementResteConnecte(): void
+    {
+        // L'établissement est une relation chargée à la demande : l'utilisateur doit passer par la session sans erreur.
+        UtilisateurFactory::new()->client(EtablissementFactory::createOne(['libelle' => 'Caserne de Nice']))
+            ->create(['email' => 'client@exemple.fr', 'prenom' => 'Camille']);
+
+        $this->seConnecter('client@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
+        $this->navigateur->followRedirect();
+        $this->navigateur->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Bonjour Camille');
     }
 

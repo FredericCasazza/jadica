@@ -903,7 +903,7 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 | F1.6 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F1.2, F3.4 | Illustration des plats : le composant `Assiette` attend une forme (`FormeAssiette`) et trois couleurs. Faut-il les stocker sur `Plat` (choisies dans la fiche plat) ou les déduire de la catégorie ? Option la plus simple : deux champs nullables sur `Plat`, avec une valeur par défaut par catégorie. |
 | F6.4 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
-| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`). |
+| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires). |
 
 ---
 
@@ -921,6 +921,17 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · Revue de F0.6 Déploiement et recette · Claude
+
+- **Conforme** : `composer qualite` passe (60 tests) ; CI verte sur les deux derniers commits, tâche « production » comprise. `bin/deployer` réalise les cinq étapes prévues, s'arrête à la première erreur, est exécutable dans git (`100755`) et syntaxiquement valide. `composer.lock` : seul le déplacement de `monolog` (et ses dépendances) de `packages-dev` vers `packages`, sans changement de version. Aucun secret versionné : `.env` a un `APP_SECRET` vide, `.env.local` est ignoré (D-4). `docs/deploiement.md` est complet (préparation, premier déploiement, déploiements suivants, retour arrière, journaux, répétition).
+- **Vérifié à la main** : répétition locale refaite selon `docs/deploiement.md` §7 (conteneur jetable, base `jadica_recette`) : premier déploiement (migration appliquée), page de connexion servie en `prod` avec les ressources compilées et les polices locales, échec de connexion affiché « Identifiants invalides », page 404 de l'application ; second déploiement sans changement sans effet (« Already at the latest version »). Conteneur et base supprimés ensuite.
+- **Défauts trouvés** : aucun bloquant, aucune correction de code.
+- **Remarques** (sans correction) :
+  - `.ovhconfig` contient `http.firewall=none` (pare-feu applicatif OVH désactivé, valeur par défaut d'OVH). Le passer à `security` protège davantage mais peut bloquer des formulaires légitimes : ajouté aux points ouverts (§13, ligne F0.6), à trancher au premier déploiement ;
+  - `git pull` peut remplacer `bin/deployer` pendant son exécution : sans danger (git écrit un nouveau fichier, le shell garde l'ancien), mais une modification du script ne s'applique qu'au déploiement suivant ;
+  - l'emplacement de `.ovhconfig` (racine du projet alors que le multisite pointe sur `public/`) reste le principal risque du premier déploiement (déjà au §13).
+- **Tests** : sans objet (script shell et configuration, vérifiés par la CI et la répétition).
 
 ### 2026-12-08 · F0.6 Déploiement et recette · Claude
 

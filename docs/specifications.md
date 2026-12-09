@@ -942,6 +942,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F2.4 Mot de passe oublié · Claude
+
+- **Conforme** : `composer qualite` passe (354 tests, 1523 assertions) ; les trois critères sont remplis et testés (jeton expiré ou déjà utilisé refusé, jeton stocké haché par `EmpreinteJeton`, e-mail envoyé) ; RG-16 respectée (2 jours à la seconde près, usage unique, un nouveau lien invalide l'ancien) ; même réponse que le compte existe ou non ; pot de miel ; limite de 3 demandes par heure et par adresse ; compte désactivé sans envoi (RG-23) ; connexion automatique et autres sessions déconnectées ; logique dans `ReinitialisationMotDePasse`, contrôleur fin ; jetons CSRF propres aux formulaires ; `Referrer-Policy: no-referrer` sur la page du lien ; expéditeur en variable d'environnement (D-4) ; aucune traduction manquante (`debug:translation`). Couverture des classes de la fonctionnalité : 100 % des lignes, avec des assertions sur les résultats. Rien hors périmètre.
+- **Vérifié dans le navigateur** : page de demande (thème sombre), demande pour une adresse inconnue renvoyée vers la connexion, aucun e-mail dans Mailpit pour cette adresse.
+- **Défauts trouvés** : aucun qui demande une correction.
+- **Remarques** (sans correction) : la limite par adresse permet à un tiers d'empêcher pendant une heure l'envoi d'un lien à une adresse donnée, en faisant trois demandes ; c'est la conséquence de la règle « 3 demandes par heure et par adresse » du document, acceptée. Le message de confirmation est un toast qui disparaît seul (composant de F0.4) : à garder en tête si un utilisateur dit ne pas l'avoir vu.
+
 ### 2026-12-09 · F2.4 Mot de passe oublié · Claude
 
 - **Réalisé** :

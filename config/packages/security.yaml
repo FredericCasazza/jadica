@@ -46,6 +46,7 @@ security:
     # appelés par les contrôleurs (#[IsGranted]) et les gabarits (is_granted()).
     access_control:
         - { path: ^/connexion$, roles: PUBLIC_ACCESS }
+        - { path: ^/inscription$, roles: PUBLIC_ACCESS }
         - { path: ^/gestion, roles: ROLE_CHEF }
         - { path: ^/, roles: ROLE_UTILISATEUR }
 

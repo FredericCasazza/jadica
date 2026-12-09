@@ -67,3 +67,26 @@
     .login-art { min-height: 230px; padding: 24px; }
     .login-cap p { font-size: 16px; }
 }
+
+/* Lien vers l'autre page (connexion ↔ inscription), sous le bouton. */
+.login-alt { margin-top: 20px; }
+
+/* Inscription : prénom et nom côte à côte, l'un sous l'autre sur petit écran. */
+.champs-duo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+
+    @media (max-width: 420px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.email-connu { margin: -8px 0 16px; }
+
+/* Pot de miel : hors de l'écran, ignoré des lecteurs d'écran (aria-hidden) et du clavier (tabindex -1). */
+.pot-de-miel {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}

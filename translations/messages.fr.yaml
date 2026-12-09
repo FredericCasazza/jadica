@@ -90,6 +90,30 @@ connexion:
     email_exemple: prenom.nom@exemple.fr
     mot_de_passe: Mot de passe
     bouton: Se connecter
+    pas_de_compte: Pas encore de compte ?
+    demander_acces: Demander un accès
+    a_votre_etablissement: à votre établissement.
+
+inscription:
+    titre: Demander un accès
+    sous_titre: Créez votre compte ; un administrateur validera votre rattachement à l'établissement.
+    prenom: Prénom
+    nom: Nom
+    email: Adresse e-mail
+    mot_de_passe: Mot de passe
+    mot_de_passe_aide: Au moins %min% caractères.
+    mot_de_passe_confirmation: Confirmez le mot de passe
+    etablissement: Établissement
+    etablissement_aide: Celui dont vous dépendez pour vos repas.
+    etablissement_choisir: Choisissez votre établissement
+    consentement: J'accepte que mes données (nom, e-mail, commandes) soient utilisées pour gérer mes réservations de repas.
+    pot_de_miel: Ne remplissez pas ce champ
+    bouton: Créer mon compte
+    deja_un_compte: Déjà un compte ?
+    se_connecter: Se connecter
+    connectez_vous: Connectez-vous avec cette adresse
+    reussie: Votre compte est créé. Votre demande a été transmise à un administrateur.
+    limite_atteinte: '{1} Trop d''inscriptions depuis votre réseau. Réessayez dans 1 minute.|]1,Inf[ Trop d''inscriptions depuis votre réseau. Réessayez dans %count% minutes.'
 
 accueil:
     bonjour: 'Bonjour %prenom%'

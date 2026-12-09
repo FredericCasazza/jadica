@@ -1,0 +1,47 @@
+{#
+    Inscription (F2.3) : même mise en page que la connexion. Le compte créé attend qu'un administrateur accepte sa
+    demande pour devenir client de l'établissement choisi.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'inscription.titre'|trans }} · {{ parent() }}{% endblock %}
+{% block classe_body %}is-login{% endblock %}
+
+{% block body %}
+    <main class="login">
+        {{ include('connexion/_table_dressee.html.twig') }}
+
+        <section class="login-form">
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                <h1>{{ 'inscription.titre'|trans }}</h1>
+                <p class="sub">{{ 'inscription.sous_titre'|trans }}</p>
+
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+
+                <div class="champs-duo">
+                    {{ form_row(formulaire.prenom) }}
+                    {{ form_row(formulaire.nom) }}
+                </div>
+                {{ form_row(formulaire.email) }}
+                {# Adresse déjà inscrite : le message de l'entité, commun à tous les formulaires, est complété ici. #}
+                {% if formulaire.email.vars.errors|filter(erreur => (erreur.cause.code ?? null) == constant('Symfony\\Bridge\\Doctrine\\Validator\\Constraints\\UniqueEntity::NOT_UNIQUE_ERROR'))|length %}
+                    <p class="email-connu small"><a href="{{ path('connexion') }}">{{ 'inscription.connectez_vous'|trans }}</a></p>
+                {% endif %}
+                {{ form_row(formulaire.motDePasse.first) }}
+                {{ form_row(formulaire.motDePasse.second) }}
+                {{ form_row(formulaire.etablissement) }}
+                {{ form_row(formulaire.consentement) }}
+                {{ form_row(formulaire.siteWeb) }}
+                {{ form_rest(formulaire) }}
+
+                <twig:Bouton type="submit" taille="lg" bloc>{{ 'inscription.bouton'|trans }}</twig:Bouton>
+
+                <p class="login-alt small muted center">
+                    {{ 'inscription.deja_un_compte'|trans }} <a href="{{ path('connexion') }}">{{ 'inscription.se_connecter'|trans }}</a>
+                </p>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+    </main>
+{% endblock %}

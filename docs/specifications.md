@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F2.2** : Notifications internes |
-| Fonctionnalité suivante, **à réaliser** | **F2.3** : Inscription |
+| Dernière fonctionnalité terminée, **à vérifier** | **F2.3** : Inscription |
+| Fonctionnalité suivante, **à réaliser** | **F2.4** : Mot de passe oublié |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -635,7 +635,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Critères** : [x] un utilisateur ne voit que ses notifications ; [x] un type désactivé dans les préférences n'est pas créé.
 - **Fait aussi** (validé à l'analyse) : cloche affichée à tous les utilisateurs, dans l'en-tête client et dans l'en-tête gestion ; page `/notifications` dans la mise en page gestion pour les chefs et les administrateurs, client pour les autres ; `NotificationVoter` (§5) ; pagination de 20 notifications ; date courte (« 9 déc. à 14 h 05 »).
 
-#### F2.3 ⬜ Inscription
+#### F2.3 ✅ Inscription
 
 - **Dépend de** : F2.2
 - **URL** : `/inscription`
@@ -643,7 +643,8 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Description** : formulaire prénom, nom, e-mail, mot de passe (deux fois, 8 caractères minimum), établissement (actifs), case de consentement. Crée l'utilisateur (`ROLE_UTILISATEUR`) et une `DemandeClient` en attente, connecte l'utilisateur, l'envoie sur « Mon compte ».
 - **Règles** : RG-14, RG-22 ; notification `nouvelle_inscription` et `nouvelle_demande` aux administrateurs.
 - **Protection** : champ pot de miel invisible ; limite de 5 inscriptions par heure et par adresse IP (RateLimiter).
-- **Critères** : [ ] e-mail déjà utilisé refusé avec un message clair ; [ ] pot de miel rempli = refus silencieux ; [ ] limite atteinte = message d'attente.
+- **Critères** : [x] e-mail déjà utilisé refusé avec un message clair ; [x] pot de miel rempli = refus silencieux ; [x] limite atteinte = message d'attente.
+- **Fait aussi** (validé à l'analyse) : lien « Demander un accès » sur la page de connexion ; texte du consentement provisoire, en attendant le lien vers les mentions légales (F6.3) ; un robot pris par le pot de miel est renvoyé sur la connexion, sans message ; seules les inscriptions abouties comptent dans la limite ; les notifications pointent déjà vers `/gestion/utilisateurs/{id}` (F2.8) et `/gestion/demandes` (F2.6).
 
 #### F2.4 ⬜ Mot de passe oublié
 
@@ -914,6 +915,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | Fonctionnalité | Question |
 | --- | --- |
 | F2.7 | La maquette propose aussi, côté client, des notifications par e-mail : publication des menus, rappel la veille de la clôture, SMS. Elles ne sont pas retenues à ce jour. Le rappel avant clôture a été écarté explicitement. |
+| F6.3 | Le consentement de l'inscription (F2.3) a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
 | F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
@@ -938,6 +940,23 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F2.3 Inscription · Claude
+
+- **Réalisé** :
+  - `InscriptionType` (lié à `Utilisateur`) : prénom, nom, e-mail (contraintes et unicité de l'entité) ; mot de passe deux fois, 8 à 4096 caractères ; établissement parmi les actifs, par ordre alphabétique (`EtablissementRepository::requeteActifs()`, RG-19), non lié au compte ; consentement obligatoire ; pot de miel `siteWeb` (hors écran, `aria-hidden`, `tabindex=-1`). Jeton CSRF de session `inscription`.
+  - `Inscripteur::inscrire()` : retire tout rôle et tout établissement (RG-22), hache le mot de passe, crée la `DemandeClient` en attente (RG-14), notifie `nouvelle_inscription` et `nouvelle_demande` (liens `Inscripteur::LIEN_UTILISATEUR` et `LIEN_DEMANDES`), le tout dans une transaction.
+  - `InscriptionController` (`/inscription`, public dans `security.yaml`) : utilisateur connecté renvoyé vers l'accueil ; pot de miel rempli → redirection vers la connexion sans rien créer ; limiteur `inscription` (`config/packages/rate_limiter.yaml`, fenêtre glissante, 5 par heure et par IP) consommé seulement sur un formulaire valide, message « Réessayez dans N minutes » ; connexion par `Security::login()` (met à jour `derniereConnexion`) puis « Mon compte » avec un message.
+  - Gabarit au style de la connexion ; panneau d'assiettes extrait dans `connexion/_table_dressee.html.twig`, partagé ; lien « Demander un accès » sur la connexion et « Se connecter » sur l'inscription ; lien « Connectez-vous avec cette adresse » sous une adresse déjà inscrite (le message de l'entité reste commun aux autres formulaires).
+  - Tests (329 au total, tous verts) : service (compte, rôles, mot de passe haché, demande datée, notifications et liens, transaction annulée si une notification échoue) ; parcours (lien depuis la connexion, établissements actifs triés, cas nominal avec e-mail en majuscules, e-mail déjà utilisé, dix saisies invalides dont établissement désactivé ou inexistant, jeton faux, pot de miel, sixième inscription refusée puis acceptée depuis une autre IP, saisies invalides non comptées, utilisateur connecté).
+  - Vérifié dans le navigateur : page d'inscription sur ordinateur (mise en page mesurée) et sur mobile en thème sombre, erreurs affichées en français, inscription complète jusqu'à « Mon compte », notifications de l'administrateur en base. Données de test locales supprimées ensuite.
+- **Revue de F2.2** : voir l'entrée « Revue de F2.2 » plus bas.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) : texte du consentement provisoire (point ouvert ajouté au §13 pour F6.3) ; liens des notifications vers les pages à venir ; refus silencieux du pot de miel par une redirection vers la connexion ; message de l'adresse déjà inscrite, sans mention du mot de passe oublié.
+- **Points d'attention pour la suite** :
+  - **F2.4** : ajouter le lien « Mot de passe oublié ? » de la maquette sur la connexion (composant `Champ`, `lienHref`) et, si on le souhaite, sous une adresse déjà inscrite (`.email-connu`) ; reprendre le schéma pot de miel + limiteur de F2.3 ; la route doit être ajoutée en `PUBLIC_ACCESS` ;
+  - **F2.6 et F2.8** : les notifications créées pointent vers `/gestion/demandes` et `/gestion/utilisateurs/{id}` ; garder ces URL, ou remplacer les constantes de `Inscripteur` par les routes ;
+  - le limiteur garde ses compteurs dans `cache.app` (fichiers) : `InscriptionTest` vide `cache.rate_limiter` avant chaque test ;
+  - les formulaires Symfony utilisent par défaut le jeton CSRF sans état `submit` ; un formulaire public testé avec un jeton faux gagne à prendre un `csrf_token_id` propre, comme `InscriptionType`.
 
 ### 2026-12-09 · Revue de F2.2 Notifications internes · Claude
 

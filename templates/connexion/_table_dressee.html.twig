@@ -1,0 +1,21 @@
+{# Panneau décoratif des pages de connexion et d'inscription : table dressée d'assiettes (formes et couleurs de la maquette). #}
+{% set assiettes = [
+    {forme: 'mijote', couleurs: ['#EBDDB8', '#D9C48E', '#E58B3A'], libelle: 'Blanquette de veau à l’ancienne'},
+    {forme: 'soupe', couleurs: ['#E58B3A', '#F7E3C6', '#6F8A3C'], libelle: 'Velouté de potimarron, crème de noisette'},
+    {forme: 'tarte', couleurs: ['#E9B95A', '#F2D99A', '#B9762E'], libelle: 'Tarte fine aux pommes'},
+    {forme: 'legume_mix', couleurs: ['#E58B3A', '#4F8A35', '#E8CF4A'], libelle: 'Poêlée de légumes de saison'},
+    {forme: 'fromage', couleurs: ['#F1D58A', '#C99A3E', '#9C7A35'], libelle: 'Comté AOP 12 mois'},
+    {forme: 'fruit_agrume', couleurs: ['#F28C28', '#F5A548', '#3F7A35'], libelle: 'Clémentines de Corse'},
+    {forme: 'mijote', couleurs: ['#E2A73A', '#F1D9A0', '#4E8A3E'], libelle: 'Curry de pois chiches, lait de coco'},
+] %}
+<section class="login-art" aria-hidden="true">
+    <div class="table-top">
+        {% for assiette in assiettes %}
+            <div class="lp lp{{ loop.index0 }}"><twig:Assiette forme="{{ assiette.forme }}" :couleurs="assiette.couleurs" libelle="{{ assiette.libelle }}" /></div>
+        {% endfor %}
+    </div>
+    <div class="login-cap">
+        <twig:Logo />
+        <p>{{ 'connexion.accroche'|trans }}</p>
+    </div>
+</section>

@@ -25,6 +25,7 @@
             </nav>
             <div class="c-tools">
                 {% block outils %}{% endblock %}
+                <twig:Cloche />
                 <div data-controller="menu">
                     <button type="button" class="avatar" popovertarget="menu-compte" data-menu-target="bouton" aria-label="{{ 'compte.menu'|trans }}">
                         {{- (app.user.prenom|first ~ app.user.nom|first)|upper -}}

@@ -142,3 +142,24 @@ type_notification:
     nouvelle_demande: Nouvelle demande d'accès
     commande_validee: Commande validée
     commande_annulee: Commande annulée
+
+notification:
+    titre: Notifications
+    cloche_non_lues: '{1} Notifications, 1 non lue|]1,Inf[ Notifications, %count% non lues'
+    nombre_non_lues: '{1} 1 notification non lue|]1,Inf[ %count% notifications non lues'
+    toutes_lues_etat: Toutes vos notifications sont lues.
+    non_lue: Non lue
+    tout_marquer_lu: Tout marquer comme lu
+    toutes_lues: Notifications marquées comme lues.
+    supprimer: 'Supprimer la notification « %message% »'
+    supprimee: Notification supprimée.
+    aucune: Aucune notification pour le moment.
+    voir_toutes: Voir toutes les notifications
+    vide_titre: Aucune notification
+    vide_texte: Vous serez prévenu ici des événements qui vous concernent.
+    # Messages enregistrés à la création (Notificateur), un par type (§9).
+    message:
+        nouvelle_inscription: '%utilisateur% s''est inscrit'
+        nouvelle_demande: '%utilisateur% demande à rejoindre %etablissement%'
+        commande_validee: '%utilisateur% a validé sa commande du %date% %periode%'
+        commande_annulee: '%utilisateur% a annulé sa commande du %date% %periode%'

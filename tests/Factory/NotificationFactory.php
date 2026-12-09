@@ -21,6 +21,11 @@ final class NotificationFactory extends PersistentObjectFactory
         return Notification::class;
     }
 
+    public function lue(): self
+    {
+        return $this->afterInstantiate(static fn (Notification $notification) => $notification->marquerLue());
+    }
+
     /** @return array<string, mixed> */
     protected function defaults(): array
     {

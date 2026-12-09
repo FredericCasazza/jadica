@@ -48,6 +48,7 @@
                     <twig:Icone nom="menu" /><span class="sr-only">{{ 'gestion.ouvrir_menu'|trans }}</span>
                 </button>
                 <span class="g-date">{{ 'now'|format_date('full', locale='fr')|capitalize }}</span>
+                <twig:Cloche />
             </header>
             <main id="page" class="g-page" tabindex="-1">
                 {% block contenu %}{% endblock %}

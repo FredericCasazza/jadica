@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Utilisateur;
+use App\Enum\TypeNotification;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -24,6 +26,29 @@ class UtilisateurRepository extends ServiceEntityRepository implements PasswordU
     public function trouverParEmail(string $email): ?Utilisateur
     {
         return $this->findOneBy(['email' => mb_strtolower(trim($email))]);
+    }
+
+    /**
+     * Destinataires d'une notification de ce type (§9) : comptes actifs qui ont l'un des rôles du type et qui
+     * reçoivent ce type (Utilisateur::notificationsActivees). Rôles et préférences sont des listes JSON de chaînes.
+     *
+     * @return list<Utilisateur>
+     */
+    public function trouverDestinatairesNotification(TypeNotification $type): array
+    {
+        $requete = $this->createQueryBuilder('utilisateur')
+            ->where('utilisateur.actif = true')
+            ->andWhere('utilisateur.notificationsActivees LIKE :type')
+            ->setParameter('type', '%'.json_encode($type->value).'%', Types::STRING)
+            ->orderBy('utilisateur.id');
+
+        $roles = $requete->expr()->orX();
+        foreach ($type->rolesDestinataires() as $indice => $role) {
+            $roles->add('utilisateur.roles LIKE :role'.$indice);
+            $requete->setParameter('role'.$indice, '%'.json_encode($role).'%', Types::STRING);
+        }
+
+        return $requete->andWhere($roles)->getQuery()->getResult();
     }
 
     public function enregistrer(Utilisateur $utilisateur): void

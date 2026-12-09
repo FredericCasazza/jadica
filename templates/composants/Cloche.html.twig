@@ -1,0 +1,27 @@
+{# Cloche de l'en-tête : pastille si des notifications sont non lues, menu des dernières (composant Cloche). #}
+{% set nonLues = computed.nonLues %}
+{% set dernieres = computed.dernieres %}
+<div {{ attributes.defaults({class: 'cloche', 'data-controller': 'menu'}) }}>
+    <button type="button" class="icon-btn" popovertarget="menu-notifications" data-menu-target="bouton"
+            aria-label="{{ nonLues ? 'notification.cloche_non_lues'|trans({'%count%': nonLues}) : 'notification.titre'|trans }}">
+        <twig:Icone nom="bell" />
+        {% if nonLues %}<span class="dot"></span>{% endif %}
+    </button>
+    <div id="menu-notifications" class="pop wide" popover data-menu-target="menu">
+        <div class="pop-head row">
+            <b>{{ 'notification.titre'|trans }}</b>
+            {% if nonLues %}
+                <form method="post" action="{{ path('notifications_tout_lu') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('notifications') }}">
+                    <button type="submit" class="tlink">{{ 'notification.tout_marquer_lu'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+        {% for notification in dernieres %}
+            {{ include('notification/_notification.html.twig') }}
+        {% else %}
+            <p class="pop-vide muted">{{ 'notification.aucune'|trans }}</p>
+        {% endfor %}
+        <a class="pop-pied" href="{{ path('notifications') }}">{{ 'notification.voir_toutes'|trans }}</a>
+    </div>
+</div>

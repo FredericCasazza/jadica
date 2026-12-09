@@ -1,0 +1,18 @@
+{#
+    Une notification, cliquable : l'ouvrir la marque comme lue et mène à son lien (formulaire POST protégé).
+    Variables : notification. Partagé par la cloche et la liste.
+#}
+{% set icones = {nouvelle_inscription: 'user', nouvelle_demande: 'building', commande_validee: 'check', commande_annulee: 'alert'} %}
+<form method="post" action="{{ path('notification_ouvrir', {id: notification.id}) }}" class="notif-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('notifications') }}">
+    <button type="submit" class="notif{{ notification.lue ? '' : ' unread' }}">
+        <span class="n-ic {{ notification.type.value }}"><twig:Icone nom="{{ icones[notification.type.value] ?? 'info' }}" taille="15" /></span>
+        <span class="n-txt">
+            <b>{{ notification.message }}</b>
+            <small>
+                {%- if not notification.lue %}<span class="sr-only">{{ 'notification.non_lue'|trans }}, </span>{% endif -%}
+                {{ notification.type|trans }} · <time datetime="{{ notification.dateCreation|date('c') }}">{{ notification.dateCreation|format_datetime(pattern: "d MMM 'à' H 'h' mm") }}</time>
+            </small>
+        </span>
+    </button>
+</form>

@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F2.1** : Voters et contrôle d'accès |
-| Fonctionnalité suivante, **à réaliser** | **F2.2** : Notifications internes |
+| Dernière fonctionnalité terminée, **à vérifier** | **F2.2** : Notifications internes |
+| Fonctionnalité suivante, **à réaliser** | **F2.3** : Inscription |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -239,6 +239,7 @@ Voters à créer :
 | `CommandeVoter` | `COMMANDE_VOIR`, `COMMANDE_MODIFIER`, `COMMANDE_VALIDER`, `COMMANDE_ANNULER` |
 | `RepasVoter` | `REPAS_CONSULTER` (l'utilisateur est-il un client validé : actif, rôle client, établissement actif ?), `REPAS_RESERVER` (le repas est-il réservable par cet utilisateur ?) |
 | `GestionVoter` | `GESTION_ACCES`, `GESTION_CATALOGUE`, `GESTION_UTILISATEURS`, `GESTION_PARAMETRES` |
+| `NotificationVoter` | `NOTIFICATION_GERER` (seul le destinataire ouvre, marque comme lue ou supprime sa notification ; ajouté en F2.2) |
 
 ---
 
@@ -626,12 +627,13 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Critères** : [x] chaque attribut de chaque Voter testé pour chaque rôle ; [x] un compte désactivé ne peut pas se connecter (RG-23, `UserChecker`) ; [x] `Utilisateur.derniereConnexion` est mise à jour à chaque connexion réussie (décision de F1.5).
 - **Fait aussi** (validé à l'analyse) : page « Mon compte » minimale (`/mon-compte` : identité, établissement, état de la demande), que F2.7 complète ; attribut `REPAS_CONSULTER` (client validé) ; un compte désactivé pendant sa session est déconnecté à sa requête suivante.
 
-#### F2.2 ⬜ Notifications internes
+#### F2.2 ✅ Notifications internes
 
 - **Dépend de** : F2.1
 - **URL** : `/notifications`
 - **Description** : service `Notificateur` qui crée une notification par destinataire selon ses préférences ; cloche dans l'en-tête avec le nombre de non lues ; page de liste ; marquer comme lue (au clic), tout marquer comme lu, supprimer.
-- **Critères** : [ ] un utilisateur ne voit que ses notifications ; [ ] un type désactivé dans les préférences n'est pas créé.
+- **Critères** : [x] un utilisateur ne voit que ses notifications ; [x] un type désactivé dans les préférences n'est pas créé.
+- **Fait aussi** (validé à l'analyse) : cloche affichée à tous les utilisateurs, dans l'en-tête client et dans l'en-tête gestion ; page `/notifications` dans la mise en page gestion pour les chefs et les administrateurs, client pour les autres ; `NotificationVoter` (§5) ; pagination de 20 notifications ; date courte (« 9 déc. à 14 h 05 »).
 
 #### F2.3 ⬜ Inscription
 
@@ -912,6 +914,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | Fonctionnalité | Question |
 | --- | --- |
 | F2.7 | La maquette propose aussi, côté client, des notifications par e-mail : publication des menus, rappel la veille de la clôture, SMS. Elles ne sont pas retenues à ce jour. Le rappel avant clôture a été écarté explicitement. |
+| F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
 | F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
@@ -935,6 +938,26 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F2.2 Notifications internes · Claude
+
+- **Réalisé** :
+  - Service `Notificateur::notifier(type, paramètres, lien)` : une notification par destinataire du type (§9 : administrateurs pour les inscriptions et les demandes, chefs et administrateurs pour les commandes ; `TypeNotification::rolesDestinataires()`), compte actif, type activé dans ses préférences. Destinataires trouvés en une requête (`UtilisateurRepository::trouverDestinatairesNotification()`, `LIKE` sur les listes JSON des rôles et des préférences). Message traduit à la création (`notification.message.<type>`, textes du §9), tronqué à 255 caractères. Les notifications sont persistées sans `flush` : l'appelant les enregistre avec l'action, dans sa transaction.
+  - `NotificationVoter` (`NOTIFICATION_GERER`, §5) : seul le destinataire actif.
+  - `NotificationController` : `GET /notifications` (les siennes, des plus récentes aux plus anciennes, 20 par page, page hors limites ramenée à la plus proche) ; `POST /notifications/{id}/ouvrir` (marque comme lue, mène au lien) ; `POST /notifications/tout-lu` (une requête `UPDATE`) ; `POST /notifications/{id}/supprimer`. Jeton CSRF `notifications` obligatoire (403 sinon) ; après une action, retour à la page d'origine si elle est sur le site.
+  - `CheminInterne::estSur()` : une redirection (lien d'une notification, page d'origine) ne mène jamais hors du site (`//…`, `/\…`, adresses absolues refusés) ; `Notification::getLienInterne()`.
+  - Composant `Cloche` dans les en-têtes client et gestion : pastille et libellé accessible avec le nombre de non lues, menu des 5 dernières, « Tout marquer comme lu », « Voir toutes les notifications ». Gabarit partagé `notification/_notification.html.twig` (icône par type, « Non lue » pour les lecteurs d'écran). Styles de la maquette dans `assets/styles/composants/notifications.css`.
+  - Le contrôleur Stimulus `menu` garde un menu large dans l'écran (le menu des notifications débordait à gauche sur mobile).
+  - Fabrique : `NotificationFactory::lue()`.
+  - Tests (315 au total, tous verts) : destinataires selon le type, le rôle (administrateur enregistré avec ou sans `ROLE_CHEF`), le compte inactif et les préférences ; aucun destinataire ; rien en base avant le `flush` de l'appelant ; message de chaque type ; troncature ; Voter pour les 12 profils ; chemins sûrs et dangereux ; parcours de la cloche (compte, cinq dernières, seulement les siennes, sans notification), de la liste (ordre, mise en page selon le rôle, pagination et bornes), de l'ouverture (lien, sans lien, lien externe), de la notification d'un autre (403, inchangée), inexistante (404), jeton faux (403) et méthode GET (405) sur chaque action, tout marquer comme lu (seulement les siennes, retour, page d'origine externe), suppression, anonyme. Contrôle par mutation : neutraliser le filtre des préférences ou le contrôle du destinataire dans le Voter fait échouer les tests.
+  - Vérifié dans le navigateur : cloche et menu de la gestion (thème sombre), liste sur ordinateur et sur mobile en thème clair, ouverture qui marque comme lue, cloche de l'espace client sur mobile, « Tout marquer comme lu » et son message. Le compte de test local a été supprimé ensuite.
+- **Revue de F2.1** : voir l'entrée « Revue de F2.1 » plus bas.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) : cloche montrée à tous les utilisateurs, même sans type qui les concerne aujourd'hui ; mise en page de `/notifications` selon l'accès à la gestion ; aucune purge des notifications en F2.2 (question reportée au §13 pour F6.2) ; date et heure courtes ; `NotificationVoter` ajouté au §5.
+- **Points d'attention pour la suite** :
+  - **F2.3, F4.4, F4.6** : appeler `Notificateur::notifier()` dans la transaction de l'action, puis `flush` ; les paramètres attendus sont ceux des messages `notification.message.*` (`%utilisateur%`, `%etablissement%`, `%date%`, `%periode%`) ; le lien est un chemin interne (`/gestion/...`), sinon l'ouverture mène à la liste ;
+  - tant que rien n'utilise `Notificateur`, Symfony le retire du conteneur : `NotificateurTest` le construit lui-même ; dès F2.3, il pourra le lire dans le conteneur ;
+  - les comptes désactivés ne reçoivent rien ; un administrateur qui n'a que `ROLE_ADMIN` en base reçoit les types destinés aux chefs ;
+  - en saisissant des données de test par la ligne de commande MySQL, passer `--default-character-set=utf8mb4`, sinon les accents sont abîmés.
 
 ### 2026-12-09 · Revue de F2.1 Voters et contrôle d'accès · Claude
 

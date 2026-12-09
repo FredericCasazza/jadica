@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Enum\TypeNotification;
 use App\Repository\NotificationRepository;
+use App\Security\CheminInterne;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -77,6 +78,15 @@ class Notification
     public function getLien(): ?string
     {
         return $this->lien;
+    }
+
+    /**
+     * Le lien, s'il reste dans l'application : un chemin qui commence par une seule barre oblique. Une adresse
+     * externe (« https://… », « //… », « /\… ») donne null, pour qu'ouvrir une notification ne mène jamais ailleurs.
+     */
+    public function getLienInterne(): ?string
+    {
+        return CheminInterne::estSur($this->lien) ? $this->lien : null;
     }
 
     public function getDateCreation(): \DateTimeImmutable

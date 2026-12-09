@@ -1,0 +1,45 @@
+{#
+    Liste des notifications de l'utilisateur connecté (F2.2). Mise en page de la gestion pour les chefs et les
+    administrateurs, de l'espace client pour les autres.
+#}
+{% extends is_granted('GESTION_ACCES') ? 'espaces/gestion.html.twig' : 'espaces/client.html.twig' %}
+
+{% set gestion = is_granted('GESTION_ACCES') %}
+
+{% block title %}{{ 'notification.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="{{ gestion ? 'g-head' : 'wrap page-head' }}">
+        <div>
+            <h1>{{ 'notification.titre'|trans }}</h1>
+            <p class="muted">{{ nonLues ? 'notification.nombre_non_lues'|trans({'%count%': nonLues}) : 'notification.toutes_lues_etat'|trans }}</p>
+        </div>
+        {% if nonLues %}
+            <form method="post" action="{{ path('notifications_tout_lu') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('notifications') }}">
+                <twig:Bouton type="submit" variante="ghost" taille="sm" icone="check">{{ 'notification.tout_marquer_lu'|trans }}</twig:Bouton>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="{{ gestion ? 'panel' : 'wrap' }} notifs-page">
+        {% if notifications is empty %}
+            <twig:EtatVide icone="bell" titre="{{ 'notification.vide_titre'|trans }}" texte="{{ 'notification.vide_texte'|trans }}" niveau="2" />
+        {% else %}
+            <ul class="notif-list">
+                {% for notification in notifications %}
+                    <li>
+                        {{ include('notification/_notification.html.twig') }}
+                        <form method="post" action="{{ path('notification_supprimer', {id: notification.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('notifications') }}">
+                            <button type="submit" class="icon-btn sm" aria-label="{{ 'notification.supprimer'|trans({'%message%': notification.message}) }}">
+                                <twig:Icone nom="x" taille="16" />
+                            </button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+            <twig:Pagination route="notifications" :page="page" :pages="pages" :total="total" />
+        {% endif %}
+    </div>
+{% endblock %}

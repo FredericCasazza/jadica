@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\Utilisateur;
 use App\Tests\Factory\EtablissementFactory;
 use App\Tests\Factory\UtilisateurFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -95,6 +97,38 @@ final class ConnexionTest extends WebTestCase
         self::assertResponseRedirects('/connexion');
         $this->navigateur->request('GET', '/');
         self::assertResponseRedirects('/connexion');
+    }
+
+    /**
+     * Les jetons sans état (authenticate, logout) sont double-soumis par csrf_protection_controller.js, chargé à la
+     * demande : sans data-controller, le script manque sur une page sans formulaire Symfony, et après un premier envoi
+     * double-soumis dans la session (inscription, invitation…), la connexion et la déconnexion sont refusées.
+     *
+     * @return iterable<string, array{string, string|null}>
+     */
+    public static function pagesAvecJetonSansEtat(): iterable
+    {
+        yield 'connexion' => ['/connexion', null];
+        yield 'déconnexion, espace client' => ['/mon-compte', Utilisateur::ROLE_CLIENT];
+        yield 'déconnexion, espace gestion' => ['/gestion', Utilisateur::ROLE_CHEF];
+    }
+
+    #[DataProvider('pagesAvecJetonSansEtat')]
+    public function testLesJetonsSansEtatChargentLeScriptDeDoubleSoumission(string $page, ?string $role): void
+    {
+        if (null !== $role) {
+            $this->navigateur->loginUser(UtilisateurFactory::createOne(['roles' => [$role]]), 'principal');
+        }
+
+        $crawler = $this->navigateur->request('GET', $page);
+
+        self::assertResponseIsSuccessful();
+        $champs = $crawler->filter('input[name="_csrf_token"]');
+        self::assertGreaterThan(0, $champs->count());
+        foreach ($champs as $champ) {
+            self::assertInstanceOf(\DOMElement::class, $champ);
+            self::assertSame('csrf-protection', $champ->getAttribute('data-controller'));
+        }
     }
 
     public function testLaDeconnexionSansJetonEstRefusee(): void

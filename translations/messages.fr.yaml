@@ -125,7 +125,7 @@ email:
     lien_copie: 'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :'
     reinitialisation:
         sujet: Réinitialisation de votre mot de passe
-        explication: Vous avez demandé à changer le mot de passe de votre compte 2CA. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.
+        explication: Vous avez demandé à changer le mot de passe de votre compte 2CA. Suivez le lien ci-dessous pour en choisir un nouveau.
         bouton: Choisir un nouveau mot de passe
         validite: Ce lien est valable jusqu'au %date% et ne peut servir qu'une fois.
         pas_vous: Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail ; votre mot de passe reste inchangé.
@@ -133,7 +133,7 @@ email:
         sujet: Invitation à rejoindre 2CA
         explication: '%administrateur% vous invite à rejoindre 2CA, l''outil de réservation des repas. Votre rôle : %role%.'
         etablissement: 'Votre établissement : %etablissement%.'
-        consigne: Cliquez sur le bouton ci-dessous pour choisir votre mot de passe et activer votre compte.
+        consigne: Suivez le lien ci-dessous pour choisir votre mot de passe et activer votre compte.
         bouton: Activer mon compte
         validite: Ce lien est valable jusqu'au %date% et ne peut servir qu'une fois.
         pas_vous: Si vous ne vous attendiez pas à cette invitation, ignorez cet e-mail ; aucun compte ne sera créé.

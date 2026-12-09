@@ -165,6 +165,16 @@ final class DemandesInvitationsNotificationsTest extends TestCase
         self::assertSame('Camille Martin', $this->invitation(new \DateTimeImmutable('2026-12-09 10:00:00'))->getNomComplet());
     }
 
+    public function testLaCleDeTraductionDuRoleDUneInvitation(): void
+    {
+        $maintenant = new \DateTimeImmutable('2026-12-09 10:00:00');
+        $administrateur = new Utilisateur();
+
+        self::assertSame('role.client', (new Invitation('a@exemple.fr', 'A', 'B', Utilisateur::ROLE_CLIENT, new Etablissement(), $administrateur, self::JETON, $maintenant))->getCleRole());
+        self::assertSame('role.chef', $this->invitation($maintenant)->getCleRole());
+        self::assertSame('role.admin', (new Invitation('a@exemple.fr', 'A', 'B', Utilisateur::ROLE_ADMIN, null, $administrateur, self::JETON, $maintenant))->getCleRole());
+    }
+
     public function testUneInvitationNeGardeQueLEmpreinteDuJeton(): void
     {
         $administrateur = new Utilisateur();

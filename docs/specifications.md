@@ -943,6 +943,17 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F2.5 Invitations · Claude
+
+- **Conforme** : les trois critères sont remplis et testés (adresse déjà inscrite refusée, invitation expirée ou utilisée refusée, renvoi qui invalide l'ancienne) ; RG-17 respectée (7 jours, usage unique, jeton stocké haché) ; logique dans `Invitations`, transactions explicites, e-mail envoyé hors transaction ; accès par `GESTION_UTILISATEURS` ; jetons CSRF ; établissements actifs seulement (RG-19) ; liste en attente sans N+1 ; textes traduits. Rien hors périmètre.
+- **Vérifié dans le navigateur** (données locales supprimées ensuite) : invitation d'un client, liste en attente, e-mail dans Mailpit, activation par le lien, arrivée connecté sur l'accueil client.
+- **Défauts trouvés et corrigés** :
+  - **Majeur, antérieur à F2.5 (F0.3), révélé par les formulaires de F2.3 à F2.5** : les champs `_csrf_token` écrits à la main (connexion, déconnexion des espaces client et gestion) n'avaient pas `data-controller="csrf-protection"`. Le script de double soumission étant chargé à la demande (`stimulusFetch: 'lazy'`), il manquait sur les pages sans formulaire Symfony. Après un premier envoi double-soumis dans la session (inscription, activation d'invitation, mot de passe oublié), Symfony exige la double soumission : la déconnexion depuis « Mon compte » rechargée renvoyait une 403 « Invalid CSRF token », et la connexion échouait sans message. Reproduit dans le navigateur, puis corrigé (attribut ajouté) ; test `ConnexionTest::testLesJetonsSansEtatChargentLeScriptDeDoubleSoumission`.
+  - Mineur : la version texte des e-mails d'invitation et de mot de passe oublié disait « Cliquez sur le bouton ci-dessous » alors qu'elle n'a pas de bouton. Devient « Suivez le lien ci-dessous » ; ligne vide en double retirée de l'e-mail texte d'invitation.
+  - Mineur (duplication) : la clé de traduction du rôle était calculée dans le service et dans deux gabarits. Elle est désormais fournie par `Invitation::getCleRole()`, avec un test unitaire.
+- **Test manquant ajouté** : échec SMTP côté contrôleur (`GestionInvitationsTest::testUnEnvoiImpossibleGardeLInvitationEtLeSignale` : message à l'administrateur, invitation conservée, renvoi possible).
+- **Remarques** (sans correction) : deux activations simultanées du même lien finiraient, pour la seconde, en erreur 500 sur la contrainte unique de l'e-mail (même cas rare que F2.3). La suite de tests dure environ 3 min 20, proche de la limite de 300 s de `composer` : ne jamais lancer deux suites en même temps (même base de test), sinon on obtient de faux échecs et un dépassement de délai. 398 tests, tous verts.
+
 ### 2026-12-09 · F2.5 Invitations · Claude
 
 - **Réalisé** :

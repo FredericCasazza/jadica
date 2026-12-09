@@ -1,5 +1,5 @@
 {# Déconnexion : formulaire POST avec jeton CSRF (security.yaml, logout.enable_csrf). #}
 <form method="post" action="{{ path('deconnexion') }}">
-    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
     <button type="submit"><twig:Icone nom="logout" taille="16" />{{ 'compte.deconnexion'|trans }}</button>
 </form>

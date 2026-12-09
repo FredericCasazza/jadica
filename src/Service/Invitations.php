@@ -142,7 +142,7 @@ final readonly class Invitations
             [
                 'prenom' => $invitation->getPrenom(),
                 'administrateur' => $administrateur->getNomComplet(),
-                'role' => 'role.'.self::cleRole($role),
+                'role' => $invitation->getCleRole(),
                 'etablissement' => $etablissement?->getLibelle(),
                 'lien' => $this->routeur->generate('invitation', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
                 'expiration' => $invitation->getDateExpiration(),
@@ -150,11 +150,5 @@ final readonly class Invitations
         );
 
         return $invitation;
-    }
-
-    /** Clé de traduction d'un rôle (role.client, role.chef, role.admin). */
-    private static function cleRole(string $role): string
-    {
-        return strtolower(substr($role, \strlen('ROLE_')));
     }
 }

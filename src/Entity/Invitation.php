@@ -127,6 +127,12 @@ class Invitation
         return $this->role;
     }
 
+    /** Clé de traduction du rôle prévu : role.client, role.chef ou role.admin. */
+    public function getCleRole(): string
+    {
+        return 'role.'.strtolower(substr($this->role, \strlen('ROLE_')));
+    }
+
     public function getDateExpiration(): \DateTimeImmutable
     {
         return $this->dateExpiration;

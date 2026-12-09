@@ -66,7 +66,7 @@
                                             <span><b>{{ invitation.nomComplet }}</b><br><span class="muted small">{{ invitation.email }}</span></span>
                                         </span>
                                     </td>
-                                    <td data-l="{{ 'invitation.colonne.role'|trans }}">{{ ('role.' ~ invitation.role|slice(5)|lower)|trans }}</td>
+                                    <td data-l="{{ 'invitation.colonne.role'|trans }}">{{ invitation.cleRole|trans }}</td>
                                     <td data-l="{{ 'invitation.colonne.etablissement'|trans }}">{{ invitation.etablissement ? invitation.etablissement.libelle : 'invitation.etablissement_aucun'|trans }}</td>
                                     <td data-l="{{ 'invitation.colonne.validite'|trans }}">
                                         {% if invitation.isUtilisable(maintenant) %}

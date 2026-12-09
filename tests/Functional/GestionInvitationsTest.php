@@ -14,6 +14,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
@@ -240,6 +242,31 @@ final class GestionInvitationsTest extends WebTestCase
         }
         self::assertEmailCount(0);
         self::assertCount(3, $this->depot()->findAll());
+    }
+
+    public function testUnEnvoiImpossibleGardeLInvitationEtLeSignale(): void
+    {
+        $mailer = $this->createStub(MailerInterface::class);
+        $mailer->method('send')->willThrowException(new TransportException('SMTP indisponible'));
+        // Le même noyau sert toutes les requêtes du test, pour garder le faux service d'envoi.
+        $this->navigateur->disableReboot();
+        self::getContainer()->set(MailerInterface::class, $mailer);
+        $message = 'L\'invitation est enregistrée, mais l\'e-mail n\'a pas pu être envoyé.';
+
+        $this->inviter();
+
+        self::assertResponseRedirects(self::PAGE);
+        $page = $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast.err', $message);
+        self::assertTrue($this->invitation()->isUtilisable(new \DateTimeImmutable()));
+        self::assertSelectorTextContains('.invitations tbody tr', self::EMAIL);
+
+        $this->navigateur->submit($page->selectButton('Renvoyer')->form());
+
+        self::assertResponseRedirects(self::PAGE);
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast.err', $message);
+        self::assertCount(2, $this->depot()->findBy(['email' => self::EMAIL]), 'La nouvelle invitation est enregistrée, à renvoyer encore.');
     }
 
     public function testRenvoyerUneInvitationInexistanteDonneUne404(): void

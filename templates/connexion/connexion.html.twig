@@ -19,7 +19,8 @@
                 <twig:Champ id="email" type="email" libelle="{{ 'connexion.email'|trans }}" valeur="{{ dernier_email }}" autocomplete="username" placeholder="{{ 'connexion.email_exemple'|trans }}" requis autofocus />
                 <twig:Champ id="mot_de_passe" type="password" libelle="{{ 'connexion.mot_de_passe'|trans }}" autocomplete="current-password" requis lienHref="{{ path('mot_de_passe_oublie') }}" lienLibelle="{{ 'connexion.mot_de_passe_oublie'|trans }}" />
 
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                {# data-controller : charge csrf_protection_controller.js (stimulusFetch lazy), qui double-soumet le jeton sans état. #}
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}" data-controller="csrf-protection">
 
                 <twig:Bouton type="submit" taille="lg" bloc>{{ 'connexion.bouton'|trans }}</twig:Bouton>
 

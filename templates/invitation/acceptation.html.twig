@@ -12,7 +12,7 @@
             {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
                 <h1>{{ 'invitation.acceptation.titre'|trans }}</h1>
                 <p class="sub">
-                    {{ 'invitation.acceptation.sous_titre'|trans({'%prenom%': invitation.prenom, '%role%': ('role.' ~ invitation.role|slice(5)|lower)|trans}) }}
+                    {{ 'invitation.acceptation.sous_titre'|trans({'%prenom%': invitation.prenom, '%role%': invitation.cleRole|trans}) }}
                     {%- if invitation.etablissement %} {{ 'invitation.acceptation.etablissement'|trans({'%etablissement%': invitation.etablissement.libelle}) }}{% endif %}
                 </p>
 

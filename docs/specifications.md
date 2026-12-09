@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F2.7** : Mon compte |
-| Fonctionnalité suivante, **à réaliser** | **F2.8** : Gestion des utilisateurs |
+| Dernière fonctionnalité terminée, **à vérifier** | **F2.8** : Gestion des utilisateurs |
+| Fonctionnalité suivante, **à réaliser** | **F3.1** : Établissements |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -231,6 +231,8 @@ Hiérarchie : `ROLE_ADMIN` ⊃ `ROLE_CHEF` ⊃ `ROLE_CLIENT` ⊃ `ROLE_UTILISATE
 | Gérer les paramètres | Non | Non | Non | Oui |
 
 Un client **sans établissement** ou **désactivé** ne peut rien réserver. Un compte désactivé ne peut pas se connecter.
+
+La matrice de la maquette (`#gestion-utilisateurs`) donnait au chef davantage de droits : le tableau ci-dessus fait foi (décision de F2.8 : le chef reste en lecture seule). La page « Utilisateurs » affiche ce tableau pour information.
 
 Voters à créer :
 
@@ -689,13 +691,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F2.7) : changer d'adresse e-mail demande le mot de passe actuel, sans lien de confirmation ; le dernier administrateur actif ne peut pas supprimer son compte ; une nouvelle demande est possible dès que l'utilisateur n'a pas accès aux menus et n'a aucune demande en attente (après un refus, mais aussi sans demande) ; 5 erreurs par minute au plus sur le mot de passe actuel, par compte.
 - **Fait aussi** (validé à l'analyse) : un formulaire « Profil » comme la maquette (identité, préférences alimentaires, notifications ; « Enregistrer » et « Annuler les changements »), puis des formulaires séparés pour la nouvelle demande, le mot de passe et la suppression (fenêtre de confirmation) ; notifications proposées selon les rôles (chef : commandes ; administrateur : tous les types), les autres types gardant leur réglage ; la session reste ouverte après un changement d'adresse ou de mot de passe, les autres sessions sont fermées ; un lien de réinitialisation en cours ne sert plus après un changement de mot de passe. Non repris de la maquette : téléphone, « Demander un changement » d'établissement, notifications client par e-mail ou SMS (point ouvert fermé).
 
-#### F2.8 ⬜ Gestion des utilisateurs
+#### F2.8 ✅ Gestion des utilisateurs
 
 - **Dépend de** : F2.7
 - **URL** : `/gestion/utilisateurs`, `/gestion/utilisateurs/{id}`
 - **Écran maquette** : `#gestion-utilisateurs`
 - **Description** : liste paginée et filtrable (nom ou e-mail, rôle, établissement, actif) ; fiche : prénom, nom, e-mail, rôle, établissement, actif ; suppression après confirmation ; matrice des permissions affichée pour information (§5).
-- **Critères** : [ ] un administrateur ne peut pas se retirer son propre rôle administrateur ni se désactiver ; [ ] liste sans requête N+1.
+- **Critères** : [x] un administrateur ne peut pas se retirer son propre rôle administrateur ni se désactiver ; [x] liste sans requête N+1.
+- **Décisions** (validées à l'analyse) : le chef garde l'espace gestion en lecture seule, sans accès aux utilisateurs (§5) ; seule la fiche se modifie, sans action groupée ni changement de mot de passe ; donner l'accès aux menus (rôle client ou plus avec un établissement) accepte d'office la demande en attente du compte, sans e-mail ; 20 comptes par page.
+- **Fait aussi** : le rôle se choisit dans une liste (« Sans accès », Client, Chef cuisinier, Administrateur ; `RoleUtilisateur`), seul le plus haut est enregistré ; filtres dans l'URL, gardés par la pagination ; un établissement désactivé n'est pas proposé, sauf celui du compte (RG-19) ; l'administrateur qui change sa propre adresse reste connecté ; l'entrée « Utilisateurs » de la barre latérale mène à la liste, d'où « Inviter un utilisateur » mène à F2.5 ; le lien de la notification `nouvelle_inscription` mène à la fiche ; suppression partagée avec « Mon compte » (`SuppressionCompte`).
 
 ### Lot L3 : catalogue et menus
 
@@ -921,7 +925,6 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | --- | --- |
 | F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
-| F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) durée d'inactivité arrondie à la minute supérieure, lue dans la ligne `env = 'prod'` de `configuration` (une ligne par environnement) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
@@ -944,6 +947,25 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-10 · F2.8 Gestion des utilisateurs · Claude
+
+- **Réalisé** :
+  - Liste `/gestion/utilisateurs` (`UtilisateurController`, `GestionVoter::UTILISATEURS`) : recherche par nom, prénom ou e-mail (`%` et `_` échappés), filtres rôle, établissement (ou « sans établissement »), statut ; filtres dans l'URL et gardés par la pagination (20 par page), filtres inconnus ignorés ; répartition par rôle en une requête (`compterParRole()`) ; établissement chargé avec les comptes (pas de N+1, testé) ; matrice des permissions (§5) pour information.
+  - Fiche `/gestion/utilisateurs/{id}` : prénom, nom, e-mail (unique), rôle, établissement (obligatoire pour un client), actif ; inscription, dernière connexion, état de la demande d'accès. Logique dans `GestionUtilisateurs::modifier()` (transaction, `ModificationDeSoiException`) ; saisie sur `FicheUtilisateur`, jamais sur le compte.
+  - `RoleUtilisateur` (enum) : rôle le plus haut d'une liste de rôles (`Utilisateur::getRolePrincipal()`), rôles à enregistrer (`setRolePrincipal()`, qui ne touche pas aux rôles si le plus haut ne change pas, pour ne pas fermer une session sans raison).
+  - Suppression après confirmation, partagée avec « Mon compte » : `SuppressionCompte` (sorti de `MonCompte`, tests déplacés), dernier administrateur actif toujours refusé.
+  - `DemandeClient::accepterDOffice()` (sans e-mail), que `accepter()` utilise désormais.
+- **Revue de F2.7** : voir l'entrée « Revue de F2.7 » ci-dessous (commit 3d949a7).
+- **Critères** : un administrateur ne peut changer ni son rôle ni son statut sur sa propre fiche (champs figés, envoi forgé ignoré, service qui refuse) ni supprimer son compte ici (403, lien vers « Mon compte ») ; liste sans N+1. `composer qualite` vert (486 tests).
+- **Vérifié dans le navigateur** (comptes, établissement et demande de test supprimés ensuite) : liste et filtres, client sans établissement refusé, acceptation d'office de la demande, sa propre fiche sur mobile en thème sombre, suppression par la fenêtre de confirmation. Libellé de répartition reformulé (« clients : 1 » au lieu de « 1 clients »).
+- **Décisions prises** (validées à l'analyse) : voir F2.8 au §12 ; point ouvert F2.8 / §5 retiré du §13, réponse au §5.
+- **Points d'attention pour la suite** :
+  - L'acceptation d'office s'applique dès que le compte reçoit un rôle client ou plus (chef, administrateur compris) avec un établissement ; l'établissement retenu est celui de la fiche, pas celui de la demande.
+  - Le filtre par établissement ne propose que les établissements actifs (RG-19) ; F3.1 pourra en tenir compte.
+  - Deux administrateurs peuvent se rétrograder l'un l'autre : risque accepté, seul le dernier administrateur actif est protégé à la suppression.
+  - Remarque de F2.6 non traitée : une demande d'un compte désactivé reste proposée à l'acceptation.
+  - Les tests de F2.5 sur la barre latérale suivent la nouvelle cible de l'entrée « Utilisateurs ».
 
 ### 2026-12-09 · Revue de F2.7 Mon compte · Claude
 

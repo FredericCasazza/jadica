@@ -9,6 +9,7 @@
 {% block title %}{{ 'invitation.titre'|trans }} · {{ parent() }}{% endblock %}
 
 {% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_utilisateurs') }}" icone="left">{{ 'utilisateur.retour_liste'|trans }}</twig:Lien></p>
     <div class="g-head">
         <div>
             <h1>{{ 'invitation.titre'|trans }}</h1>

@@ -20,6 +20,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -104,6 +105,7 @@ final class InscripteurTest extends KernelTestCase
             self::getContainer()->get(UserPasswordHasherInterface::class),
             new Notificateur(self::getContainer()->get(UtilisateurRepository::class), $entityManager, $traducteur, $horloge),
             self::getContainer()->get(DemandesClient::class),
+            self::getContainer()->get(UrlGeneratorInterface::class),
         );
 
         try {

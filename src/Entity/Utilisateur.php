@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\Regime;
+use App\Enum\RoleUtilisateur;
 use App\Enum\TypeNotification;
 use App\Repository\UtilisateurRepository;
 use App\Security\EmpreinteJeton;
@@ -347,6 +348,21 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
     public function ajouterRole(string $role): static
     {
         return $this->setRoles([...$this->roles, $role]);
+    }
+
+    /** Le plus élevé des rôles enregistrés (gestion des utilisateurs, F2.8). */
+    public function getRolePrincipal(): RoleUtilisateur
+    {
+        return RoleUtilisateur::depuis($this->roles);
+    }
+
+    /**
+     * Donne ce rôle comme rôle le plus élevé. Les rôles enregistrés ne sont remplacés que si le rôle change : un
+     * administrateur devenu aussi client par une demande (RG-15) garde ses rôles, et donc sa session (isEqualTo()).
+     */
+    public function setRolePrincipal(RoleUtilisateur $role): static
+    {
+        return $role === $this->getRolePrincipal() ? $this : $this->setRoles($role->rolesEnregistres());
     }
 
     /** Mot de passe hashé, exigé par Symfony. */

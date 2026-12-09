@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Utilisateur;
+use App\Enum\RoleUtilisateur;
 use App\Enum\TypeNotification;
+use App\Form\Donnees\FiltreUtilisateurs;
 use App\Security\EmpreinteJeton;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -68,6 +71,104 @@ class UtilisateurRepository extends ServiceEntityRepository implements PasswordU
             ->setParameter('role', '%'.json_encode(Utilisateur::ROLE_ADMIN).'%', Types::STRING)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Liste de la gestion des utilisateurs (F2.8), par nom puis prénom ; l'établissement est chargé avec chaque compte
+     * (pas de requête par ligne).
+     *
+     * @return list<Utilisateur>
+     */
+    public function rechercher(FiltreUtilisateurs $filtre, int $limite, int $decalage = 0): array
+    {
+        return $this->requeteFiltree($filtre)
+            ->leftJoin('utilisateur.etablissement', 'etablissement')
+            ->addSelect('etablissement')
+            ->orderBy('utilisateur.nom')
+            ->addOrderBy('utilisateur.prenom')
+            ->addOrderBy('utilisateur.id')
+            ->setMaxResults($limite)
+            ->setFirstResult($decalage)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function compterRecherche(FiltreUtilisateurs $filtre): int
+    {
+        return (int) $this->requeteFiltree($filtre)
+            ->select('COUNT(utilisateur.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Nombre de comptes par rôle le plus élevé, en une requête (en-tête de la liste des utilisateurs, F2.8).
+     *
+     * @return array<string, int> valeur de RoleUtilisateur => nombre de comptes, tous les rôles présents
+     */
+    public function compterParRole(): array
+    {
+        $requete = $this->createQueryBuilder('utilisateur');
+        $sommes = [];
+        foreach (RoleUtilisateur::cases() as $indice => $role) {
+            $condition = $this->conditionRole($requete, $role, 'r'.$indice.'_');
+            $sommes[] = \sprintf('SUM(CASE WHEN %s THEN 1 ELSE 0 END) AS role%d', $condition, $indice);
+        }
+        /** @var array<string, int|string|null> $ligne */
+        $ligne = $requete->select($sommes)->getQuery()->getSingleResult();
+
+        $comptes = [];
+        foreach (RoleUtilisateur::cases() as $indice => $role) {
+            $comptes[$role->value] = (int) ($ligne['role'.$indice] ?? 0);
+        }
+
+        return $comptes;
+    }
+
+    private function requeteFiltree(FiltreUtilisateurs $filtre): QueryBuilder
+    {
+        $requete = $this->createQueryBuilder('utilisateur');
+
+        $texte = $filtre->getTexteRecherche();
+        if (null !== $texte) {
+            $requete->andWhere(
+                "CONCAT(utilisateur.prenom, ' ', utilisateur.nom) LIKE :texte"
+                ." OR CONCAT(utilisateur.nom, ' ', utilisateur.prenom) LIKE :texte"
+                .' OR utilisateur.email LIKE :texte',
+            )->setParameter('texte', '%'.addcslashes($texte, '%_\\').'%');
+        }
+        if (null !== $filtre->role) {
+            $requete->andWhere($this->conditionRole($requete, $filtre->role, 'role_'));
+        }
+        if (FiltreUtilisateurs::SANS_ETABLISSEMENT === $filtre->etablissement) {
+            $requete->andWhere('utilisateur.etablissement IS NULL');
+        } elseif (null !== $filtre->etablissement) {
+            $requete->andWhere('utilisateur.etablissement = :etablissement')->setParameter('etablissement', (int) $filtre->etablissement);
+        }
+        if (null !== $filtre->statut) {
+            $requete->andWhere('utilisateur.actif = :actif')->setParameter('actif', FiltreUtilisateurs::ACTIFS === $filtre->statut);
+        }
+
+        return $requete;
+    }
+
+    /**
+     * Condition DQL « ce rôle est le plus élevé du compte » : le compte l'a (sauf « sans accès ») et n'en a aucun plus
+     * élevé. Les rôles sont une liste JSON de chaînes. Les paramètres sont préfixés pour cohabiter dans une requête.
+     */
+    private function conditionRole(QueryBuilder $requete, RoleUtilisateur $role, string $prefixe): string
+    {
+        $conditions = [];
+        if (RoleUtilisateur::SansAcces !== $role) {
+            $conditions[] = 'utilisateur.roles LIKE :'.$prefixe.'a';
+            $requete->setParameter($prefixe.'a', '%'.json_encode($role->value).'%', Types::STRING);
+        }
+        foreach ($role->rolesSuperieurs() as $indice => $superieur) {
+            $conditions[] = 'utilisateur.roles NOT LIKE :'.$prefixe.'s'.$indice;
+            $requete->setParameter($prefixe.'s'.$indice, '%'.json_encode($superieur).'%', Types::STRING);
+        }
+
+        return '('.implode(' AND ', $conditions).')';
     }
 
     public function enregistrer(Utilisateur $utilisateur): void

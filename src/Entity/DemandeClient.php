@@ -114,8 +114,19 @@ class DemandeClient
      */
     public function accepter(Utilisateur $administrateur, \DateTimeImmutable $maintenant): void
     {
-        $this->traiter(StatutDemande::Acceptee, $administrateur, $maintenant);
+        $this->accepterDOffice($administrateur, $maintenant);
         $this->utilisateur->setEtablissement($this->etablissement)->ajouterRole(Utilisateur::ROLE_CLIENT);
+    }
+
+    /**
+     * Marque la demande acceptée sans toucher au compte : l'administrateur a déjà donné l'accès aux menus depuis la
+     * fiche de l'utilisateur (F2.8, décision de l'analyse), avec l'établissement de son choix.
+     *
+     * @throws \LogicException si la demande a déjà été traitée
+     */
+    public function accepterDOffice(Utilisateur $administrateur, \DateTimeImmutable $maintenant): void
+    {
+        $this->traiter(StatutDemande::Acceptee, $administrateur, $maintenant);
     }
 
     /**

@@ -1,0 +1,43 @@
+{#
+    Matrice des rôles et permissions (§5), affichée pour information à côté de la liste des utilisateurs (F2.8). Le chef
+    est en lecture seule (décision de l'analyse de F2.8) ; la validation des commandes par la cuisine est hors périmètre.
+#}
+{% set roles = ['sans_acces', 'client', 'chef', 'admin'] %}
+{% set permissions = [
+    {cle: 'compte', roles: [true, true, true, true]},
+    {cle: 'menus', roles: [false, true, true, true]},
+    {cle: 'commander', roles: [false, true, true, true]},
+    {cle: 'gestion', roles: [false, false, true, true]},
+    {cle: 'commandes', roles: [false, false, true, true]},
+    {cle: 'tableau_de_bord', roles: [false, false, true, true]},
+    {cle: 'catalogue', roles: [false, false, false, true]},
+    {cle: 'utilisateurs', roles: [false, false, false, true]},
+    {cle: 'parametres', roles: [false, false, false, true]},
+] %}
+<aside class="panel perms" aria-labelledby="titre-permissions">
+    <h2 id="titre-permissions">{{ 'utilisateur.permissions.titre'|trans }}</h2>
+    <table class="tbl perm-t">
+        <thead>
+            <tr>
+                <td></td>
+                {% for role in roles %}<th scope="col" class="c">{{ ('utilisateur.permissions.role.' ~ role)|trans }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for permission in permissions %}
+                <tr>
+                    <th scope="row">{{ ('utilisateur.permissions.' ~ permission.cle)|trans }}</th>
+                    {% for autorise in permission.roles %}
+                        <td class="c">
+                            {% if autorise %}
+                                <twig:Icone nom="check" taille="16" class="ok" /><span class="sr-only">{{ 'utilisateur.permissions.oui'|trans }}</span>
+                            {% else %}
+                                <span class="muted" aria-hidden="true">–</span><span class="sr-only">{{ 'utilisateur.permissions.non'|trans }}</span>
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</aside>

@@ -6,24 +6,19 @@ namespace App\Service;
 
 use App\Entity\Utilisateur;
 use App\Enum\TypeNotification;
-use App\Exception\DernierAdministrateurException;
 use App\Form\Donnees\Profil;
-use App\Repository\CommandeRepository;
-use App\Repository\UtilisateurRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * « Mon compte » (F2.7) : l'utilisateur modifie son profil et son mot de passe, ou supprime son compte avec ses
- * commandes. Les saisies arrivent validées (formulaires), mot de passe actuel compris.
+ * « Mon compte » (F2.7) : l'utilisateur modifie son profil et son mot de passe ; la suppression de son compte est
+ * faite par SuppressionCompte. Les saisies arrivent validées (formulaires), mot de passe actuel compris.
  */
 final readonly class MonCompte
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
         private UserPasswordHasherInterface $hacheur,
-        private UtilisateurRepository $utilisateurs,
-        private CommandeRepository $commandes,
     ) {
     }
 
@@ -56,36 +51,5 @@ final readonly class MonCompte
             ->setMotDePasse($this->hacheur->hashPassword($utilisateur, $motDePasse))
             ->consommerJetonReinitialisation();
         $this->entityManager->flush();
-    }
-
-    /** Le dernier administrateur actif ne peut pas supprimer son compte : plus personne ne pourrait gérer l'application. */
-    public function peutSupprimer(Utilisateur $utilisateur): bool
-    {
-        return !$utilisateur->isActif()
-            || !\in_array(Utilisateur::ROLE_ADMIN, $utilisateur->getRoles(), true)
-            || $this->utilisateurs->compterAdministrateursActifs() > 1;
-    }
-
-    /**
-     * Supprime le compte et ses commandes. Ses demandes et ses notifications partent avec lui (ON DELETE CASCADE) ; les
-     * demandes qu'il a traitées et les invitations qu'il a créées sont conservées, sans auteur (ON DELETE SET NULL).
-     *
-     * @return int nombre de commandes supprimées
-     *
-     * @throws DernierAdministrateurException si c'est le dernier administrateur actif
-     */
-    public function supprimer(Utilisateur $utilisateur): int
-    {
-        if (!$this->peutSupprimer($utilisateur)) {
-            throw new DernierAdministrateurException();
-        }
-
-        return $this->entityManager->wrapInTransaction(function (EntityManagerInterface $entityManager) use ($utilisateur): int {
-            $nombre = $this->commandes->supprimerDeLUtilisateur($utilisateur);
-            $entityManager->remove($utilisateur);
-            $entityManager->flush();
-
-            return $nombre;
-        });
     }
 }

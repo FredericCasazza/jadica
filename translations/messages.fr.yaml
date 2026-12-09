@@ -108,6 +108,7 @@ role:
     client: Client
     chef: Chef cuisinier
     admin: Administrateur
+    sans_acces: Sans accès
 
 label_plat:
     vegetarien: Végétarien
@@ -360,3 +361,88 @@ notification:
         nouvelle_demande: '%utilisateur% demande à rejoindre %etablissement%'
         commande_validee: '%utilisateur% a validé sa commande du %date% %periode%'
         commande_annulee: '%utilisateur% a annulé sa commande du %date% %periode%'
+
+utilisateur:
+    titre: Utilisateurs
+    nombre: '{0} Aucun compte|{1} 1 compte|]1,Inf[ %count% comptes'
+    repartition: 'clients : %clients%, chefs : %chefs%, administrateurs : %administrateurs%, sans accès : %sans_acces%'
+    inviter: Inviter un utilisateur
+    retour_liste: Tous les utilisateurs
+    sans_etablissement: Aucun établissement
+    jamais_connecte: Jamais connecté
+    actif: Actif
+    desactive: Désactivé
+    vide_titre: Aucun utilisateur trouvé
+    vide_texte: Modifiez la recherche ou les filtres.
+    enregistre: 'La fiche de %nom% est enregistrée.'
+    demande_acceptee: 'Sa demande pour rejoindre %etablissement% est acceptée d''office.'
+    filtre:
+        titre: Filtrer les utilisateurs
+        recherche: Nom ou e-mail
+        recherche_exemple: Nom ou e-mail…
+        role: Rôle
+        tous_roles: Tous les rôles
+        etablissement: Établissement
+        tous_etablissements: Tous les établissements
+        sans_etablissement: Sans établissement
+        statut: Statut
+        tous_statuts: Tous les statuts
+        actifs: Actifs
+        desactives: Désactivés
+        appliquer: Filtrer
+        effacer: Effacer les filtres
+    colonne:
+        nom: Nom
+        email: E-mail
+        etablissement: Établissement
+        role: Rôle
+        derniere_connexion: Dernière connexion
+        statut: Statut
+    fiche:
+        titre: Fiche
+        prenom: Prénom
+        nom: Nom
+        email: Adresse e-mail
+        role: Rôle
+        etablissement: Établissement
+        etablissement_aide: Obligatoire pour un client ; il détermine les menus proposés.
+        etablissement_aucun: Aucun établissement
+        actif: Compte actif
+        actif_aide: Un compte désactivé ne peut plus se connecter ; ses commandes sont conservées.
+        soi_meme: Vous ne pouvez pas changer votre propre rôle ni désactiver votre compte.
+        enregistrer: Enregistrer
+    compte:
+        titre: Compte
+        inscription: Inscription
+        demande: Demande d'accès
+        demande_detail: 'pour %etablissement%, envoyée le %date%'
+        aucune_demande: Aucune demande
+        traiter_demande: Traiter la demande
+    suppression:
+        titre: Supprimer le compte
+        texte: Le compte et toutes ses commandes sont supprimés définitivement.
+        soi_meme: Pour supprimer votre propre compte, passez par « Mon compte ».
+        bouton: Supprimer le compte
+        confirmation_titre: Supprimer ce compte ?
+        confirmation_texte: 'Le compte de %nom% et toutes ses commandes, passées et à venir, seront supprimés. Cette action est définitive.'
+        confirmer: Supprimer définitivement
+        faite: 'Le compte de %nom% et ses commandes ont été supprimés.'
+        dernier_administrateur: 'C''est le dernier administrateur actif : son compte ne peut pas être supprimé.'
+    permissions:
+        titre: Rôles et permissions
+        oui: autorisé
+        non: non autorisé
+        role:
+            sans_acces: Sans accès
+            client: Client
+            chef: Chef
+            admin: Admin
+        compte: Gérer son compte
+        menus: Consulter les menus
+        commander: Commander ses repas
+        gestion: Accéder à la gestion
+        commandes: Voir les commandes, la production, les exports
+        tableau_de_bord: Voir le tableau de bord
+        catalogue: Gérer établissements, catalogue et menus
+        utilisateurs: Gérer utilisateurs et demandes
+        parametres: Gérer les paramètres

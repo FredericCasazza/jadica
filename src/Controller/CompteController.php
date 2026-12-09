@@ -18,6 +18,7 @@ use App\Security\EssaisMotDePasse;
 use App\Security\Voter\RepasVoter;
 use App\Service\DemandesClient;
 use App\Service\MonCompte;
+use App\Service\SuppressionCompte;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\FormError;
@@ -43,6 +44,7 @@ final class CompteController extends AbstractController
 
     public function __construct(
         private readonly MonCompte $monCompte,
+        private readonly SuppressionCompte $suppressionCompte,
         private readonly DemandeClientRepository $demandes,
         private readonly EssaisMotDePasse $essais,
         private readonly Security $securite,
@@ -130,7 +132,7 @@ final class CompteController extends AbstractController
         }
 
         try {
-            $this->monCompte->supprimer($utilisateur);
+            $this->suppressionCompte->supprimer($utilisateur);
         } catch (DernierAdministrateurException) {
             $this->addFlash('err', 'compte.suppression.dernier_administrateur');
 
@@ -165,7 +167,7 @@ final class CompteController extends AbstractController
         return $this->render('compte/compte.html.twig', [
             'utilisateur' => $utilisateur,
             'demande' => $this->demandes->trouverDerniere($utilisateur),
-            'peutSupprimer' => $this->monCompte->peutSupprimer($utilisateur),
+            'peutSupprimer' => $this->suppressionCompte->peutSupprimer($utilisateur),
             ...$formulaires,
         ]);
     }

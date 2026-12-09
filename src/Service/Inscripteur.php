@@ -10,6 +10,7 @@ use App\Entity\Utilisateur;
 use App\Enum\TypeNotification;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Inscription d'un visiteur (F2.3) : crée son compte, sans autre rôle que ROLE_UTILISATEUR (RG-22), et sa demande
@@ -18,14 +19,12 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  */
 final readonly class Inscripteur
 {
-    /** Lien de la notification vers la fiche utilisateur de la gestion (F2.8). */
-    public const string LIEN_UTILISATEUR = '/gestion/utilisateurs/%d';
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private UserPasswordHasherInterface $hacheur,
         private Notificateur $notificateur,
         private DemandesClient $demandesClient,
+        private UrlGeneratorInterface $routeur,
     ) {
     }
 
@@ -45,7 +44,7 @@ final readonly class Inscripteur
             $this->notificateur->notifier(
                 TypeNotification::NouvelleInscription,
                 ['%utilisateur%' => $utilisateur->getNomComplet()],
-                \sprintf(self::LIEN_UTILISATEUR, $utilisateur->getId()),
+                $this->routeur->generate('gestion_utilisateur', ['id' => $utilisateur->getId()]),
             );
 
             return $this->demandesClient->deposer($utilisateur, $etablissement);

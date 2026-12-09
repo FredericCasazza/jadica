@@ -1,4 +1,10 @@
 utilisateur:
+    prenom_obligatoire: Saisissez le prénom.
+    nom_obligatoire: Saisissez le nom.
+    email_obligatoire: Saisissez l'adresse e-mail.
+    etablissement_obligatoire: Choisissez l'établissement du client.
+    etablissement_invalide: Cet établissement n'est pas proposé.
+    role_invalide: Ce rôle n'existe pas.
     email_deja_utilise: Un compte existe déjà avec cette adresse e-mail.
 
 etablissement:

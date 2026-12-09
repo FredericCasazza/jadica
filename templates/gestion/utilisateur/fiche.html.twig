@@ -1,0 +1,95 @@
+{#
+    Fiche d'un utilisateur (F2.8) : identité, rôle, établissement, actif ; informations du compte, demande client la
+    plus récente ; suppression après confirmation. Sur sa propre fiche, l'administrateur ne change ni son rôle ni son
+    activation, et supprime son compte depuis « Mon compte ».
+    Variables : compte, formulaire, soiMeme, demande (la plus récente ou null).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'utilisateurs' %}
+
+{% block title %}{{ compte.nomComplet }} · {{ 'utilisateur.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_utilisateurs') }}" icone="left">{{ 'utilisateur.retour_liste'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div class="cell-user">
+            <twig:Avatar :utilisateur="compte" ton="{{ compte.rolePrincipal.value == 'ROLE_ADMIN' ? 'accent' : null }}" />
+            <div>
+                <h1>{{ compte.nomComplet }}</h1>
+                <p class="muted">
+                    {{ compte.rolePrincipal|trans }}
+                    {% if not compte.actif %} · {{ 'utilisateur.desactive'|trans }}{% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="fiche-utilisateur">
+        <section class="panel" aria-labelledby="titre-fiche">
+            <h2 id="titre-fiche">{{ 'utilisateur.fiche.titre'|trans }}</h2>
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+                <div class="form-grid">
+                    {{ form_row(formulaire.prenom) }}
+                    {{ form_row(formulaire.nom) }}
+                    {{ form_row(formulaire.email, {row_attr: {class: 'span2'}}) }}
+                    {{ form_row(formulaire.role) }}
+                    {{ form_row(formulaire.etablissement) }}
+                    <div class="field span2">
+                        <label class="switch" for="{{ formulaire.actif.vars.id }}">
+                            {{ form_widget(formulaire.actif, {attr: {role: 'switch'}}) }}
+                            <span class="sw" aria-hidden="true"></span>
+                            <span>{{ 'utilisateur.fiche.actif'|trans }}</span>
+                        </label>
+                        <small id="{{ formulaire.actif.vars.id }}_help">{{ (soiMeme ? 'utilisateur.fiche.soi_meme' : 'utilisateur.fiche.actif_aide')|trans }}</small>
+                    </div>
+                </div>
+                {{ form_rest(formulaire) }}
+                <div class="form-foot">
+                    <twig:Bouton type="submit" icone="check">{{ 'utilisateur.fiche.enregistrer'|trans }}</twig:Bouton>
+                </div>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+
+        <div class="fiche-cote">
+            <section class="panel" aria-labelledby="titre-compte">
+                <h2 id="titre-compte">{{ 'utilisateur.compte.titre'|trans }}</h2>
+                <dl class="infos">
+                    <div><dt>{{ 'utilisateur.compte.inscription'|trans }}</dt><dd>{{ compte.dateCreation ? compte.dateCreation|format_date('long', locale: 'fr') : '–' }}</dd></div>
+                    <div><dt>{{ 'utilisateur.colonne.derniere_connexion'|trans }}</dt><dd>{{ compte.derniereConnexion ? compte.derniereConnexion|format_datetime(pattern: "d MMMM y 'à' H 'h' mm", locale: 'fr') : 'utilisateur.jamais_connecte'|trans }}</dd></div>
+                    <div>
+                        <dt>{{ 'utilisateur.compte.demande'|trans }}</dt>
+                        <dd>
+                            {% if demande %}
+                                <span class="chip {{ demande.enAttente ? 'ochre' : (demande.refusee ? 'red' : 'green') }}">{{ ('statut_demande.' ~ demande.statut.value)|trans }}</span>
+                                {{ 'utilisateur.compte.demande_detail'|trans({'%etablissement%': demande.etablissement.libelle, '%date%': demande.dateCreation|format_date('long', locale: 'fr')}) }}
+                                {% if demande.enAttente %}
+                                    <br><twig:Lien href="{{ path('gestion_demandes') }}">{{ 'utilisateur.compte.traiter_demande'|trans }}</twig:Lien>
+                                {% endif %}
+                            {% else %}
+                                <span class="muted">{{ 'utilisateur.compte.aucune_demande'|trans }}</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="panel" aria-labelledby="titre-suppression">
+                <h2 id="titre-suppression">{{ 'utilisateur.suppression.titre'|trans }}</h2>
+                {% if soiMeme %}
+                    <p class="muted">{{ 'utilisateur.suppression.soi_meme'|trans }}</p>
+                    <twig:Lien href="{{ path('compte') }}" iconeApres="right">{{ 'navigation.compte'|trans }}</twig:Lien>
+                {% else %}
+                    <p class="muted">{{ 'utilisateur.suppression.texte'|trans }}</p>
+                    <twig:DialogueConfirmation id="supprimer-utilisateur" titre="{{ 'utilisateur.suppression.confirmation_titre'|trans }}" action="{{ path('gestion_utilisateur_supprimer', {id: compte.id}) }}" jeton="{{ csrf_token('utilisateurs') }}" libelleConfirmer="{{ 'utilisateur.suppression.confirmer'|trans }}" danger="true">
+                        <twig:block name="declencheur"><twig:Bouton variante="danger" icone="trash">{{ 'utilisateur.suppression.bouton'|trans }}</twig:Bouton></twig:block>
+                        {{ 'utilisateur.suppression.confirmation_texte'|trans({'%nom%': compte.nomComplet}) }}
+                    </twig:DialogueConfirmation>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+{% endblock %}

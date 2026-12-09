@@ -192,3 +192,80 @@
     & dialog { white-space: normal; text-align: left; }
     & dialog .m-body p { margin-bottom: 14px; }
 }
+
+/* Utilisateurs (F2.8) : filtres, liste et matrice des permissions (maquette : .filters, .search, .users-grid, .perms). */
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+
+    & select { width: auto; min-width: 170px; }
+}
+
+.search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 260px;
+    max-width: 380px;
+    background: var(--paper);
+    border: 1px solid var(--line2);
+    border-radius: var(--r);
+    padding: 0 12px;
+    color: var(--muted);
+
+    & input { border: 0; padding: 10px 0; min-height: 42px; background: none; box-shadow: none; }
+    &:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+}
+
+.users-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+    align-items: start;
+}
+
+.perms h2 { font-size: 18px; margin-bottom: 10px; }
+
+.perm-t {
+    & th, & td { padding: 8px 4px; font-size: 13.5px; }
+    & tbody th { font-weight: 500; text-align: left; }
+    & .ok { color: var(--ok); }
+}
+
+/* Fiche utilisateur (F2.8) : formulaire, puis informations et suppression. */
+.retour { margin-bottom: 10px; }
+
+.fiche-utilisateur {
+    display: grid;
+    gap: 20px;
+    align-items: start;
+
+    & h2 { font-size: 19px; margin-bottom: 14px; }
+    & .panel > p { margin-bottom: 14px; }
+}
+
+.fiche-cote { display: grid; gap: 20px; }
+
+.infos {
+    display: grid;
+    gap: 12px;
+
+    & dt { font-size: 12.5px; color: var(--muted); }
+    & dd { margin: 2px 0 0; }
+}
+
+@media (min-width: 1180px) {
+    .fiche-utilisateur { grid-template-columns: minmax(0, 1fr) 360px; }
+}
+
+@media (max-width: 1180px) {
+    .users-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+    .filters select { flex: 1 1 140px; min-width: 0; }
+    .search { max-width: none; }
+}

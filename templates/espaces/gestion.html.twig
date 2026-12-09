@@ -9,10 +9,10 @@
     {cle: 'pilotage', entrees: [{cle: 'tableau_de_bord', route: 'gestion_accueil', icone: 'chart'}]},
 ] %}
 {% if is_granted('GESTION_UTILISATEURS') %}
-    {# « Utilisateurs » mène aux invitations (F2.5) en attendant la liste des utilisateurs (F2.8) ; « Demandes » (F2.6)
+    {# « Utilisateurs » (F2.8) mène à la liste des utilisateurs, et de là aux invitations (F2.5) ; « Demandes » (F2.6)
        porte le nombre de demandes en attente. #}
     {% set groupes = groupes|merge([{cle: 'referentiels', entrees: [
-        {cle: 'utilisateurs', route: 'gestion_invitation', icone: 'users'},
+        {cle: 'utilisateurs', route: 'gestion_utilisateurs', icone: 'users'},
         {cle: 'demandes', route: 'gestion_demandes', icone: 'user', badge: demandes_en_attente()},
     ]}]) %}
 {% endif %}

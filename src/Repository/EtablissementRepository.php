@@ -26,4 +26,25 @@ class EtablissementRepository extends ServiceEntityRepository
             ->where('etablissement.actif = true')
             ->orderBy('etablissement.libelle');
     }
+
+    /**
+     * RG-19, plus l'établissement actuel d'un compte même désactivé (fiche utilisateur, F2.8) : l'enregistrer sans
+     * le changer ne doit pas lui retirer son rattachement.
+     */
+    public function requeteActifsEt(?Etablissement $actuel): QueryBuilder
+    {
+        $requete = $this->requeteActifs();
+
+        return null === $actuel ? $requete : $requete->orWhere('etablissement = :actuel')->setParameter('actuel', $actuel);
+    }
+
+    /**
+     * RG-19 : établissements actifs, par ordre alphabétique (filtres de listes).
+     *
+     * @return list<Etablissement>
+     */
+    public function trouverActifs(): array
+    {
+        return $this->requeteActifs()->getQuery()->getResult();
+    }
 }

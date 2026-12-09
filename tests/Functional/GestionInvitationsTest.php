@@ -42,11 +42,14 @@ final class GestionInvitationsTest extends WebTestCase
         $this->administrateur = UtilisateurFactory::new()->admin()->create(['prenom' => 'Dominique', 'nom' => 'Leroy']);
     }
 
-    public function testLaBarreLateraleMeneAuxInvitationsPourLesAdministrateursSeulement(): void
+    /** Depuis F2.8, l'entrée « Utilisateurs » mène à la liste, d'où le bouton « Inviter un utilisateur » mène ici. */
+    public function testLaBarreLateraleMeneAuxUtilisateursPourLesAdministrateursSeulement(): void
     {
         $this->navigateur->loginUser($this->administrateur, 'principal');
         $page = $this->navigateur->request('GET', '/gestion');
-        self::assertSame(self::PAGE, $page->filter('.g-side')->selectLink('Utilisateurs')->attr('href'));
+        self::assertSame('/gestion/utilisateurs', $page->filter('.g-side')->selectLink('Utilisateurs')->attr('href'));
+        $page = $this->navigateur->click($page->filter('.g-side')->selectLink('Utilisateurs')->link());
+        self::assertSame(self::PAGE, $page->selectLink('Inviter un utilisateur')->attr('href'));
 
         $this->navigateur->loginUser(UtilisateurFactory::new()->chef()->create(), 'principal');
         $page = $this->navigateur->request('GET', '/gestion');
@@ -80,7 +83,7 @@ final class GestionInvitationsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Utilisateurs');
-        self::assertSelectorExists('.g-side a[aria-current="page"][href="'.self::PAGE.'"]');
+        self::assertSelectorExists('.g-side a[aria-current="page"][href="/gestion/utilisateurs"]', 'Rubrique Utilisateurs.');
         self::assertSame(['Client', 'Chef cuisinier', 'Administrateur'], $this->options($page, 'invitation[role]'));
         self::assertSame(['Aucun établissement', 'CS Aubière', 'CSP Bellerive'], $this->options($page, 'invitation[etablissement]'));
         self::assertSelectorTextContains('.invitations', 'Aucune invitation en attente');

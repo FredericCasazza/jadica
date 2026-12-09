@@ -1,3 +1,6 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+        # Expéditeur de tous les e-mails (§9) : réglage du serveur, jamais en base (D-4), comme MAILER_DSN.
+        headers:
+            From: '%env(MAILER_EXPEDITEUR)%'

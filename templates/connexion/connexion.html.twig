@@ -17,7 +17,7 @@
                 {% endif %}
 
                 <twig:Champ id="email" type="email" libelle="{{ 'connexion.email'|trans }}" valeur="{{ dernier_email }}" autocomplete="username" placeholder="{{ 'connexion.email_exemple'|trans }}" requis autofocus />
-                <twig:Champ id="mot_de_passe" type="password" libelle="{{ 'connexion.mot_de_passe'|trans }}" autocomplete="current-password" requis />
+                <twig:Champ id="mot_de_passe" type="password" libelle="{{ 'connexion.mot_de_passe'|trans }}" autocomplete="current-password" requis lienHref="{{ path('mot_de_passe_oublie') }}" lienLibelle="{{ 'connexion.mot_de_passe_oublie'|trans }}" />
 
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 

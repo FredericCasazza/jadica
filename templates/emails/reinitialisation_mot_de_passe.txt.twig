@@ -1,0 +1,14 @@
+{% autoescape false %}
+{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}
+
+{{ 'email.reinitialisation.explication'|trans }}
+
+{{ lien }}
+
+{{ 'email.reinitialisation.validite'|trans({'%date%': expiration|format_datetime(pattern: "d MMMM 'à' H 'h' mm")}) }}
+
+{{ 'email.reinitialisation.pas_vous'|trans }}
+
+--
+{{ 'email.pied'|trans }}
+{% endautoescape %}

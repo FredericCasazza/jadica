@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F2.3** : Inscription |
-| Fonctionnalité suivante, **à réaliser** | **F2.4** : Mot de passe oublié |
+| Dernière fonctionnalité terminée, **à vérifier** | **F2.4** : Mot de passe oublié |
+| Fonctionnalité suivante, **à réaliser** | **F2.5** : Invitations |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -646,13 +646,14 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Critères** : [x] e-mail déjà utilisé refusé avec un message clair ; [x] pot de miel rempli = refus silencieux ; [x] limite atteinte = message d'attente.
 - **Fait aussi** (validé à l'analyse) : lien « Demander un accès » sur la page de connexion ; texte du consentement provisoire, en attendant le lien vers les mentions légales (F6.3) ; un robot pris par le pot de miel est renvoyé sur la connexion, sans message ; seules les inscriptions abouties comptent dans la limite ; les notifications pointent déjà vers `/gestion/utilisateurs/{id}` (F2.8) et `/gestion/demandes` (F2.6).
 
-#### F2.4 ⬜ Mot de passe oublié
+#### F2.4 ✅ Mot de passe oublié
 
 - **Dépend de** : F2.3
 - **URL** : `/mot-de-passe-oublie`, `/mot-de-passe-oublie/{jeton}`
 - **Description** : saisie de l'e-mail ; message identique que le compte existe ou non ; e-mail avec lien (RG-16) ; formulaire de nouveau mot de passe ; connexion automatique après changement.
 - **Protection** : pot de miel ; 3 demandes par heure et par adresse e-mail.
-- **Critères** : [ ] jeton expiré ou déjà utilisé refusé ; [ ] le jeton est stocké haché ; [ ] e-mail visible dans Mailpit.
+- **Critères** : [x] jeton expiré ou déjà utilisé refusé ; [x] le jeton est stocké haché ; [x] e-mail visible dans Mailpit.
+- **Fait aussi** (validé à l'analyse) : expéditeur des e-mails dans la variable d'environnement `MAILER_EXPEDITEUR`, jamais en base (D-4) ; limite appliquée à toute adresse, inscrite ou non, avec un message d'attente ; pot de miel rempli = réponse habituelle sans envoi ; compte désactivé = réponse habituelle sans envoi, et lien déjà envoyé refusé ; utilisateur connecté renvoyé vers l'accueil ; en-tête `Referrer-Policy: no-referrer` sur la page du lien ; liens « Mot de passe oublié ? » sur la connexion et sous une adresse déjà inscrite.
 
 #### F2.5 ⬜ Invitations
 
@@ -940,6 +941,26 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F2.4 Mot de passe oublié · Claude
+
+- **Réalisé** :
+  - `Courrier::envoyer()` : premier service d'e-mail, réutilisable par F2.5, F2.6 et F4.4 ; envoi synchrone, sujet traduit et préfixé « [2CA] », versions HTML et texte (`templates/emails/<modele>.html.twig` et `.txt.twig`). Expéditeur fixé par `mailer.yaml` (`headers.From`) depuis `MAILER_EXPEDITEUR` (`.env` : `2CA <ne-pas-repondre@2ca-sdis.com>`). Gabarit commun `emails/_base.html.twig` : tableau et styles dans les balises, couleurs du thème clair, sans nouvelle dépendance.
+  - `ReinitialisationMotDePasse` : `demander()` (compte actif seulement ; jeton aléatoire de 64 caractères hexadécimaux, seule l'empreinte `EmpreinteJeton` en base, valable 2 jours, remplace le précédent ; e-mail avec lien absolu et date d'expiration ; un échec SMTP est journalisé sans être affiché, pour ne pas révéler le compte) ; `trouverUtilisateur()` (compte actif, jeton valide, RG-16) ; `changerMotDePasse()` (hache, rend le jeton inutilisable, un seul `flush`). `UtilisateurRepository::trouverParJetonReinitialisation()`.
+  - `MotDePasseOublieController` : `/mot-de-passe-oublie` (redirection vers la connexion avec le même message dans tous les cas ; limiteur `mot_de_passe_oublie`, fenêtre glissante, 3 par heure et par adresse en minuscules, consommé sur un formulaire valide) ; `/mot-de-passe-oublie/{jeton}` (lien invalide → retour à la demande avec un message ; nouveau mot de passe, connexion par `Security::login()`, accueil). Routes publiques dans `security.yaml`.
+  - Formulaires partagés, repris par `InscriptionType` : `NouveauMotDePasseType` (deux saisies, 8 à 4096 caractères) et `PotDeMielType` (`PotDeMielType::estRempli()`). `DelaiAttente::enMinutes()` sert les deux messages de limite. Clés de traduction du mot de passe déplacées de `inscription.*` vers `nouveau_mot_de_passe.*`.
+  - Pages au style de la connexion ; champ identifiant caché (`autocomplete="username"`) sur la page du nouveau mot de passe, pour les gestionnaires de mots de passe.
+  - `.env.test` : `MAILER_DSN=null://null` (aucun e-mail réellement envoyé en test). `docs/deploiement.md` : `MAILER_EXPEDITEUR` ajouté au `.env.local` du serveur.
+  - Tests (354 au total, tous verts) : service (e-mail, sujet, expéditeur, destinataire, date au fuseau de Paris, empreinte en base, expiration à la seconde près, nouveau lien qui invalide l'ancien, adresse inconnue, compte désactivé avant et après l'envoi, usage unique, échec SMTP journalisé) ; parcours (lien depuis la connexion, même message que le compte existe ou non, compte désactivé, saisies invalides et jeton CSRF faux, pot de miel, quatrième demande refusée, limite aussi pour une adresse inconnue, nouveau mot de passe et connexion automatique, connexion avec le nouveau mot de passe, lien déjà utilisé, expiré, inconnu ou tronqué, lien d'un compte désactivé, mots de passe invalides sans consommer le lien, utilisateur connecté, autres sessions déconnectées, lien depuis l'inscription). Contrôle par mutation : sans `consommerJetonReinitialisation()` ou sans le contrôle du compte actif, les tests échouent.
+  - Vérifié dans le navigateur : lien de la connexion, demande et message sur la connexion, e-mail dans Mailpit (rendu, lien, « valable jusqu'au 11 décembre à 19 h 05 »), page du nouveau mot de passe sur mobile en thème clair, erreur de mot de passe trop court, changement puis arrivée connecté sur « Mon compte ». Compte et e-mail de test supprimés ensuite.
+- **Revue de F2.3** : voir l'entrée « Revue de F2.3 » plus bas.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) : expéditeur en variable d'environnement plutôt qu'en paramètre modifiable (option 1) ; limite sur toute adresse avec message d'attente ; pot de miel et compte désactivé sans envoi, même réponse ; jeton laissé dans l'URL comme le prévoit le document, protégé par `Referrer-Policy: no-referrer`.
+- **Points d'attention pour la suite** :
+  - **Recette et production** : ajouter `MAILER_EXPEDITEUR` au `.env.local` du serveur, avec une adresse autorisée par le compte SMTP ; `DEFAULT_URI` sert aux liens des e-mails envoyés depuis la console ;
+  - **F2.5, F2.6, F4.4** : envoyer par `Courrier::envoyer()` avec un gabarit qui étend `emails/_base.html.twig` (blocs `contenu` et `action`) et une version texte ; les tests lisent les e-mails avec `assertEmailCount()` et `getMailerMessage()` ;
+  - **F2.5** : reprendre le schéma jeton haché (`EmpreinteJeton`) et `NouveauMotDePasseType` pour le choix du mot de passe de la personne invitée ;
+  - l'envoi est synchrone : une demande pour un compte existant répond un peu plus lentement, limite acceptée à l'analyse (pas de worker chez OVH) ;
+  - le limiteur `mot_de_passe_oublie` partage le cache `cache.rate_limiter` : `MotDePasseOublieTest` le vide avant chaque test.
 
 ### 2026-12-09 · Revue de F2.3 Inscription · Claude
 

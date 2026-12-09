@@ -7,6 +7,8 @@ namespace App\Controller;
 use App\Entity\Etablissement;
 use App\Entity\Utilisateur;
 use App\Form\InscriptionType;
+use App\Form\PotDeMielType;
+use App\Security\DelaiAttente;
 use App\Service\Inscripteur;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,7 +45,7 @@ final class InscriptionController extends AbstractController
 
         if ($formulaire->isSubmitted()) {
             // Refus silencieux : un robot qui remplit le pot de miel n'apprend pas pourquoi rien n'est créé.
-            if ('' !== trim((string) $formulaire->get(InscriptionType::POT_DE_MIEL)->getData())) {
+            if (PotDeMielType::estRempli($formulaire)) {
                 return $this->redirectToRoute('connexion');
             }
 
@@ -51,7 +53,7 @@ final class InscriptionController extends AbstractController
                 // Seules les inscriptions abouties comptent dans la limite.
                 $limite = $inscriptionLimiter->create($request->getClientIp())->consume();
                 if (!$limite->isAccepted()) {
-                    $minutes = max(1, (int) ceil(($limite->getRetryAfter()->getTimestamp() - $horloge->now()->getTimestamp()) / 60));
+                    $minutes = DelaiAttente::enMinutes($limite, $horloge->now());
                     $formulaire->addError(new FormError($traducteur->trans('inscription.limite_atteinte', ['%count%' => $minutes])));
                 } else {
                     /** @var Etablissement $etablissement */

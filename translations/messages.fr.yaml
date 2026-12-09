@@ -93,6 +93,41 @@ connexion:
     pas_de_compte: Pas encore de compte ?
     demander_acces: Demander un accès
     a_votre_etablissement: à votre établissement.
+    mot_de_passe_oublie: Mot de passe oublié ?
+
+nouveau_mot_de_passe:
+    libelle: Mot de passe
+    aide: Au moins %min% caractères.
+    confirmation: Confirmez le mot de passe
+
+pot_de_miel:
+    libelle: Ne remplissez pas ce champ
+
+mot_de_passe_oublie:
+    titre: Mot de passe oublié
+    sous_titre: Saisissez l'adresse e-mail de votre compte ; nous vous enverrons un lien pour choisir un nouveau mot de passe.
+    email: Adresse e-mail
+    bouton: Recevoir le lien
+    retour_connexion: Retour à la connexion
+    demande_envoyee: Si un compte existe pour cette adresse, un e-mail vient de lui être envoyé avec un lien valable 2 jours.
+    limite_atteinte: '{1} Trop de demandes pour cette adresse. Réessayez dans 1 minute.|]1,Inf[ Trop de demandes pour cette adresse. Réessayez dans %count% minutes.'
+    lien_invalide: Ce lien n'est plus valable (expiré ou déjà utilisé). Faites une nouvelle demande.
+    modifie: Votre mot de passe est modifié. Vous êtes connecté.
+    nouveau:
+        titre: Nouveau mot de passe
+        sous_titre: Choisissez le nouveau mot de passe du compte %email%.
+        bouton: Enregistrer le mot de passe
+
+email:
+    bonjour: Bonjour %prenom%,
+    pied: Cet e-mail vous est envoyé automatiquement par 2CA, merci de ne pas y répondre.
+    lien_copie: 'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :'
+    reinitialisation:
+        sujet: Réinitialisation de votre mot de passe
+        explication: Vous avez demandé à changer le mot de passe de votre compte 2CA. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.
+        bouton: Choisir un nouveau mot de passe
+        validite: Ce lien est valable jusqu'au %date% et ne peut servir qu'une fois.
+        pas_vous: Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail ; votre mot de passe reste inchangé.
 
 inscription:
     titre: Demander un accès
@@ -100,14 +135,10 @@ inscription:
     prenom: Prénom
     nom: Nom
     email: Adresse e-mail
-    mot_de_passe: Mot de passe
-    mot_de_passe_aide: Au moins %min% caractères.
-    mot_de_passe_confirmation: Confirmez le mot de passe
     etablissement: Établissement
     etablissement_aide: Celui dont vous dépendez pour vos repas.
     etablissement_choisir: Choisissez votre établissement
     consentement: J'accepte que mes données (nom, e-mail, commandes) soient utilisées pour gérer mes réservations de repas.
-    pot_de_miel: Ne remplissez pas ce champ
     bouton: Créer mon compte
     deja_un_compte: Déjà un compte ?
     se_connecter: Se connecter

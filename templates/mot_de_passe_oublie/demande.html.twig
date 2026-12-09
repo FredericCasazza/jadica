@@ -1,0 +1,32 @@
+{# Mot de passe oublié (F2.4) : saisie de l'adresse e-mail, même mise en page que la connexion. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'mot_de_passe_oublie.titre'|trans }} · {{ parent() }}{% endblock %}
+{% block classe_body %}is-login{% endblock %}
+
+{% block body %}
+    <main class="login">
+        {{ include('connexion/_table_dressee.html.twig') }}
+
+        <section class="login-form">
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                <h1>{{ 'mot_de_passe_oublie.titre'|trans }}</h1>
+                <p class="sub">{{ 'mot_de_passe_oublie.sous_titre'|trans }}</p>
+
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+
+                {{ form_row(formulaire.email) }}
+                {{ form_row(formulaire.siteWeb) }}
+                {{ form_rest(formulaire) }}
+
+                <twig:Bouton type="submit" taille="lg" bloc>{{ 'mot_de_passe_oublie.bouton'|trans }}</twig:Bouton>
+
+                <p class="login-alt small muted center">
+                    <a href="{{ path('connexion') }}">{{ 'mot_de_passe_oublie.retour_connexion'|trans }}</a>
+                </p>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+    </main>
+{% endblock %}

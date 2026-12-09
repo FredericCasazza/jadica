@@ -11,10 +11,15 @@ repas:
 invitation:
     etablissement_obligatoire: Choisissez l'établissement du client invité.
 
+nouveau_mot_de_passe:
+    obligatoire: Choisissez un mot de passe.
+    trop_court: Le mot de passe doit contenir au moins {{ limit }} caractères.
+    differents: Les deux mots de passe ne sont pas identiques.
+
+mot_de_passe_oublie:
+    email_obligatoire: Saisissez l'adresse e-mail de votre compte.
+
 inscription:
-    mot_de_passe_obligatoire: Choisissez un mot de passe.
-    mot_de_passe_trop_court: Le mot de passe doit contenir au moins {{ limit }} caractères.
-    mots_de_passe_differents: Les deux mots de passe ne sont pas identiques.
     etablissement_obligatoire: Choisissez votre établissement.
     etablissement_invalide: Cet établissement n'est pas proposé.
     consentement_obligatoire: Votre accord est nécessaire pour créer un compte.

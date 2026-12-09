@@ -27,7 +27,7 @@
                 {{ form_row(formulaire.email) }}
                 {# Adresse déjà inscrite : le message de l'entité, commun à tous les formulaires, est complété ici. #}
                 {% if formulaire.email.vars.errors|filter(erreur => (erreur.cause.code ?? null) == constant('Symfony\\Bridge\\Doctrine\\Validator\\Constraints\\UniqueEntity::NOT_UNIQUE_ERROR'))|length %}
-                    <p class="email-connu small"><a href="{{ path('connexion') }}">{{ 'inscription.connectez_vous'|trans }}</a></p>
+                    <p class="email-connu small"><a href="{{ path('connexion') }}">{{ 'inscription.connectez_vous'|trans }}</a> · <a href="{{ path('mot_de_passe_oublie') }}">{{ 'connexion.mot_de_passe_oublie'|trans }}</a></p>
                 {% endif %}
                 {{ form_row(formulaire.motDePasse.first) }}
                 {{ form_row(formulaire.motDePasse.second) }}

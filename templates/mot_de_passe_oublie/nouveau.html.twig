@@ -1,0 +1,30 @@
+{# Mot de passe oublié (F2.4) : choix du nouveau mot de passe depuis le lien reçu par e-mail. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'mot_de_passe_oublie.nouveau.titre'|trans }} · {{ parent() }}{% endblock %}
+{% block classe_body %}is-login{% endblock %}
+
+{% block body %}
+    <main class="login">
+        {{ include('connexion/_table_dressee.html.twig') }}
+
+        <section class="login-form">
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                <h1>{{ 'mot_de_passe_oublie.nouveau.titre'|trans }}</h1>
+                <p class="sub">{{ 'mot_de_passe_oublie.nouveau.sous_titre'|trans({'%email%': utilisateur.email}) }}</p>
+
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+
+                {# Identifiant caché : les gestionnaires de mots de passe savent ainsi à quel compte associer le nouveau. #}
+                <input type="email" name="identifiant" value="{{ utilisateur.email }}" autocomplete="username" hidden>
+                {{ form_row(formulaire.motDePasse.first) }}
+                {{ form_row(formulaire.motDePasse.second) }}
+                {{ form_rest(formulaire) }}
+
+                <twig:Bouton type="submit" taille="lg" bloc>{{ 'mot_de_passe_oublie.nouveau.bouton'|trans }}</twig:Bouton>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+    </main>
+{% endblock %}

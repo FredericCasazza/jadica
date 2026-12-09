@@ -5,3 +5,8 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '1 hour'
+        # F2.4 : 3 demandes de réinitialisation du mot de passe par heure et par adresse e-mail (MotDePasseOublieController).
+        mot_de_passe_oublie:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'

@@ -59,11 +59,13 @@ APP_DEBUG=0
 APP_SECRET=<32 caractères hexadécimaux, voir ci-dessous>
 DATABASE_URL="mysql://<utilisateur>:<mot de passe>@<serveur>:3306/<base>?serverVersion=<version MySQL, ex. 8.0.40>&charset=utf8mb4"
 MAILER_DSN=smtp://<utilisateur>:<mot de passe>@<serveur SMTP>:587
+MAILER_EXPEDITEUR="2CA <ne-pas-repondre@2ca-sdis.com>"
 DEFAULT_URI=https://recette.2ca-sdis.com
 ```
 
 - `APP_SECRET` : une valeur différente par site, générée par `php -r "echo bin2hex(random_bytes(16)), PHP_EOL;"`.
 - `APP_DEBUG=0` : indispensable, sinon Symfony affiche sa page de débogage au lieu des pages d'erreur de l'application.
+- `MAILER_EXPEDITEUR` : expéditeur de tous les e-mails ; une adresse que le compte SMTP de `MAILER_DSN` a le droit d'utiliser, sinon les e-mails sont refusés ou classés en indésirables.
 - `DEFAULT_URI` : adresse du site, utilisée pour les liens des e-mails envoyés depuis la console.
 - Un mot de passe qui contient des caractères spéciaux (`@`, `:`, `/`, `#`…) doit être encodé dans `DATABASE_URL` (`@` devient `%40`).
 - Protéger le fichier : `chmod 600 .env.local`.

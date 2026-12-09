@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Utilisateur;
 use App\Enum\TypeNotification;
+use App\Security\EmpreinteJeton;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -26,6 +27,12 @@ class UtilisateurRepository extends ServiceEntityRepository implements PasswordU
     public function trouverParEmail(string $email): ?Utilisateur
     {
         return $this->findOneBy(['email' => mb_strtolower(trim($email))]);
+    }
+
+    /** RG-16 : le compte dont le jeton de réinitialisation a cette empreinte (seule l'empreinte est en base). */
+    public function trouverParJetonReinitialisation(string $jeton): ?Utilisateur
+    {
+        return $this->findOneBy(['jetonReinitialisation' => EmpreinteJeton::calculer($jeton)]);
     }
 
     /**

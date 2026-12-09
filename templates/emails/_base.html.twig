@@ -1,0 +1,37 @@
+{#
+    Gabarit commun des e-mails (§9) : mise en page en tableau et styles écrits dans les balises, seuls compris par
+    toutes les messageries. Couleurs du thème clair de la charte. Blocs : contenu (texte), action (bouton facultatif).
+#}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>{{ sujet }}</title>
+</head>
+<body style="margin:0; padding:0; background:#FBF9F5; color:#2B2521; font-family:'Instrument Sans', Arial, Helvetica, sans-serif; font-size:16px; line-height:1.5;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FBF9F5;">
+        <tr>
+            <td align="center" style="padding:24px 12px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background:#FFFFFF; border:1px solid #E8E0D4; border-radius:12px;">
+                    <tr>
+                        <td style="padding:24px 28px 0; font-family:Fraunces, Georgia, 'Times New Roman', serif; font-size:24px; font-weight:600; color:#A44926;">2CA</td>
+                    </tr>
+                    <tr>
+                        <td style="padding:16px 28px 8px;">
+                            {% block contenu %}{% endblock %}
+                        </td>
+                    </tr>
+                    {% block action %}{% endblock %}
+                    <tr>
+                        <td style="padding:16px 28px 24px; border-top:1px solid #E8E0D4; font-size:13px; color:#5C534C;">
+                            {{ 'email.pied'|trans }}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

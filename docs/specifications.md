@@ -939,6 +939,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F2.2 Notifications internes · Claude
+
+- **Conforme** : `composer qualite` passe (315 tests, 1237 assertions) ; les deux critères sont remplis et testés (seulement ses notifications, type désactivé non créé) ; destinataires conformes au §9, comptes inactifs exclus ; `NotificationVoter` conforme au §5 ; jeton CSRF et méthode POST sur chaque action ; redirections limitées aux chemins du site (lien de la notification et page d'origine, hôte comparé) ; aucune requête N+1 (liste et cloche en requêtes simples, « tout marquer comme lu » en un `UPDATE`) ; textes dans les traductions ; aucun test de rôle hors `is_granted()`. Rien hors périmètre.
+- **Vérifié dans le navigateur** (compte administrateur de test local, supprimé ensuite) : cloche de la gestion avec pastille et libellé « Notifications, 2 non lues », menu des dernières (thème sombre) ; ouverture d'une notification qui mène à son lien et la marque comme lue ; liste sur mobile en thème clair ; « Tout marquer comme lu ».
+- **Défauts trouvés** : aucun qui demande une correction.
+- **Remarques** (sans correction) : dans `UtilisateurRepository::trouverDestinatairesNotification()`, le `_` des valeurs cherchées par `LIKE` (`"ROLE_ADMIN"`, `"commande_validee"`) est un joker d'un caractère ; sans effet aujourd'hui (aucune valeur voisine possible, les rôles et types sont des constantes), à échapper si un jour des valeurs libres y passent. La page `/notifications` compte les non lues deux fois (page et cloche) : une requête `COUNT` de plus, négligeable.
+
 ### 2026-12-09 · F2.2 Notifications internes · Claude
 
 - **Réalisé** :

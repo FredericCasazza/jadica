@@ -14,6 +14,10 @@
         <ini name="display_errors" value="1" />
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
+        <!-- Sans debug, Symfony ne vérifie plus à chaque démarrage du noyau la fraîcheur de ses fichiers, lus à travers
+             le partage Windows : la suite va deux fois plus vite. Le cache de test est vidé à chaque exécution
+             (tests/bootstrap.php), pour ne jamais tester un code périmé. -->
+        <server name="APP_DEBUG" value="0" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
 

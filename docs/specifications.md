@@ -922,6 +922,14 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F1.1 Établissements, périodes et catégories : entités · Claude
+
+- **Conforme** : CI verte sur `cb41acf` ; `composer qualite` passe (81 tests) ; couverture de 100 % des lignes et méthodes des trois entités et des trois repositories, chaque ligne étant vérifiée par une assertion (valeurs, bornes, messages) ; les deux critères sont remplis ; rien hors périmètre (pas de relation vers `Utilisateur`, pas d'écran). Revue faite dans la même session que le développement : à relire aussi par le développeur suivant.
+- **Défauts trouvés** : aucun.
+- **Points d'attention** (sans correction) :
+  - `Periode::getHeureDebut()` relu depuis la base porte la date du 1er janvier 1970 (colonne `TIME`) : `CalculateurDateLimite` (F1.3, RG-1) ne doit en prendre que l'heure et les minutes, appliquées à la date du repas en Europe/Paris ;
+  - `CategoriePlatFactory` tire une position au hasard : un test qui dépend de l'ordre des catégories (RG-19) doit fixer les positions explicitement.
+
 ### 2026-12-09 · F1.1 Établissements, périodes et catégories : entités · Claude
 
 - **Réalisé** :

@@ -39,6 +39,13 @@ final class RepasTest extends TestCase
         self::assertSame('2026-12-15 00:00:00', $repas->getDate()?->format('Y-m-d H:i:s'));
     }
 
+    public function testLaDateLimiteEstRameneeALHeureDeParis(): void
+    {
+        $repas = (new Repas())->setDateLimite(new \DateTimeImmutable('2026-07-13 10:00:00', new \DateTimeZone('UTC')));
+
+        self::assertSame('2026-07-13 12:00:00 Europe/Paris', $repas->getDateLimite()?->format('Y-m-d H:i:s e'));
+    }
+
     public function testLesEtablissementsNeSontPasDoubles(): void
     {
         $nice = new Etablissement();

@@ -923,6 +923,15 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F1.3 Repas et plats proposés : entités · Claude
+
+- **Conforme** : CI verte sur `0910849` ; `composer qualite` passe ; `doctrine:schema:validate` OK ; les deux critères sont remplis (RG-1 sur 12 cas dont les changements d'heure, RG-21 garantie par l'entité et la validation) ; RG-2 testée ; couverture de 100 % sur `Repas`, `PlatRepas`, `CalculateurDateLimite` et `Kernel`, avec de vraies assertions ; rien hors périmètre (pas d'écran, donc pas de vérification dans le navigateur). L'absence de `PlatRepasFactory` (écart signalé) est justifiée.
+- **Défaut trouvé** (mineur) : `Repas::setDateLimite()` gardait le fuseau de la date reçue. La colonne `DATETIME` ne stocke pas le fuseau : une date limite fournie en UTC (par exemple 10 h UTC en juillet) était enregistrée à 10 h et relue à 10 h, heure de Paris, soit deux heures trop tôt. **Corrigé** : la date limite est ramenée à l'heure de Paris dans le setter.
+- **Tests ajoutés** (138 au total) : date limite ramenée à l'heure de Paris (unitaire) ; date limite d'été fournie en UTC relue à la bonne heure après passage en base ; suppression d'un repas qui supprime ses plats proposés et ses liaisons aux établissements sans toucher au plat ni à l'établissement (cascade annoncée mais non testée). Les deux premiers échouent sans la correction.
+- **Points d'attention** (sans correction) :
+  - la suppression d'un établissement supprime ses liaisons `repas_etablissement` (`ON DELETE CASCADE`) : un repas pourrait se retrouver sans établissement. F3.1 doit désactiver un établissement plutôt que le supprimer, ou interdire la suppression s'il a des repas ;
+  - `Repas::setPeriode()` n'accepte pas `null`, comme `Plat::setCategorie()` (voir la revue de F1.2) : à vérifier par un test fonctionnel dans F3.5.
+
 ### 2026-12-09 · F1.3 Repas et plats proposés : entités · Claude
 
 - **Réalisé** :

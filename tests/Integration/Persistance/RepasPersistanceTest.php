@@ -90,6 +90,33 @@ final class RepasPersistanceTest extends KernelTestCase
         $gestionnaire->flush();
     }
 
+    public function testUneDateLimiteDEteEstRelueALaMemeHeure(): void
+    {
+        $repas = RepasFactory::createOne(['dateLimite' => new \DateTimeImmutable('2026-07-13 10:00:00', new \DateTimeZone('UTC'))]);
+
+        $relu = $this->relire($repas->getId());
+
+        self::assertSame('2026-07-13 12:00:00 +02:00', $relu->getDateLimite()?->format('Y-m-d H:i:s P'));
+    }
+
+    public function testSupprimerUnRepasSupprimeSesPlatsProposesEtSesEtablissements(): void
+    {
+        $etablissement = EtablissementFactory::createOne();
+        $plat = PlatFactory::createOne();
+        $repas = RepasFactory::new()->pour($etablissement)->avecPlats($plat)->create();
+        $gestionnaire = self::getContainer()->get(EntityManagerInterface::class);
+
+        $gestionnaire->remove($repas);
+        $gestionnaire->flush();
+
+        $connexion = $gestionnaire->getConnection();
+        self::assertSame(0, (int) $connexion->fetchOne('SELECT COUNT(*) FROM plat_repas'));
+        self::assertSame(0, (int) $connexion->fetchOne('SELECT COUNT(*) FROM repas_etablissement'));
+        // Le plat et l'établissement, référentiels, restent.
+        self::assertSame(1, (int) $connexion->fetchOne('SELECT COUNT(*) FROM plat'));
+        self::assertSame(1, (int) $connexion->fetchOne('SELECT COUNT(*) FROM etablissement'));
+    }
+
     public function testLeMemePlatPeutEtreProposeDansDeuxRepas(): void
     {
         $plat = PlatFactory::createOne();

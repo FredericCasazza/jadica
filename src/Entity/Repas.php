@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Kernel;
 use App\Repository\RepasRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -131,9 +132,10 @@ class Repas
         return $this->dateLimite;
     }
 
+    /** La date limite est ramenée à l'heure de Paris : la colonne DATETIME ne garde pas le fuseau. */
     public function setDateLimite(\DateTimeImmutable $dateLimite): static
     {
-        $this->dateLimite = $dateLimite;
+        $this->dateLimite = $dateLimite->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
 
         return $this;
     }

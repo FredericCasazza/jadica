@@ -1,0 +1,20 @@
+# Cycle de vie d'une commande (§8). Les gardes RG-7, RG-8 et RG-9 et les dates de validation, de modification
+# et d'annulation sont dans App\EventSubscriber\WorkflowCommandeSubscriber.
+framework:
+    workflows:
+        commande:
+            type: state_machine
+            supports: [App\Entity\Commande]
+            marking_store:
+                type: method
+                property: statut
+            initial_marking: brouillon
+            places: [brouillon, validee, annulee]
+            transitions:
+                - { name: valider, from: brouillon, to: validee }
+                # « modifier » ne change pas l'état : elle dit si la commande peut encore être modifiée (RG-9).
+                - { name: modifier, from: brouillon, to: brouillon }
+                - { name: modifier, from: validee, to: validee }
+                - { name: annuler, from: brouillon, to: annulee }
+                - { name: annuler, from: validee, to: annulee }
+                - { name: reprendre, from: annulee, to: brouillon }

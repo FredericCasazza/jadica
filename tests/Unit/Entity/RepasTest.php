@@ -46,6 +46,22 @@ final class RepasTest extends TestCase
         self::assertSame('2026-07-13 12:00:00 Europe/Paris', $repas->getDateLimite()?->format('Y-m-d H:i:s e'));
     }
 
+    public function testLaDateLimiteEstAtteinteDesLInstantOuElleTombe(): void
+    {
+        $repas = (new Repas())->setDateLimite(new \DateTimeImmutable('2026-12-14 12:00:00'));
+
+        self::assertFalse($repas->isDateLimiteAtteinte(new \DateTimeImmutable('2026-12-14 11:59:59'))); // RG-9
+        self::assertTrue($repas->isDateLimiteAtteinte(new \DateTimeImmutable('2026-12-14 12:00:00')));
+        self::assertTrue($repas->isDateLimiteAtteinte(new \DateTimeImmutable('2026-12-14 12:00:01')));
+    }
+
+    public function testUnRepasSansDateLimiteNePeutPasDireSiElleEstAtteinte(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        (new Repas())->isDateLimiteAtteinte(new \DateTimeImmutable());
+    }
+
     public function testLesEtablissementsNeSontPasDoubles(): void
     {
         $nice = new Etablissement();

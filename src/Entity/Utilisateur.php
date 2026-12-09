@@ -50,9 +50,25 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'mot_de_passe')]
     private string $motDePasse = '';
 
+    /** Établissement du client ; copié dans chacune de ses commandes à leur création (RG-6). */
+    #[ORM\ManyToOne]
+    private ?Etablissement $etablissement = null;
+
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getEtablissement(): ?Etablissement
+    {
+        return $this->etablissement;
+    }
+
+    public function setEtablissement(?Etablissement $etablissement): static
+    {
+        $this->etablissement = $etablissement;
+
+        return $this;
     }
 
     public function getEmail(): string

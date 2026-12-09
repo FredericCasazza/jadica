@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Factory;
 
+use App\Entity\Etablissement;
 use App\Entity\Utilisateur;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -19,6 +20,15 @@ final class UtilisateurFactory extends PersistentObjectFactory
     public static function class(): string
     {
         return Utilisateur::class;
+    }
+
+    /** Client rattaché à cet établissement, ou à un nouvel établissement. */
+    public function client(?Etablissement $etablissement = null): self
+    {
+        return $this->with([
+            'roles' => [Utilisateur::ROLE_CLIENT],
+            'etablissement' => $etablissement ?? EtablissementFactory::new(),
+        ]);
     }
 
     /** @return array<string, mixed> */

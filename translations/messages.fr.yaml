@@ -86,3 +86,16 @@ erreur:
     generique:
         titre: La demande n'a pas abouti
         texte: Cette action n'est pas possible pour le moment. Revenez à l'accueil pour continuer.
+
+statut_commande:
+    brouillon: Brouillon
+    validee: Validée
+    annulee: Annulée
+
+commande:
+    garde:
+        date_limite_atteinte: 'La date limite de ce repas est passée : la commande ne peut plus être changée.'
+    composition:
+        vide: Choisissez au moins un plat.
+        categorie_obligatoire: 'Choisissez au moins un plat dans la catégorie « %categorie% ».'
+        limite_depassee: '{1} La catégorie « %categorie% » est limitée à un plat.|]1,Inf[ La catégorie « %categorie% » est limitée à %count% plats.'

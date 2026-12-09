@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F1.3** : Repas et plats proposés : entités |
-| Fonctionnalité suivante, **à réaliser** | **F1.4** : Commandes : entité et cycle de vie |
+| Dernière fonctionnalité terminée, **à vérifier** | **F1.4** : Commandes : entité et cycle de vie |
+| Fonctionnalité suivante, **à réaliser** | **F1.5** : Utilisateur complet, demandes, invitations, notifications, paramètres |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
 ---
@@ -450,7 +450,8 @@ Chaque règle est couverte par au moins un test unitaire. Les références RG so
 
 - Le **panier** (bouton « Ma commande ») regroupe les brouillons du client. Confirmer le panier valide toutes les commandes qu'il contient.
 - Modifier une commande validée la laisse validée (pas de retour en brouillon) ; elle doit toujours respecter RG-7 et RG-8.
-- Une commande annulée reste visible dans l'onglet « Annulées » de « Mes commandes ». Comme un utilisateur n'a qu'une commande par repas (RG-5), recommander le même repas avant la date limite repasse la commande annulée en brouillon, vidée de ses plats (transition `reprendre`).
+- Une commande sans aucun plat ne peut pas être validée. Les catégories obligatoires de RG-8 sont celles, actives, des plats proposés dans le repas.
+- Une commande annulée reste visible dans l'onglet « Annulées » de « Mes commandes ». Comme un utilisateur n'a qu'une commande par repas (RG-5), recommander le même repas avant la date limite repasse la commande annulée en brouillon, vidée de ses plats, sans date de validation ni d'annulation (transition `reprendre`).
 - À la date limite, plus aucune transition n'est possible.
 
 Utiliser le composant Symfony Workflow (`state_machine`) pour porter ces transitions et leurs gardes.
@@ -598,16 +599,17 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 - **Description** : entités `Repas` et `PlatRepas` (§6) ; service `CalculateurDateLimite` (RG-1).
 - **Critères** : [x] RG-1 testée (y compris changement d'heure été/hiver, fuseau Europe/Paris) ; [x] RG-21 garantie.
 
-#### F1.4 ⬜ Commandes : entité et cycle de vie
+#### F1.4 ✅ Commandes : entité et cycle de vie
 
 - **Dépend de** : F1.3
 - **Description** : entité `Commande`, enum `StatutCommande`, workflow `commande` (§8) avec gardes RG-7, RG-8, RG-9.
-- **Critères** : [ ] contrainte unique (utilisateur, repas) ; [ ] chaque transition et chaque garde testées.
+- **Critères** : [x] contrainte unique (utilisateur, repas) ; [x] chaque transition et chaque garde testées.
+- **Fait aussi** : propriété `Utilisateur.etablissement`, avancée de F1.5 pour RG-6.
 
 #### F1.5 ⬜ Utilisateur complet, demandes, invitations, notifications, paramètres
 
 - **Dépend de** : F1.4
-- **Description** : compléter `Utilisateur` (§6) ; entités `DemandeClient`, `Invitation`, `Notification`, `Parametre` ; enums `Regime`, `StatutDemande`, `TypeNotification`.
+- **Description** : compléter `Utilisateur` (§6 ; `etablissement` existe depuis F1.4) ; entités `DemandeClient`, `Invitation`, `Notification`, `Parametre` ; enums `Regime`, `StatutDemande`, `TypeNotification`.
 - **Critères** : [ ] migrations OK ; [ ] la ligne unique de `Parametre` est créée par migration avec les valeurs par défaut.
 
 #### F1.6 ⬜ Import des données de l'ancienne application
@@ -922,6 +924,32 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F1.4 Commandes : entité et cycle de vie · Claude
+
+- **Réalisé** :
+  - Dépendance `symfony/workflow` (7.4). Le poste Windows n'a pas Composer : son `vendor/` (pour l'éditeur seulement) n'a pas le nouveau paquet.
+  - Enum `StatutCommande` (`brouillon`, `validee`, `annulee`), traduisible (`statut_commande.*`).
+  - Entité `Commande` (§6) : naît en brouillon avec l'établissement de l'utilisateur (RG-6 ; refusée si l'utilisateur n'en a pas) ; `choisirPlat()` refuse un plat d'un autre repas (D-2), un choix sur une commande annulée et le dépassement de la limite de la catégorie (RG-7, `LimiteCategorieAtteinteException`) ; `retirerPlat()`, `compterPlatsDeCategorie()` ; remarque de 140 caractères au plus (vide = nulle) ; dates de création et de modification par l'horloge ; contrainte unique (utilisateur, repas) en base (RG-5).
+  - Workflow `commande` (`config/packages/workflow.yaml`, `state_machine`, état stocké dans l'enum) : `valider`, `modifier` (brouillon → brouillon, validée → validée : dit si la commande est encore modifiable), `annuler` (depuis brouillon ou validée), `reprendre`.
+  - `WorkflowCommandeSubscriber` : garde RG-9 sur toutes les transitions (`Repas::isDateLimiteAtteinte()`, figée dès la seconde même), garde de composition sur `valider`, messages traduits (`commande.garde.*`, `commande.composition.*`) et codes de blocage ; chaque transition date la commande ; `reprendre` vide les plats et efface les dates de validation et d'annulation.
+  - Service `VerificateurComposition` (RG-7, RG-8 et commande vide), réutilisable par le panier (F4.4).
+  - `Utilisateur.etablissement` (facultatif), avancé de F1.5.
+  - Migration `Version20261209103356` (tables `commande`, `commande_plat_repas`, colonne `utilisateur.etablissement_id`), vérifiée sur base vide (montée, descente, remontée, `doctrine:schema:validate`).
+  - Fabriques : `CommandeFactory` (`avecPlats()`, `validee()`, `annulee()`, sans passer par les gardes) ; `UtilisateurFactory::client(?établissement)`.
+  - Tests (193 au total, tous verts) : chaque transition depuis chaque état ; transitions hors du cycle refusées ; RG-9 une seconde avant, à la seconde et après la limite, pour chaque transition ; RG-8 (commande vide, une ou plusieurs catégories manquantes, catégorie inactive ou absente du repas ignorée) ; RG-7 (limite atteinte, illimité, limite abaissée après coup, singulier et pluriel) ; RG-6 ; RG-5 en base ; reprise ; dates ; cascade quand un plat est retiré d'un repas ; suppression d'un repas commandé refusée ; remarque à 140 et 141 caractères. Sans la garde RG-9, 12 tests du workflow échouent ; sans la garde de composition, 3. Couverture de 100 % sur `Commande`, `VerificateurComposition`, `StatutCommande` ; le reste de `WorkflowCommandeSubscriber` est `getSubscribedEvents()`, appelé à la compilation du conteneur.
+- **Revue de F1.3** : voir l'entrée suivante.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) :
+  - `Utilisateur.etablissement` avancé de F1.5 : la commande le copie à sa création (RG-6) ;
+  - une commande sans aucun plat ne peut pas être validée (précisé au §8) ;
+  - la reprise efface les dates de validation et d'annulation (précisé au §8) ; la remarque est conservée.
+- **Interprétation à confirmer** : les catégories obligatoires de RG-8 sont celles, actives (RG-19), des plats proposés dans le repas. Une catégorie obligatoire sans plat dans ce repas n'empêche pas de valider (précisé au §8).
+- **Points d'attention pour la suite** :
+  - le statut ne change que par le workflow (`WorkflowInterface $commandeStateMachine`) ; `setStatut()` et `enregistrer*()` sont `@internal` ;
+  - avant de changer les plats ou la remarque d'une commande, appliquer la transition `modifier` (elle vérifie RG-9 et date la modification) ; ajouter ou retirer seulement des plats ne déclenche pas `PreUpdate` ;
+  - la garde RG-3 (repas réservable : publié, bon établissement, client actif) et RG-10 (propriétaire) relèvent des Voters (F2.1, F4.3), pas du workflow ;
+  - un repas qui a des commandes ne peut pas être supprimé (clé étrangère) : F3.7 décide de leur sort (RG-13). Retirer un plat proposé le retire des commandes (cascade) : F3.7 doit d'abord vérifier RG-13 ;
+  - les listes de commandes (F4.5, F5.1) doivent joindre repas, période, plats choisis et plats dans la requête (N+1).
 
 ### 2026-12-09 · Revue de F1.3 Repas et plats proposés : entités · Claude
 

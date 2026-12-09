@@ -140,6 +140,14 @@ class Repas
         return $this;
     }
 
+    /** RG-9 : la date limite est atteinte dès l'instant même où elle tombe. */
+    public function isDateLimiteAtteinte(\DateTimeImmutable $maintenant): bool
+    {
+        $dateLimite = $this->dateLimite ?? throw new \LogicException('Le repas n\'a pas de date limite.');
+
+        return $maintenant >= $dateLimite;
+    }
+
     public function isPublie(): bool
     {
         return $this->publie;

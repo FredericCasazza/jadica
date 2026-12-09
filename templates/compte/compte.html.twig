@@ -61,6 +61,10 @@
                         <twig:Alerte ton="hot" titre="{{ 'compte.acces.ferme_titre'|trans }}">
                             {{ 'compte.acces.etablissement_inactif'|trans({'%etablissement%': utilisateur.etablissement.libelle}) }}
                         </twig:Alerte>
+                    {% elseif utilisateur.etablissement %}
+                        <twig:Alerte ton="info" titre="{{ 'compte.acces.ferme_titre'|trans }}">
+                            {{ 'compte.acces.sans_role_client'|trans }}
+                        </twig:Alerte>
                     {% else %}
                         <twig:Alerte ton="info" titre="{{ 'compte.acces.ferme_titre'|trans }}">
                             {{ 'compte.acces.sans_demande'|trans }}

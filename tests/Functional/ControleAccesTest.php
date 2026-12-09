@@ -102,6 +102,20 @@ final class ControleAccesTest extends WebTestCase
         self::assertSelectorTextContains('.banner', 'Caserne de Grasse ne propose plus de menus pour le moment.');
     }
 
+    public function testUnCompteRattacheSansRoleClientNEstPasDitSansEtablissement(): void
+    {
+        $etablissement = EtablissementFactory::createOne(['libelle' => 'Caserne de Cannes']);
+        $this->navigateur->loginUser(UtilisateurFactory::createOne(['etablissement' => $etablissement]), 'principal');
+
+        $this->navigateur->request('GET', '/');
+
+        self::assertResponseRedirects('/mon-compte');
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.etab-card', 'Caserne de Cannes');
+        self::assertSelectorTextContains('.banner', 'Votre compte n\'est pas encore ouvert aux réservations.');
+        self::assertSelectorTextNotContains('.banner', 'Vous n\'êtes rattaché à aucun établissement');
+    }
+
     public function testUnClientValideAccedeALAccueilEtVoitSonEtablissement(): void
     {
         $etablissement = EtablissementFactory::createOne(['libelle' => 'Caserne de Nice']);

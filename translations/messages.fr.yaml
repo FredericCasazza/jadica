@@ -40,6 +40,7 @@ compte:
     acces:
         ferme_titre: Accès aux menus fermé.
         etablissement_inactif: '%etablissement% ne propose plus de menus pour le moment. Adressez-vous à la cuisine centrale.'
+        sans_role_client: Votre compte n'est pas encore ouvert aux réservations. Adressez-vous à la cuisine centrale.
         sans_demande: Vous n'êtes rattaché à aucun établissement. Adressez-vous à la cuisine centrale pour ouvrir votre accès aux menus.
 
 pied:

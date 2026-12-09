@@ -936,6 +936,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F2.1 Voters et contrôle d'accès · Claude
+
+- **Conforme** : `composer qualite` passe (267 tests avant revue) ; les trois critères sont remplis et testés ; les trois Voters respectent §5, RG-3, RG-9, RG-10 et les décisions de l'analyse ; `isEqualTo()` compare bien l'utilisateur de la session (empreinte CRC32C du mot de passe) à celui relu en base ; le `UserChecker` ne révèle pas l'existence d'un compte ; aucun test de rôle dans les contrôleurs ni les gabarits ; « Mon compte » vérifié dans le navigateur (utilisateur sans rattachement, redirection depuis l'accueil). Rien hors périmètre.
+- **Défaut trouvé** (mineur) : un compte rattaché à un établissement actif mais sans rôle client (cas possible quand un administrateur retirera le rôle en F2.8) voyait sa carte d'établissement et, juste en dessous, « Vous n'êtes rattaché à aucun établissement ». **Corrigé** : message propre à ce cas (`compte.acces.sans_role_client`).
+- **Test ajouté** (268 au total) : `ControleAccesTest::testUnCompteRattacheSansRoleClientNEstPasDitSansEtablissement`, qui échoue sans la correction.
+- **Remarque** (sans correction) : le lien « Accueil » reste affiché dans la navigation d'un utilisateur pas encore client ; il le renvoie sur « Mon compte » avec un message. À revoir avec l'accueil client (F4.1) si besoin.
+
 ### 2026-12-09 · F2.1 Voters et contrôle d'accès · Claude
 
 - **Réalisé** :

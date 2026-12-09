@@ -54,8 +54,9 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F0.6** : Déploiement et recette. Développée et commitée ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
-| Fonctionnalité suivante, **à réaliser** | **F1.1** : Établissements, périodes et catégories : entités |
+| Dernière fonctionnalité terminée, **à vérifier** | **F1.1** : Établissements, périodes et catégories : entités |
+| Fonctionnalité suivante, **à réaliser** | **F1.2** : Allergènes et plats : entités |
+| En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
 ---
 
@@ -577,11 +578,11 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 
 ### Lot L1 : données
 
-#### F1.1 ⬜ Établissements, périodes et catégories : entités
+#### F1.1 ✅ Établissements, périodes et catégories : entités
 
 - **Dépend de** : F0.3
 - **Description** : entités `Etablissement`, `Periode`, `CategoriePlat` (§6), repositories, migrations, fabriques Foundry.
-- **Critères** : [ ] migrations sur base vide OK ; [ ] fabriques utilisables dans les tests.
+- **Critères** : [x] migrations sur base vide OK ; [x] fabriques utilisables dans les tests.
 
 #### F1.2 ⬜ Allergènes et plats : entités
 
@@ -896,7 +897,6 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 
 | Fonctionnalité | Question |
 | --- | --- |
-| F1.1, F4.3 | La notion de catégorie **obligatoire** (maquette : « Plat » obligatoire) est-elle retenue ? Elle n'existe pas dans l'ancienne application. |
 | F2.7 | La maquette propose aussi, côté client, des notifications par e-mail : publication des menus, rappel la veille de la clôture, SMS. Elles ne sont pas retenues à ce jour. Le rappel avant clôture a été écarté explicitement. |
 | F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
@@ -921,6 +921,25 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F1.1 Établissements, périodes et catégories : entités · Claude
+
+- **Réalisé** :
+  - Entités `Etablissement`, `Periode`, `CategoriePlat` (§6) : libellés débarrassés des espaces autour, contraintes `NotBlank`, `Length`, `PositiveOrZero`, `NotNull` (heure de début) ; libellé d'établissement unique en base et par `UniqueEntity` (message `etablissement.libelle_deja_utilise` dans `validators.fr.yaml`) ; défauts : `actif` vrai, `position` et `limiteChoix` à 0 (`CategoriePlat::SANS_LIMITE`), `obligatoire` faux.
+  - Repositories vides (`EtablissementRepository`, `PeriodeRepository`, `CategoriePlatRepository`).
+  - Migration `Version20261209083932` : tables `etablissement`, `periode`, `categorie_plat`. Vérifiée sur une base vide (montée, descente, remontée, `doctrine:schema:validate`).
+  - Fabriques `EtablissementFactory` (`inactif()`), `PeriodeFactory` (`dejeuner()`, `diner()`, `inactive()`), `CategoriePlatFactory` (`obligatoire()`, `limiteeA()`, `inactive()`).
+  - Tests (81 au total, tous verts) : valeurs par défaut et normalisation (unitaires) ; chaque contrainte de validation, aux bornes (longueur maximale acceptée, +1 refusée ; 0 accepté, −1 refusé) ; unicité du libellé, y compris en changeant la casse, et contrainte en base ; enregistrement et relecture par les fabriques ; `SchemaTest` : le schéma produit par les migrations depuis une base vide correspond au mapping (vérifié en faussant volontairement une longueur : le test échoue).
+- **Revue de F0.6** : voir l'entrée suivante.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) :
+  - la catégorie **obligatoire** est retenue (point retiré du §13) ;
+  - les repositories restent vides : les requêtes (par exemple « actifs triés par position », RG-19) sont ajoutées avec le premier écran qui s'en sert ;
+  - l'unicité du libellé d'établissement ne tient compte ni de la casse ni des accents (classement MySQL `utf8mb4_0900_ai_ci`).
+- **Hors analyse, mineur** : `phpstan.dist.neon` active `doctrine.allowNullablePropertyForRequiredField` : une propriété obligatoire en base (`Periode::$heureDebut`) peut être nulle en PHP tant que l'entité n'est pas validée, comme l'exigent les formulaires ; sa présence est garantie par `Assert\NotNull`. Servira aussi pour `Plat::$categorie`, `Repas::$periode`…
+- **Points d'attention pour la suite** :
+  - `Utilisateur.etablissement` n'existe pas encore : il arrive avec F1.5 ;
+  - la base de développement locale doit recevoir la migration (`doctrine:migrations:migrate`) ; la base de test est reconstruite par les migrations à chaque lancement (Foundry `ResetDatabase`) ;
+  - pas d'écran : rien à vérifier dans le navigateur pour cette fonctionnalité.
 
 ### 2026-12-09 · Revue de F0.6 Déploiement et recette · Claude
 

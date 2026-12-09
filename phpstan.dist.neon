@@ -10,3 +10,6 @@ parameters:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     doctrine:
         objectManagerLoader: tests/object-manager.php
+        # Un champ obligatoire en base peut être nul en PHP tant que l'entité n'est pas validée (formulaires) :
+        # sa présence est alors garantie par une contrainte Assert\NotNull.
+        allowNullablePropertyForRequiredField: true

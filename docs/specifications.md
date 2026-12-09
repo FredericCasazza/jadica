@@ -945,6 +945,15 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F2.7 Mon compte · Claude
+
+- **Conforme** : les deux critères sont remplis et testés (unicité de l'e-mail, propre adresse acceptée même écrite autrement ; `getAllergenesSignalesDans()` prête pour F4.2 et F4.3) ; chaque élément de la description et chaque décision de l'analyse est réalisé (mot de passe pour changer d'adresse, dernier administrateur actif, nouvelle demande sans accès aux menus, 5 erreurs par minute) ; RG-14, RG-19, RG-20 respectées ; logique dans `MonCompte` et `DemandesClient`, contrôleur fin, profil saisi sur un objet `Profil` (le compte en session n'est jamais touché par une saisie invalide), jetons CSRF, suppression en une requête et dans une transaction, textes traduits. Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (compte et établissement de test supprimés ensuite) : chef sans établissement, changement d'adresse sans mot de passe refusé, nouvelle demande envoyée puis affichée « en cours », ordinateur en thème sombre et mobile en thème clair.
+- **Défaut trouvé et corrigé** (gravité faible, affichage) : un mot de passe actuel laissé vide affichait deux erreurs, « Saisissez votre mot de passe actuel » et « Ce mot de passe n'est pas le bon » (`UserPassword` refuse aussi le vide), dans les trois formulaires (profil, mot de passe, suppression). Les deux contraintes sont désormais enchaînées par `Assert\Sequentially` (`MotDePasseActuelType`, `Profil`). Les tests vérifiaient le premier message sans compter les erreurs : ils exigent maintenant une seule erreur, et échouent sans la correction.
+- **Tests ajoutés** : mot de passe vide dans les trois formulaires ; établissement désactivé envoyé directement dans une nouvelle demande, refusé (RG-19 ; jusqu'ici seule son absence de la liste était testée).
+- **Nettoyage** : deux clés de traduction inutilisées supprimées (`compte.identite.mot_de_passe_actuel`, `compte.mot_de_passe.actuel`) ; commentaire de `CompteController::estAccepte()` corrigé : quand les essais sont épuisés, le mot de passe est bien vérifié par le validateur, mais le résultat est ignoré et refusé quel qu'il soit.
+- **Remarques** (sans correction) : l'alerte « Accès aux menus fermé » d'un compte sans établissement dit de s'adresser à la cuisine centrale alors que la nouvelle demande est proposée juste en dessous (texte de F2.1, à reformuler si le responsable le souhaite) ; « Annuler les changements » (bouton `reset`) revient aux valeurs de la page affichée, donc à la saisie refusée après une erreur, pas aux valeurs enregistrées.
+
 ### 2026-12-09 · F2.7 Mon compte · Claude
 
 - **Réalisé** :

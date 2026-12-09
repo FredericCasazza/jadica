@@ -24,10 +24,11 @@ final class MotDePasseActuelType extends AbstractType
             'label' => 'compte.mot_de_passe_actuel',
             'mapped' => false,
             'attr' => ['autocomplete' => 'current-password'],
-            'constraints' => [
+            // L'une après l'autre : un champ vide n'affiche que « Saisissez… » (UserPassword refuse aussi le vide).
+            'constraints' => [new Assert\Sequentially([
                 new Assert\NotBlank(message: 'compte.mot_de_passe_actuel_obligatoire'),
                 new UserPassword(message: 'compte.mot_de_passe_actuel_incorrect'),
-            ],
+            ])],
         ]);
     }
 

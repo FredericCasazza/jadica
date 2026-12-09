@@ -159,6 +159,7 @@ final class MonCompteTest extends WebTestCase
         $this->navigateur->submit($this->formulaireProfil(['profil[email]' => 'nouvelle@exemple.fr']));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#profil_motDePasseActuel_erreurs', 'Saisissez votre mot de passe actuel.');
+        self::assertSelectorCount(1, '#profil_motDePasseActuel_erreurs li', 'Un champ vide n\'est pas aussi déclaré faux.');
 
         $this->navigateur->submit($this->formulaireProfil(['profil[email]' => 'nouvelle@exemple.fr', 'profil[motDePasseActuel]' => 'pas-le-bon']));
         self::assertResponseStatusCodeSame(422);
@@ -189,6 +190,11 @@ final class MonCompteTest extends WebTestCase
         self::assertNotNull($autreSession);
         $this->navigateur->getCookieJar()->clear();
         $this->seConnecter();
+
+        $this->changerMotDePasse('', 'nouveau-mot-de-passe', 'nouveau-mot-de-passe');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#modification_mot_de_passe_motDePasseActuel_erreurs', 'Saisissez votre mot de passe actuel.');
+        self::assertSelectorCount(1, '#modification_mot_de_passe_motDePasseActuel_erreurs li', 'Un champ vide n\'est pas aussi déclaré faux.');
 
         $this->changerMotDePasse('pas-le-bon', 'nouveau-mot-de-passe', 'nouveau-mot-de-passe');
         self::assertResponseStatusCodeSame(422);
@@ -259,6 +265,16 @@ final class MonCompteTest extends WebTestCase
         self::assertResponseStatusCodeSame(422, 'Établissement obligatoire.');
         self::assertSelectorTextContains('.form-err', 'Choisissez votre établissement.');
 
+        // RG-19 : un établissement désactivé envoyé directement est refusé.
+        $page = $this->navigateur->request('GET', self::PAGE);
+        $this->navigateur->request('POST', self::PAGE.'/demande', ['nouvelle_demande' => [
+            'etablissement' => (string) $inactif->getId(),
+            '_token' => (string) $page->filter('input[name="nouvelle_demande[_token]"]')->attr('value'),
+        ]]);
+        self::assertResponseStatusCodeSame(422, 'Établissement désactivé.');
+        self::assertSelectorTextContains('.form-err', 'Cet établissement n\'est pas proposé.');
+        self::assertSame(1, DemandeClientFactory::count());
+
         $page = $this->navigateur->request('GET', self::PAGE);
         $this->navigateur->submit($page->selectButton('Envoyer la demande')->form(), ['nouvelle_demande[etablissement]' => (string) $page->filter('select[name="nouvelle_demande[etablissement]"] option:contains("CSP Bellerive")')->attr('value')]);
         self::assertResponseRedirects(self::PAGE);
@@ -305,6 +321,12 @@ final class MonCompteTest extends WebTestCase
         CommandeFactory::createOne();
         $id = $client->getId();
         $this->seConnecter();
+
+        $page = $this->navigateur->request('GET', self::PAGE);
+        $this->navigateur->submit($page->selectButton('Supprimer définitivement')->form());
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#suppression_compte_motDePasseActuel_erreurs', 'Saisissez votre mot de passe actuel.');
+        self::assertSelectorCount(1, '#suppression_compte_motDePasseActuel_erreurs li', 'Un champ vide n\'est pas aussi déclaré faux.');
 
         $page = $this->navigateur->request('GET', self::PAGE);
         $this->navigateur->submit($page->selectButton('Supprimer définitivement')->form(['suppression_compte[motDePasseActuel]' => 'pas-le-bon']));

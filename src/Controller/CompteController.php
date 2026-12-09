@@ -172,7 +172,7 @@ final class CompteController extends AbstractController
 
     /**
      * Le formulaire est-il soumis, valide, et son mot de passe actuel accepté ? Quand le mot de passe est exigé, les
-     * essais épuisés le font refuser sans le vérifier, une erreur sur le mot de passe compte un essai, et un succès
+     * essais épuisés le font refuser quel qu'il soit (sans dire s'il était juste), une erreur sur le mot de passe compte un essai, et un succès
      * remet le compteur à zéro.
      *
      * @param FormInterface<mixed> $formulaire

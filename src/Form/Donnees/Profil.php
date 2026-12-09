@@ -48,8 +48,11 @@ final class Profil implements SaisieDUnCompte
     /** @var list<TypeNotification> types reçus, parmi ceux que le compte peut recevoir */
     public array $notifications;
 
-    #[Assert\NotBlank(message: 'compte.mot_de_passe_actuel_obligatoire', groups: [self::GROUPE_CHANGEMENT_EMAIL])]
-    #[UserPassword(message: 'compte.mot_de_passe_actuel_incorrect', groups: [self::GROUPE_CHANGEMENT_EMAIL])]
+    // L'une après l'autre : un champ vide n'affiche que « Saisissez… » (UserPassword refuse aussi le vide).
+    #[Assert\Sequentially([
+        new Assert\NotBlank(message: 'compte.mot_de_passe_actuel_obligatoire'),
+        new UserPassword(message: 'compte.mot_de_passe_actuel_incorrect'),
+    ], groups: [self::GROUPE_CHANGEMENT_EMAIL])]
     public ?string $motDePasseActuel = null;
 
     private function __construct(private readonly Utilisateur $compte)

@@ -27,7 +27,6 @@ compte:
         prenom: Prénom
         nom: Nom
         email: Adresse e-mail
-        mot_de_passe_actuel: Mot de passe actuel
         mot_de_passe_actuel_aide: Demandé seulement pour changer d'adresse e-mail.
     mot_de_passe_actuel: Mot de passe actuel
     essais_epuises: Trop d'essais de mot de passe. Patientez une minute avant de réessayer.
@@ -47,7 +46,6 @@ compte:
     mot_de_passe:
         titre: Mot de passe
         texte: Vos autres sessions ouvertes seront fermées.
-        actuel: Mot de passe actuel
         bouton: Changer le mot de passe
         modifie: Votre mot de passe est modifié.
     suppression:

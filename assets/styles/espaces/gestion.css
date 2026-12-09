@@ -180,3 +180,15 @@
 @media (min-width: 1280px) {
     .invitations { grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); }
 }
+
+/* Demandes client (F2.6) : demandes en attente, puis historique. */
+.demandes {
+    display: grid;
+    gap: 20px;
+
+    & .actions > div { display: inline-block; margin-left: 6px; }
+    & .motif { max-width: 32ch; white-space: normal; overflow-wrap: anywhere; }
+    /* Les fenêtres sont rangées dans la cellule des actions : elles n'en héritent ni le nowrap ni l'alignement. */
+    & dialog { white-space: normal; text-align: left; }
+    & dialog .m-body p { margin-bottom: 14px; }
+}

@@ -1,0 +1,109 @@
+{#
+    Demandes client (F2.6) : demandes en attente, à accepter (RG-15) ou refuser avec un motif facultatif, et historique
+    paginé des demandes traitées. Variables : enAttente, refus (formulaires de refus, dans l'ordre de enAttente),
+    traitees, page, pages, total.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'demandes' %}
+
+{% block title %}{{ 'demande.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'demande.titre'|trans }}</h1>
+            <p class="muted">{{ 'demande.sous_titre'|trans }}</p>
+        </div>
+    </div>
+
+    <div class="demandes">
+        <section class="panel flush" aria-labelledby="titre-en-attente">
+            <div class="p-head pad">
+                <h2 id="titre-en-attente">{{ 'demande.en_attente'|trans }}</h2>
+                {% if enAttente is not empty %}<span class="muted small">{{ 'demande.nombre'|trans({'%count%': enAttente|length}) }}</span>{% endif %}
+            </div>
+            {% if enAttente is empty %}
+                <twig:EtatVide icone="users" titre="{{ 'demande.vide_titre'|trans }}" texte="{{ 'demande.vide_texte'|trans }}" niveau="3" />
+            {% else %}
+                <div class="scroll">
+                    <table class="tbl dense stack">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'demande.colonne.utilisateur'|trans }}</th>
+                                <th scope="col">{{ 'demande.colonne.etablissement'|trans }}</th>
+                                <th scope="col">{{ 'demande.colonne.date'|trans }}</th>
+                                <th scope="col"><span class="sr-only">{{ 'demande.colonne.actions'|trans }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for demande in enAttente %}
+                                {% set utilisateur = demande.utilisateur %}
+                                <tr>
+                                    <td>{{ include('gestion/demande/_utilisateur.html.twig') }}</td>
+                                    <td data-l="{{ 'demande.colonne.etablissement'|trans }}">
+                                        {{ demande.etablissement.libelle }}
+                                        {% if not demande.etablissement.actif %}<span class="chip muted">{{ 'demande.etablissement_desactive'|trans }}</span>{% endif %}
+                                    </td>
+                                    <td data-l="{{ 'demande.colonne.date'|trans }}">{{ demande.dateCreation|format_datetime(pattern: "d MMM y", locale: 'fr') }}</td>
+                                    <td class="nowrap actions">
+                                        {% if demande.etablissement.actif %}
+                                            <twig:DialogueConfirmation id="accepter-{{ demande.id }}" titre="{{ 'demande.acceptation.titre'|trans }}" action="{{ path('gestion_demande_accepter', {id: demande.id}) }}" jeton="{{ csrf_token('demandes') }}" libelleConfirmer="{{ 'demande.acceptation.confirmer'|trans }}">
+                                                <twig:block name="declencheur"><twig:Bouton taille="sm" icone="check" aria-label="{{ 'demande.accepter_a'|trans({'%nom%': utilisateur.nomComplet}) }}">{{ 'demande.accepter'|trans }}</twig:Bouton></twig:block>
+                                                {{ 'demande.acceptation.texte'|trans({'%utilisateur%': utilisateur.nomComplet, '%etablissement%': demande.etablissement.libelle}) }}
+                                            </twig:DialogueConfirmation>
+                                        {% endif %}
+                                        {{ include('gestion/demande/_refus.html.twig', {formulaire: refus[loop.index0]}) }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="panel flush" aria-labelledby="titre-historique">
+            <div class="p-head pad">
+                <h2 id="titre-historique">{{ 'demande.historique'|trans }}</h2>
+            </div>
+            {% if traitees is empty %}
+                <twig:EtatVide icone="clock" titre="{{ 'demande.historique_vide_titre'|trans }}" texte="{{ 'demande.historique_vide_texte'|trans }}" niveau="3" />
+            {% else %}
+                <div class="scroll">
+                    <table class="tbl dense stack">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'demande.colonne.utilisateur'|trans }}</th>
+                                <th scope="col">{{ 'demande.colonne.etablissement'|trans }}</th>
+                                <th scope="col">{{ 'demande.colonne.decision'|trans }}</th>
+                                <th scope="col">{{ 'demande.colonne.traitement'|trans }}</th>
+                                <th scope="col">{{ 'demande.colonne.motif'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for demande in traitees %}
+                                {% set utilisateur = demande.utilisateur %}
+                                <tr>
+                                    <td>{{ include('gestion/demande/_utilisateur.html.twig') }}</td>
+                                    <td data-l="{{ 'demande.colonne.etablissement'|trans }}">{{ demande.etablissement.libelle }}</td>
+                                    <td data-l="{{ 'demande.colonne.decision'|trans }}">
+                                        <span class="chip {{ demande.refusee ? 'red' : 'green' }}">{{ ('statut_demande.' ~ demande.statut.value)|trans }}</span>
+                                    </td>
+                                    <td data-l="{{ 'demande.colonne.traitement'|trans }}">
+                                        <span>
+                                            {{ demande.dateTraitement|format_datetime(pattern: "d MMM y", locale: 'fr') }}
+                                            <br><span class="muted small">{{ demande.traiteePar ? 'demande.par'|trans({'%nom%': demande.traiteePar.nomComplet}) : 'demande.par_inconnu'|trans }}</span>
+                                        </span>
+                                    </td>
+                                    <td data-l="{{ 'demande.colonne.motif'|trans }}" class="motif">{{ demande.motifRefus }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <twig:Pagination route="gestion_demandes" :page="page" :pages="pages" :total="total" />
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

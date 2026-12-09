@@ -52,6 +52,7 @@ gestion:
     ouvrir_menu: Ouvrir le menu
     espace_client: Espace client
     deconnexion: Déconnexion
+    en_attente: en attente
     provisoire: Le tableau de bord arrivera ici.
     vide_titre: Rien à afficher pour l'instant
     vide_texte: Les commandes, la production et les chiffres de la semaine apparaîtront sur cette page.
@@ -62,6 +63,7 @@ gestion:
     rubrique:
         tableau_de_bord: Tableau de bord
         utilisateurs: Utilisateurs
+        demandes: Demandes
 
 role:
     utilisateur: Utilisateur
@@ -137,6 +139,58 @@ email:
         bouton: Activer mon compte
         validite: Ce lien est valable jusqu'au %date% et ne peut servir qu'une fois.
         pas_vous: Si vous ne vous attendiez pas à cette invitation, ignorez cet e-mail ; aucun compte ne sera créé.
+    demande_acceptee:
+        sujet: Votre accès aux menus est ouvert
+        explication: 'Votre demande a été acceptée : vous êtes désormais client de %etablissement%.'
+        consigne: Vous pouvez consulter les menus de votre établissement et réserver vos repas.
+        bouton: Voir les menus
+    demande_refusee:
+        sujet: Votre demande d'accès
+        explication: Votre demande pour rejoindre %etablissement% n'a pas été acceptée.
+        motif: 'Motif indiqué par l''administrateur :'
+        suite: Pour toute question, adressez-vous à la cuisine centrale.
+
+demande:
+    titre: Demandes d'accès
+    sous_titre: Acceptez ou refusez les demandes des personnes qui veulent réserver leurs repas ; elles sont prévenues par e-mail.
+    en_attente: En attente
+    nombre: '{1} 1 demande|]1,Inf[ %count% demandes'
+    vide_titre: Aucune demande en attente
+    vide_texte: Les demandes envoyées depuis la page d'inscription apparaissent ici.
+    historique: Demandes traitées
+    historique_vide_titre: Aucune demande traitée
+    historique_vide_texte: Les demandes acceptées ou refusées apparaissent ici.
+    etablissement_desactive: Désactivé
+    par: par %nom%
+    par_inconnu: par un administrateur supprimé
+    colonne:
+        utilisateur: Utilisateur
+        etablissement: Établissement demandé
+        date: Demandée le
+        actions: Actions
+        decision: Décision
+        traitement: Traitée le
+        motif: Motif du refus
+    accepter: Accepter
+    accepter_a: Accepter la demande de %nom%
+    refuser: Refuser
+    refuser_a: Refuser la demande de %nom%
+    acceptation:
+        titre: Accepter la demande ?
+        texte: '%utilisateur% deviendra client de %etablissement% et pourra réserver ses repas. Un e-mail le lui annoncera.'
+        confirmer: Accepter
+    refus:
+        titre: Refuser la demande ?
+        texte: '%utilisateur% ne sera pas rattaché à %etablissement%. Un e-mail le lui annoncera, avec le motif s''il y en a un.'
+        motif: Motif (facultatif)
+        motif_aide: Communiqué à l'utilisateur, 500 caractères au plus.
+        confirmer: Refuser la demande
+    acceptee: '%utilisateur% est désormais client de %etablissement%.'
+    refusee: La demande de %utilisateur% pour %etablissement% est refusée.
+    acceptee_sans_email: '%utilisateur% est désormais client de %etablissement%, mais l''e-mail n''a pas pu lui être envoyé.'
+    refusee_sans_email: La demande de %utilisateur% est refusée, mais l'e-mail n'a pas pu lui être envoyé.
+    deja_traitee: Cette demande a déjà été traitée.
+    etablissement_inactif: 'L''établissement %etablissement% est désactivé : la demande ne peut plus être acceptée, seulement refusée.'
 
 invitation:
     titre: Utilisateurs

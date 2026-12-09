@@ -218,18 +218,31 @@ final class ControleAccesTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Bonjour Camilla');
     }
 
-    public function testUnChangementDeRolesFermeLaSession(): void
+    public function testUnRoleRetireFermeLaSession(): void
     {
-        // Comportement de Symfony, conservé : voir F2.6 (« accède aux menus à sa prochaine requête »).
+        $utilisateur = UtilisateurFactory::new()->client()->create(['email' => 'client@exemple.fr', 'roles' => [Utilisateur::ROLE_CLIENT, Utilisateur::ROLE_CHEF]]);
+        $this->seConnecter('client@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
+
+        refresh($utilisateur);
+        $utilisateur->setRoles([Utilisateur::ROLE_CLIENT]);
+        save($utilisateur);
+        $this->navigateur->request('GET', '/');
+
+        self::assertResponseRedirects('/connexion');
+    }
+
+    public function testUnRoleGagneLaisseLaSessionOuverteEtPrendEffetAussitot(): void
+    {
+        // Décision de F2.6 (option B) : la session est mise à jour au lieu d'être fermée (StockageJetonRolesAJour).
         $utilisateur = UtilisateurFactory::new()->client()->create(['email' => 'client@exemple.fr']);
         $this->seConnecter('client@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
 
         refresh($utilisateur);
         $utilisateur->ajouterRole(Utilisateur::ROLE_CHEF);
         save($utilisateur);
-        $this->navigateur->request('GET', '/');
+        $this->navigateur->request('GET', '/gestion');
 
-        self::assertResponseRedirects('/connexion');
+        self::assertResponseIsSuccessful('Le rôle chef gagné donne accès à la gestion sans reconnexion.');
     }
 
     public function testLaDateDeDerniereConnexionEstEnregistree(): void

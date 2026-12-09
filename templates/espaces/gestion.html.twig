@@ -9,8 +9,12 @@
     {cle: 'pilotage', entrees: [{cle: 'tableau_de_bord', route: 'gestion_accueil', icone: 'chart'}]},
 ] %}
 {% if is_granted('GESTION_UTILISATEURS') %}
-    {# Mène aux invitations (F2.5) en attendant la liste des utilisateurs (F2.8). #}
-    {% set groupes = groupes|merge([{cle: 'referentiels', entrees: [{cle: 'utilisateurs', route: 'gestion_invitation', icone: 'users'}]}]) %}
+    {# « Utilisateurs » mène aux invitations (F2.5) en attendant la liste des utilisateurs (F2.8) ; « Demandes » (F2.6)
+       porte le nombre de demandes en attente. #}
+    {% set groupes = groupes|merge([{cle: 'referentiels', entrees: [
+        {cle: 'utilisateurs', route: 'gestion_invitation', icone: 'users'},
+        {cle: 'demandes', route: 'gestion_demandes', icone: 'user', badge: demandes_en_attente()},
+    ]}]) %}
 {% endif %}
 
 {% block classe_body %}is-gestion{% endblock %}
@@ -28,7 +32,7 @@
                     <div class="g-grp">
                         <p>{{ ('gestion.groupe.' ~ groupe.cle)|trans }}</p>
                         {% for entree in groupe.entrees %}
-                            <a href="{{ path(entree.route) }}"{% if rubrique == entree.cle %} aria-current="page"{% endif %}><twig:Icone nom="{{ entree.icone }}" /><span>{{ ('gestion.rubrique.' ~ entree.cle)|trans }}</span></a>
+                            <a href="{{ path(entree.route) }}"{% if rubrique == entree.cle %} aria-current="page"{% endif %}><twig:Icone nom="{{ entree.icone }}" /><span>{{ ('gestion.rubrique.' ~ entree.cle)|trans }}</span>{% if entree.badge ?? 0 %}<em>{{ entree.badge }}<span class="sr-only"> {{ 'gestion.en_attente'|trans }}</span></em>{% endif %}</a>
                         {% endfor %}
                     </div>
                 {% endfor %}

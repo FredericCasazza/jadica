@@ -1,0 +1,12 @@
+{% autoescape false %}
+{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}
+
+{{ 'email.demande_acceptee.explication'|trans({'%etablissement%': etablissement}) }}
+
+{{ 'email.demande_acceptee.consigne'|trans }}
+
+{{ lien }}
+
+--
+{{ 'email.pied'|trans }}
+{% endautoescape %}

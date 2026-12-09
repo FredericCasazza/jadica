@@ -21,3 +21,7 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    # F2.6 : les rôles gagnés pendant la session (demande client acceptée) sont pris en compte à la requête suivante.
+    security.untracked_token_storage:
+        class: App\Security\StockageJetonRolesAJour

@@ -1,0 +1,26 @@
+{#
+    Fenêtre « Refuser la demande » (F2.6) : même présentation que DialogueConfirmation, mais le formulaire englobe le
+    motif facultatif. Variables : demande, utilisateur, formulaire.
+#}
+<div data-controller="dialogue" class="dialogue">
+    <span data-action="click->dialogue#ouvrir">
+        <twig:Bouton variante="ghost" taille="sm" icone="x" aria-label="{{ 'demande.refuser_a'|trans({'%nom%': utilisateur.nomComplet}) }}">{{ 'demande.refuser'|trans }}</twig:Bouton>
+    </span>
+    <dialog class="modal" id="refuser-{{ demande.id }}" data-dialogue-target="dialogue" aria-labelledby="refuser-{{ demande.id }}-titre">
+        {{ form_start(formulaire) }}
+            <div class="m-head">
+                <h2 id="refuser-{{ demande.id }}-titre">{{ 'demande.refus.titre'|trans }}</h2>
+                <button type="button" class="x" data-action="dialogue#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+            </div>
+            <div class="m-body">
+                <p>{{ 'demande.refus.texte'|trans({'%utilisateur%': utilisateur.nomComplet, '%etablissement%': demande.etablissement.libelle}) }}</p>
+                {{ form_row(formulaire.motif) }}
+                {{ form_rest(formulaire) }}
+            </div>
+            <div class="m-foot">
+                <button type="button" class="btn ghost" data-action="dialogue#fermer">{{ 'commun.retour'|trans }}</button>
+                <button type="submit" class="btn danger">{{ 'demande.refus.confirmer'|trans }}</button>
+            </div>
+        {{ form_end(formulaire, {render_rest: false}) }}
+    </dialog>
+</div>

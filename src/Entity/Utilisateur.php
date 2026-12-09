@@ -357,8 +357,9 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
 
     /**
      * Symfony compare à chaque requête l'utilisateur gardé en session avec celui relu en base : s'ils diffèrent,
-     * la session est fermée. Mêmes contrôles que Symfony par défaut (identifiant, mot de passe, rôles), plus
-     * RG-23 : un compte désactivé pendant sa session est déconnecté à sa requête suivante.
+     * la session est fermée. Mêmes contrôles que Symfony par défaut (identifiant, mot de passe, rôles), sauf qu'un
+     * rôle gagné ne ferme pas la session (F2.6), plus RG-23 : un compte désactivé pendant sa session est déconnecté
+     * à sa requête suivante.
      */
     public function isEqualTo(UserInterface $utilisateur): bool
     {
@@ -369,16 +370,12 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
         // En session, le hash du mot de passe est remplacé par son empreinte CRC32C (__serialize()).
         $memeMotDePasse = $this->motDePasse === $utilisateur->motDePasse
             || $this->motDePasse === hash('crc32c', $utilisateur->motDePasse);
-        $rolesTries = static function (self $compte): array {
-            $roles = $compte->getRoles();
-            sort($roles);
 
-            return $roles;
-        };
-
+        // Un rôle retiré ferme la session ; un rôle gagné la laisse ouverte (demande acceptée, F2.6) : le jeton de
+        // sécurité est alors recréé avec les nouveaux rôles (StockageJetonRolesAJour).
         return $memeMotDePasse
             && $this->getUserIdentifier() === $utilisateur->getUserIdentifier()
-            && $rolesTries($this) === $rolesTries($utilisateur);
+            && [] === array_diff($this->getRoles(), $utilisateur->getRoles());
     }
 
     #[\Deprecated]

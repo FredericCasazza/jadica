@@ -1,0 +1,5 @@
+{# Cellule « utilisateur » des listes de demandes (F2.6). Variable : utilisateur. #}
+<span class="cell-user">
+    <twig:Avatar :utilisateur="utilisateur" taille="sm" />
+    <span><b>{{ utilisateur.nomComplet }}</b><br><span class="muted small">{{ utilisateur.email }}</span></span>
+</span>

@@ -67,6 +67,16 @@ final class UtilisateurTest extends TestCase
         self::assertTrue($enSession->isEqualTo($enBase), 'Ni le prénom ni l\'ordre des rôles ne comptent.');
     }
 
+    public function testUnRoleGagneLaisseLaSessionOuverte(): void
+    {
+        // F2.6 : une demande acceptée donne le rôle client sans déconnecter l'utilisateur.
+        $original = static fn (): Utilisateur => (new Utilisateur())->setEmail('camille@exemple.fr')->setMotDePasse('$2y$04$hash');
+        $enSession = unserialize(serialize($original()));
+        self::assertInstanceOf(Utilisateur::class, $enSession);
+
+        self::assertTrue($enSession->isEqualTo($original()->ajouterRole(Utilisateur::ROLE_CLIENT)));
+    }
+
     public function testLaSessionSeFermeQuandUnElementSensibleChange(): void
     {
         // RG-23 pour la désactivation ; e-mail, mot de passe et rôles comme Symfony par défaut.
@@ -78,7 +88,8 @@ final class UtilisateurTest extends TestCase
         self::assertFalse($enSession->isEqualTo($original()->setActif(false)), 'compte désactivé');
         self::assertFalse($enSession->isEqualTo($original()->setEmail('autre@exemple.fr')), 'e-mail');
         self::assertFalse($enSession->isEqualTo($original()->setMotDePasse('$2y$04$autre')), 'mot de passe');
-        self::assertFalse($enSession->isEqualTo($original()->ajouterRole(Utilisateur::ROLE_CHEF)), 'rôles');
+        self::assertFalse($enSession->isEqualTo($original()->setRoles([])), 'rôle retiré');
+        self::assertFalse($enSession->isEqualTo($original()->setRoles([Utilisateur::ROLE_CHEF])), 'rôle remplacé');
         self::assertFalse($original()->setActif(false)->isEqualTo($original()), 'session d\'un compte désactivé');
     }
 

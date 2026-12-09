@@ -1,0 +1,12 @@
+{# Demande client refusée (F2.6, §9) : motif éventuel. #}
+{% extends 'emails/_base.html.twig' %}
+
+{% block contenu %}
+    <p style="margin:0 0 16px;">{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}</p>
+    <p style="margin:0 0 16px;">{{ 'email.demande_refusee.explication'|trans({'%etablissement%': etablissement}) }}</p>
+    {% if motif %}
+        <p style="margin:0 0 6px;">{{ 'email.demande_refusee.motif'|trans }}</p>
+        <p style="margin:0 0 16px; padding:12px 16px; background:#F4EFE7; border-radius:8px; white-space:pre-line;">{{ motif }}</p>
+    {% endif %}
+    <p style="margin:0 0 16px;">{{ 'email.demande_refusee.suite'|trans }}</p>
+{% endblock %}

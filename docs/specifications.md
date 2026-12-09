@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F2.5** : Invitations |
-| Fonctionnalité suivante, **à réaliser** | **F2.6** : Traitement des demandes client |
+| Dernière fonctionnalité terminée, **à vérifier** | **F2.6** : Traitement des demandes client |
+| Fonctionnalité suivante, **à réaliser** | **F2.7** : Mon compte |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -664,13 +664,14 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Critères** : [x] e-mail déjà inscrit refusé ; [x] invitation expirée ou utilisée refusée ; [x] renvoyer une invitation en crée une nouvelle et invalide l'ancienne.
 - **Fait aussi** (validé à l'analyse) : page `/gestion/utilisateurs/inviter` (entrée « Utilisateurs » de la barre latérale, administrateurs seulement) avec la liste des invitations en attente et un bouton « Renvoyer », en attendant la liste des utilisateurs (F2.8) ; une nouvelle invitation (ou un renvoi) fait expirer à l'instant les précédentes de la même adresse (`Invitation::remplacer()`, sans migration) ; établissement obligatoire pour un client, facultatif pour un chef ou un administrateur ; à l'activation, même case de consentement que l'inscription, puis connexion automatique et accueil ; adresse inscrite entre-temps refusée, renvoi vers la connexion.
 
-#### F2.6 ⬜ Traitement des demandes client
+#### F2.6 ✅ Traitement des demandes client
 
 - **Dépend de** : F2.5
 - **URL** : `/gestion/demandes`
 - **Description** : liste des demandes en attente (utilisateur, établissement demandé, date) ; accepter (RG-15) ou refuser avec un motif facultatif ; e-mail dans les deux cas. Historique des demandes traitées.
-- **Critères** : [ ] une demande traitée ne peut plus l'être une seconde fois ; [ ] après acceptation, l'utilisateur accède aux menus à sa prochaine requête.
-- **Attention** (F2.1) : aujourd'hui, un changement de rôles ferme la session de l'utilisateur à sa requête suivante (comportement de Symfony, conservé par `Utilisateur::isEqualTo()` et testé). Pour le second critère, il faut décider : soit l'utilisateur se reconnecte (et le critère est reformulé), soit la session est mise à jour avec les nouveaux rôles.
+- **Critères** : [x] une demande traitée ne peut plus l'être une seconde fois ; [x] après acceptation, l'utilisateur accède aux menus à sa prochaine requête.
+- **Décision** (responsable du projet, analyse de F2.6) : la session est mise à jour avec les nouveaux rôles (option B). Un rôle gagné laisse la session ouverte et prend effet à la requête suivante ; un rôle retiré ou un compte désactivé ferment toujours la session.
+- **Fait aussi** (validé à l'analyse) : entrée « Demandes » (groupe « Référentiels ») avec le nombre de demandes en attente, administrateurs seulement ; confirmation avant d'accepter ou de refuser ; motif de refus limité à 500 caractères ; acceptation impossible si l'établissement demandé a été désactivé (la demande peut alors être refusée) ; historique paginé (20 par page) ; e-mail d'acceptation avec un lien vers l'accueil (les menus arrivent en F4.2).
 
 #### F2.7 ⬜ Mon compte
 
@@ -943,6 +944,23 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · F2.6 Traitement des demandes client · Claude
+
+- **Réalisé** :
+  - `DemandesClient` (service) : `accepter()` (RG-15) et `refuser()` (motif facultatif, nettoyé). La demande est relue et verrouillée (`refresh` avec `PESSIMISTIC_WRITE`) dans une transaction tenue à la main : une demande déjà traitée lève `DemandeDejaTraiteeException`, sans fermer l'EntityManager (ce que ferait `wrapInTransaction()`) ; un établissement désactivé empêche l'acceptation (`EtablissementInactifException`). E-mail envoyé par `Courrier` après l'enregistrement : un échec SMTP garde la décision, l'administrateur est prévenu.
+  - `DemandeClientRepository` : `trouverATraiter()`, `trouverTraitees()` (paginé ; utilisateur, établissement et administrateur joints, sans N+1), `compterEnAttente()`, `compterTraitees()`.
+  - `Gestion\DemandeController` (`GESTION_UTILISATEURS`) : `/gestion/demandes` (en attente, plus anciennes d'abord ; historique paginé), `POST …/{id}/accepter` (jeton CSRF `demandes`, fenêtre de confirmation) et `POST …/{id}/refuser` (`RefusDemandeType`, un formulaire nommé par demande, motif de 500 caractères au plus, dans une fenêtre). Gabarits `gestion/demande/` ; e-mails `demande_acceptee` et `demande_refusee` (HTML et texte).
+  - Barre latérale : entrée « Demandes » avec le nombre en attente (fonction Twig `demandes_en_attente()`, `DemandesExtension`), badge `<em>` de la maquette.
+  - **Session (option B)** : `Utilisateur::isEqualTo()` ne ferme plus la session quand des rôles ont seulement été ajoutés. `StockageJetonRolesAJour` remplace la classe du service `security.untracked_token_storage` (`services.yaml`) : le jeton relu de la session est recréé avec les rôles du compte avant le contrôle d'accès. Une décoration n'est pas possible : le pare-feu « lazy » exige la classe `TokenStorage`.
+  - Tests (429 au total, tous verts) : unitaires (`isEqualTo`, `StockageJetonRolesAJour`), dépôt (tri, statuts, pagination, sans N+1), service (RG-15, refus avec et sans motif, e-mails, demande traitée entre-temps en base, acceptée puis refusée, établissement désactivé, échec SMTP), parcours (accès par rôle et anonyme, liste et badge, état vide, acceptation, refus avec et sans motif, 500 caractères acceptés, 501 refusés, jetons CSRF faux, double traitement, établissement désactivé, 404, échec SMTP, pagination, accès aux menus sans reconnexion, rôle retiré qui ferme la session). Contrôle par mutation : sans la mise à jour du jeton, le test du second critère échoue.
+  - Vérifié dans le navigateur (données locales supprimées ensuite) : un utilisateur connecté, en attente, est renvoyé vers « Mon compte » ; sa demande est acceptée depuis une autre session administrateur ; à sa requête suivante, il arrive sur l'accueil client sans se reconnecter. E-mail d'acceptation dans Mailpit ; refus avec motif par la fenêtre ; historique en thème sombre sur ordinateur et en thème clair sur mobile.
+- **Revue de F2.5** : voir l'entrée « Revue de F2.5 » plus bas.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) : session mise à jour (option B) ; acceptation refusée si l'établissement est désactivé ; motif de 500 caractères au plus.
+- **Points d'attention pour la suite** :
+  - **F2.7** : « Mon compte » affiche déjà la demande refusée et son motif ; la nouvelle demande après un refus reste à faire (RG-14 : une seule en attente) ;
+  - **F2.8** : changer les rôles d'un utilisateur ferme sa session s'il en perd, et la met à jour s'il en gagne ; l'entrée « Demandes » peut rejoindre la page Utilisateurs si le responsable le souhaite ;
+  - `loginUser()` des tests crée un `TestBrowserToken`, que `StockageJetonRolesAJour` ne met pas à jour : pour tester un rôle gagné, se connecter par le formulaire (voir `GestionDemandesTest`, `ControleAccesTest`) ;
+  - **durée des tests** : la suite prend de 3 min 20 à plus de 8 min et dépasse parfois la limite de 300 s de Composer. Causes probables : OPcache désactivé en ligne de commande (`opcache.enable_cli = Off`), et vérification des fichiers en mode debug à travers le partage Windows. À traiter à part, avec l'accord du responsable du projet.
 ### 2026-12-09 · Revue de F2.5 Invitations · Claude
 
 - **Conforme** : les trois critères sont remplis et testés (adresse déjà inscrite refusée, invitation expirée ou utilisée refusée, renvoi qui invalide l'ancienne) ; RG-17 respectée (7 jours, usage unique, jeton stocké haché) ; logique dans `Invitations`, transactions explicites, e-mail envoyé hors transaction ; accès par `GESTION_UTILISATEURS` ; jetons CSRF ; établissements actifs seulement (RG-19) ; liste en attente sans N+1 ; textes traduits. Rien hors périmètre.

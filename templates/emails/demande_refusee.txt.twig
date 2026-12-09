@@ -1,0 +1,15 @@
+{% autoescape false %}
+{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}
+
+{{ 'email.demande_refusee.explication'|trans({'%etablissement%': etablissement}) }}
+{% if motif %}
+
+{{ 'email.demande_refusee.motif'|trans }}
+{{ motif }}
+{% endif %}
+
+{{ 'email.demande_refusee.suite'|trans }}
+
+--
+{{ 'email.pied'|trans }}
+{% endautoescape %}

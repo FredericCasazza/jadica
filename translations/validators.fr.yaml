@@ -28,3 +28,6 @@ inscription:
     etablissement_obligatoire: Choisissez votre établissement.
     etablissement_invalide: Cet établissement n'est pas proposé.
     consentement_obligatoire: Votre accord est nécessaire pour créer un compte.
+
+demande:
+    motif_trop_long: Le motif ne doit pas dépasser {{ limit }} caractères.

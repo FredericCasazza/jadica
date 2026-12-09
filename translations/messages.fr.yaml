@@ -27,11 +27,51 @@ compte:
         prenom: Prénom
         nom: Nom
         email: Adresse e-mail
+        mot_de_passe_actuel: Mot de passe actuel
+        mot_de_passe_actuel_aide: Demandé seulement pour changer d'adresse e-mail.
+    mot_de_passe_actuel: Mot de passe actuel
+    essais_epuises: Trop d'essais de mot de passe. Patientez une minute avant de réessayer.
+    profil:
+        enregistrer: Enregistrer
+        annuler: Annuler les changements
+        enregistre: Vos informations sont enregistrées.
+    preferences:
+        titre: Préférences alimentaires
+        texte: Les plats qui contiennent les allergènes cochés sont signalés dans les menus.
+        regime: Régime
+        allergies: Allergies à signaler
+    notifications:
+        titre: Notifications
+        texte: Choisissez les événements signalés par la cloche de l'en-tête.
+        types: Notifications reçues
+    mot_de_passe:
+        titre: Mot de passe
+        texte: Vos autres sessions ouvertes seront fermées.
+        actuel: Mot de passe actuel
+        bouton: Changer le mot de passe
+        modifie: Votre mot de passe est modifié.
+    suppression:
+        titre: Supprimer mon compte
+        texte: Votre compte et toutes vos commandes sont supprimés définitivement.
+        bouton: Supprimer mon compte
+        confirmation_titre: Supprimer votre compte ?
+        confirmation_texte: Votre compte et toutes vos commandes, passées et à venir, seront supprimés. Cette action est définitive.
+        mot_de_passe: Votre mot de passe, pour confirmer
+        confirmer: Supprimer définitivement
+        faite: Votre compte et vos commandes ont été supprimés.
+        impossible_titre: Suppression impossible.
+        dernier_administrateur: Vous êtes le dernier administrateur actif. Nommez un autre administrateur avant de supprimer votre compte.
     etablissement:
         titre: Établissement
         texte: Votre rattachement détermine les menus qui vous sont proposés.
         modification: Pour changer d'établissement, adressez-vous à la cuisine centrale.
     demande:
+        nouvelle_titre: Faire une demande
+        nouvelle_texte: Choisissez l'établissement dont vous dépendez ; un administrateur validera votre rattachement.
+        etablissement: Établissement
+        envoyer: Envoyer la demande
+        envoyee: 'Votre demande pour rejoindre %etablissement% est envoyée.'
+        deja_en_attente: Une demande est déjà en attente de réponse.
         en_attente_titre: Demande en cours de traitement.
         en_attente: 'Votre demande pour rejoindre %etablissement%, envoyée le %date%, attend la réponse d''un administrateur.'
         refusee_titre: Demande refusée.

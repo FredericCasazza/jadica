@@ -1,6 +1,8 @@
 {#
-    « Mon compte », version minimale (F2.1) : identité, établissement et état de la demande client.
-    Maquette : #client-compte. F2.7 ajoute les modifications, le mot de passe, les préférences et la suppression.
+    « Mon compte » (F2.1, complété en F2.7). Maquette : #client-compte.
+    Formulaires : profil (identité, préférences alimentaires, notifications), nouvelleDemande (sans accès aux menus et
+    sans demande en attente), motDePasse, suppression. Autres variables : utilisateur, demande (la plus récente),
+    peutSupprimer (faux pour le dernier administrateur actif).
 #}
 {% extends 'espaces/client.html.twig' %}
 
@@ -18,17 +20,24 @@
         </div>
     </div>
 
-    <div class="wrap account">
+    {# La nouvelle demande est un formulaire distinct, dont les champs sont placés dans la section « Établissement »
+       (attribut form) : un formulaire ne peut pas en contenir un autre. #}
+    {% if nouvelleDemande is defined %}
+        {{ form_start(nouvelleDemande, {attr: {id: 'nouvelle-demande', novalidate: 'novalidate'}}) }}{{ form_end(nouvelleDemande, {render_rest: false}) }}
+    {% endif %}
+
+    {{ form_start(profil, {attr: {class: 'wrap account', id: 'profil', novalidate: 'novalidate'}}) }}
         <section class="acc-sec" aria-labelledby="compte-identite">
             <div class="acc-intro">
                 <h2 id="compte-identite">{{ 'compte.identite.titre'|trans }}</h2>
                 <p class="muted">{{ 'compte.identite.texte'|trans }}</p>
             </div>
-            <dl class="acc-fields acc-kv">
-                <div><dt>{{ 'compte.identite.prenom'|trans }}</dt><dd>{{ utilisateur.prenom }}</dd></div>
-                <div><dt>{{ 'compte.identite.nom'|trans }}</dt><dd>{{ utilisateur.nom }}</dd></div>
-                <div class="acc-kv-large"><dt>{{ 'compte.identite.email'|trans }}</dt><dd>{{ utilisateur.email }}</dd></div>
-            </dl>
+            <div class="acc-fields grid2">
+                {{ form_row(profil.prenom) }}
+                {{ form_row(profil.nom) }}
+                {{ form_row(profil.email) }}
+                {{ form_row(profil.motDePasseActuel) }}
+            </div>
         </section>
 
         <section class="acc-sec" aria-labelledby="compte-etablissement">
@@ -70,6 +79,112 @@
                             {{ 'compte.acces.sans_demande'|trans }}
                         </twig:Alerte>
                     {% endif %}
+
+                    {% if nouvelleDemande is defined %}
+                        <div class="nouvelle-demande" role="group" aria-labelledby="nouvelle-demande-titre">
+                            <h3 id="nouvelle-demande-titre">{{ 'compte.demande.nouvelle_titre'|trans }}</h3>
+                            <p class="small muted">{{ 'compte.demande.nouvelle_texte'|trans }}</p>
+                            {{ form_row(nouvelleDemande.etablissement, {attr: {form: 'nouvelle-demande'}}) }}
+                            {{ form_widget(nouvelleDemande._token, {attr: {form: 'nouvelle-demande'}}) }}
+                            <twig:Bouton type="submit" variante="ghost" form="nouvelle-demande">{{ 'compte.demande.envoyer'|trans }}</twig:Bouton>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="acc-sec" aria-labelledby="compte-preferences">
+            <div class="acc-intro">
+                <h2 id="compte-preferences">{{ 'compte.preferences.titre'|trans }}</h2>
+                <p class="muted">{{ 'compte.preferences.texte'|trans }}</p>
+            </div>
+            <div class="acc-fields">
+                {{ form_row(profil.regime) }}
+                <fieldset class="field">
+                    <legend>{{ 'compte.preferences.allergies'|trans }}</legend>
+                    {{ form_widget(profil.allergenes) }}
+                    {{ form_errors(profil.allergenes) }}
+                </fieldset>
+            </div>
+        </section>
+
+        {% if profil.notifications is defined %}
+            <section class="acc-sec" aria-labelledby="compte-notifications">
+                <div class="acc-intro">
+                    <h2 id="compte-notifications">{{ 'compte.notifications.titre'|trans }}</h2>
+                    <p class="muted">{{ 'compte.notifications.texte'|trans }}</p>
+                </div>
+                <fieldset class="acc-fields">
+                    <legend class="sr-only">{{ 'compte.notifications.types'|trans }}</legend>
+                    {% for choix in profil.notifications %}
+                        <label class="switch" for="{{ choix.vars.id }}">
+                            {{ form_widget(choix, {attr: {role: 'switch'}}) }}
+                            <span class="sw" aria-hidden="true"></span>
+                            <span>{{ choix.vars.label|trans }}</span>
+                        </label>
+                    {% endfor %}
+                </fieldset>
+            </section>
+        {% endif %}
+
+        {{ form_rest(profil) }}
+        <div class="acc-foot">
+            <button type="reset" class="btn ghost">{{ 'compte.profil.annuler'|trans }}</button>
+            <twig:Bouton type="submit">{{ 'compte.profil.enregistrer'|trans }}</twig:Bouton>
+        </div>
+    {{ form_end(profil) }}
+
+    <div class="wrap account">
+        <section class="acc-sec" aria-labelledby="compte-mot-de-passe">
+            <div class="acc-intro">
+                <h2 id="compte-mot-de-passe">{{ 'compte.mot_de_passe.titre'|trans }}</h2>
+                <p class="muted">{{ 'compte.mot_de_passe.texte'|trans }}</p>
+            </div>
+            {{ form_start(motDePasse, {attr: {class: 'acc-fields', novalidate: 'novalidate'}}) }}
+                {{ form_row(motDePasse.motDePasseActuel) }}
+                <div class="grid2">
+                    {{ form_row(motDePasse.motDePasse.first) }}
+                    {{ form_row(motDePasse.motDePasse.second) }}
+                </div>
+                {{ form_rest(motDePasse) }}
+                <div><twig:Bouton type="submit" variante="ghost">{{ 'compte.mot_de_passe.bouton'|trans }}</twig:Bouton></div>
+            {{ form_end(motDePasse) }}
+        </section>
+
+        <section class="acc-sec" aria-labelledby="compte-suppression">
+            <div class="acc-intro">
+                <h2 id="compte-suppression">{{ 'compte.suppression.titre'|trans }}</h2>
+                <p class="muted">{{ 'compte.suppression.texte'|trans }}</p>
+            </div>
+            <div class="acc-fields">
+                {% if peutSupprimer %}
+                    {# Rouverte d'elle-même quand le mot de passe saisi a été refusé. #}
+                    <div data-controller="dialogue" data-dialogue-ouvert-value="{{ suppression.vars.submitted ? 'true' : 'false' }}" class="dialogue">
+                        <span data-action="click->dialogue#ouvrir">
+                            <twig:Bouton variante="danger" icone="trash">{{ 'compte.suppression.bouton'|trans }}</twig:Bouton>
+                        </span>
+                        <dialog class="modal" id="supprimer-compte" data-dialogue-target="dialogue" aria-labelledby="supprimer-compte-titre">
+                            {{ form_start(suppression, {attr: {novalidate: 'novalidate'}}) }}
+                                <div class="m-head">
+                                    <h2 id="supprimer-compte-titre">{{ 'compte.suppression.confirmation_titre'|trans }}</h2>
+                                    <button type="button" class="x" data-action="dialogue#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+                                </div>
+                                <div class="m-body">
+                                    <p>{{ 'compte.suppression.confirmation_texte'|trans }}</p>
+                                    {{ form_row(suppression.motDePasseActuel) }}
+                                    {{ form_rest(suppression) }}
+                                </div>
+                                <div class="m-foot">
+                                    <button type="button" class="btn ghost" data-action="dialogue#fermer">{{ 'commun.retour'|trans }}</button>
+                                    <button type="submit" class="btn danger">{{ 'compte.suppression.confirmer'|trans }}</button>
+                                </div>
+                            {{ form_end(suppression, {render_rest: false}) }}
+                        </dialog>
+                    </div>
+                {% else %}
+                    <twig:Alerte ton="info" titre="{{ 'compte.suppression.impossible_titre'|trans }}">
+                        {{ 'compte.suppression.dernier_administrateur'|trans }}
+                    </twig:Alerte>
                 {% endif %}
             </div>
         </section>

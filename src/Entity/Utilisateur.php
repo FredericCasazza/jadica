@@ -186,6 +186,33 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
     }
 
     /**
+     * Types de notification que ce compte peut recevoir d'après ses rôles enregistrés (§9), proposés dans « Mon
+     * compte » (F2.7) : aucun pour un client, les commandes pour un chef, tous pour un administrateur.
+     *
+     * @return list<TypeNotification>
+     */
+    public function getTypesNotificationRecevables(): array
+    {
+        return array_values(array_filter(
+            TypeNotification::cases(),
+            fn (TypeNotification $type): bool => [] !== array_intersect($type->rolesDestinataires(), $this->getRoles()),
+        ));
+    }
+
+    /**
+     * RG-20 : allergènes de ce plat que l'utilisateur a demandé à voir signalés (avertissement dans les menus, F4.2 et
+     * F4.3 ; le plat reste réservable).
+     *
+     * @return list<Allergene>
+     */
+    public function getAllergenesSignalesDans(Plat $plat): array
+    {
+        return array_values($plat->getAllergenes()->filter(
+            fn (Allergene $allergene): bool => $this->allergenesASignaler->contains($allergene),
+        )->toArray());
+    }
+
+    /**
      * RG-16 : enregistre l'empreinte d'un nouveau jeton de réinitialisation, valable 2 jours ; remplace le précédent.
      */
     public function definirJetonReinitialisation(string $jeton, \DateTimeImmutable $maintenant): static

@@ -136,6 +136,9 @@
 
 .acc-fields { display: grid; gap: 14px; align-content: start; }
 
+/* Groupe de choix sans cadre (notifications de « Mon compte »). */
+fieldset.acc-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+
 .acc-kv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px 16px;
@@ -157,6 +160,38 @@
 
     & > div { flex: 1; min-width: 0; }
     & p { margin-top: 4px; }
+}
+
+.grid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+    align-items: start;
+}
+
+.acc-fields.grid2 { gap: 0 16px; }
+
+/* Nouvelle demande client, sous l'état de la demande (F2.7). */
+.nouvelle-demande {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+
+    & h3 { font-size: 16px; }
+    & .field { width: 100%; margin-top: 8px; }
+}
+
+.acc-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+    padding: 20px 0;
+    flex-wrap: wrap;
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
 }
 
 .ec-ic {
@@ -212,4 +247,6 @@
     .page-head { padding-top: 24px; }
     .acc-sec { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .acc-kv { grid-template-columns: minmax(0, 1fr); }
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .acc-foot { position: static; }
 }

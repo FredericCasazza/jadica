@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Entity;
 
 use App\Entity\Allergene;
 use App\Entity\Etablissement;
+use App\Entity\Plat;
 use App\Entity\Utilisateur;
 use App\Enum\Regime;
 use App\Enum\TypeNotification;
@@ -166,6 +167,32 @@ final class UtilisateurTest extends TestCase
         self::assertFalse($utilisateur->isJetonReinitialisationValide('premier', $maintenant));
         self::assertTrue($utilisateur->isJetonReinitialisationValide('second', $maintenant));
         self::assertFalse((new Utilisateur())->isJetonReinitialisationValide('', $maintenant), 'Sans jeton, rien n\'est valide.');
+    }
+
+    /** §9 : un client ne reçoit aucune notification, un chef celles des commandes, un administrateur toutes (F2.7). */
+    public function testLesTypesDeNotificationRecevablesDependentDesRoles(): void
+    {
+        self::assertSame([], (new Utilisateur())->getTypesNotificationRecevables(), 'Utilisateur');
+        self::assertSame([], (new Utilisateur())->setRoles([Utilisateur::ROLE_CLIENT])->getTypesNotificationRecevables(), 'Client');
+        self::assertSame(
+            [TypeNotification::CommandeValidee, TypeNotification::CommandeAnnulee],
+            (new Utilisateur())->setRoles([Utilisateur::ROLE_CHEF])->getTypesNotificationRecevables(),
+        );
+        self::assertSame(TypeNotification::cases(), (new Utilisateur())->setRoles([Utilisateur::ROLE_ADMIN])->getTypesNotificationRecevables());
+    }
+
+    /** RG-20 : seuls les allergènes du plat que l'utilisateur a demandé à voir signalés sont retournés. */
+    public function testLesAllergenesSignalesSontCeuxDuPlatQueLUtilisateurSurveille(): void
+    {
+        $gluten = new Allergene('gluten', 'Gluten');
+        $lait = new Allergene('lait', 'Lait');
+        $oeufs = new Allergene('oeufs', 'Œufs');
+        $plat = (new Plat())->setAllergenes([$gluten, $lait]);
+
+        self::assertSame([], (new Utilisateur())->getAllergenesSignalesDans($plat), 'Aucune allergie signalée.');
+        self::assertSame([], (new Utilisateur())->setAllergenesASignaler([$oeufs])->getAllergenesSignalesDans($plat), 'Allergène absent du plat.');
+        self::assertSame([$lait], (new Utilisateur())->setAllergenesASignaler([$oeufs, $lait])->getAllergenesSignalesDans($plat));
+        self::assertSame([$gluten, $lait], (new Utilisateur())->setAllergenesASignaler([$lait, $gluten])->getAllergenesSignalesDans($plat));
     }
 
     public function testLaDateDeCreationSuitLHorloge(): void

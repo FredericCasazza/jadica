@@ -25,7 +25,10 @@ final class AdresseNonInscriteValidator extends ConstraintValidator
             return;
         }
 
-        if (null !== $this->utilisateurs->trouverParEmail($value)) {
+        $compte = $this->utilisateurs->trouverParEmail($value);
+        $objet = $this->context->getObject();
+        // Le compte modifié garde sa propre adresse (« Mon compte », F2.7).
+        if (null !== $compte && !($objet instanceof SaisieDUnCompte && $objet->getCompte() === $compte)) {
             $this->context->buildViolation($constraint->message)
                 ->setCode(AdresseNonInscrite::DEJA_INSCRITE)
                 ->addViolation();

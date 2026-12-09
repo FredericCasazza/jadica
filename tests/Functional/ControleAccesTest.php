@@ -45,7 +45,7 @@ final class ControleAccesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.toast', 'Votre accès aux menus n\'est pas encore ouvert');
         self::assertSelectorTextContains('h1', 'Mon compte');
-        self::assertSelectorTextContains('.acc-kv', 'Camille');
+        self::assertInputValueSame('profil[prenom]', 'Camille');
         self::assertSelectorTextContains('.banner', 'Vous n\'êtes rattaché à aucun établissement');
         self::assertSelectorNotExists('.etab-card');
     }

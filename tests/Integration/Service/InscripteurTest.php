@@ -10,6 +10,7 @@ use App\Enum\TypeNotification;
 use App\Repository\DemandeClientRepository;
 use App\Repository\NotificationRepository;
 use App\Repository\UtilisateurRepository;
+use App\Service\DemandesClient;
 use App\Service\Inscripteur;
 use App\Service\Notificateur;
 use App\Tests\Factory\EtablissementFactory;
@@ -102,7 +103,7 @@ final class InscripteurTest extends KernelTestCase
             $entityManager,
             self::getContainer()->get(UserPasswordHasherInterface::class),
             new Notificateur(self::getContainer()->get(UtilisateurRepository::class), $entityManager, $traducteur, $horloge),
-            $horloge,
+            self::getContainer()->get(DemandesClient::class),
         );
 
         try {

@@ -58,6 +58,18 @@ class UtilisateurRepository extends ServiceEntityRepository implements PasswordU
         return $requete->andWhere($roles)->getQuery()->getResult();
     }
 
+    /** Nombre de comptes actifs qui ont le rôle administrateur (le dernier ne peut pas supprimer son compte, F2.7). */
+    public function compterAdministrateursActifs(): int
+    {
+        return (int) $this->createQueryBuilder('utilisateur')
+            ->select('COUNT(utilisateur.id)')
+            ->where('utilisateur.actif = true')
+            ->andWhere('utilisateur.roles LIKE :role')
+            ->setParameter('role', '%'.json_encode(Utilisateur::ROLE_ADMIN).'%', Types::STRING)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function enregistrer(Utilisateur $utilisateur): void
     {
         $this->getEntityManager()->persist($utilisateur);

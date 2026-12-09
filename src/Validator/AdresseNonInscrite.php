@@ -6,7 +6,7 @@ namespace App\Validator;
 
 use Symfony\Component\Validator\Constraint;
 
-/** L'adresse e-mail n'est celle d'aucun compte (invitation, F2.5). */
+/** L'adresse e-mail n'est celle d'aucun autre compte (invitation, F2.5 ; « Mon compte », F2.7 : voir SaisieDUnCompte). */
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
 final class AdresseNonInscrite extends Constraint
 {

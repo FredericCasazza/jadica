@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F2.6** : Traitement des demandes client |
-| Fonctionnalité suivante, **à réaliser** | **F2.7** : Mon compte |
+| Dernière fonctionnalité terminée, **à vérifier** | **F2.7** : Mon compte |
+| Fonctionnalité suivante, **à réaliser** | **F2.8** : Gestion des utilisateurs |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -673,7 +673,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décision** (responsable du projet, analyse de F2.6) : la session est mise à jour avec les nouveaux rôles (option B). Un rôle gagné laisse la session ouverte et prend effet à la requête suivante ; un rôle retiré ou un compte désactivé ferment toujours la session.
 - **Fait aussi** (validé à l'analyse) : entrée « Demandes » (groupe « Référentiels ») avec le nombre de demandes en attente, administrateurs seulement ; confirmation avant d'accepter ou de refuser ; motif de refus limité à 500 caractères ; acceptation impossible si l'établissement demandé a été désactivé (la demande peut alors être refusée) ; historique paginé (20 par page) ; e-mail d'acceptation avec un lien vers l'accueil (les menus arrivent en F4.2).
 
-#### F2.7 ⬜ Mon compte
+#### F2.7 ✅ Mon compte
 
 - **Dépend de** : F2.6
 - **URL** : `/mon-compte`
@@ -685,7 +685,9 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
   - Préférences alimentaires : régime, allergies à signaler (14 cases).
   - Notifications (chefs et administrateurs) : types reçus.
   - Suppression du compte, après confirmation par mot de passe : supprime le compte et ses commandes.
-- **Critères** : [ ] changer d'e-mail vérifie l'unicité ; [ ] les préférences d'allergies sont utilisées par F4.2 et F4.3.
+- **Critères** : [x] changer d'e-mail vérifie l'unicité ; [x] les préférences d'allergies sont utilisées par F4.2 et F4.3 (`Utilisateur::getAllergenesSignalesDans()`, RG-20, prête et testée : F4.2 et F4.3 doivent l'appeler).
+- **Décisions** (responsable du projet, analyse de F2.7) : changer d'adresse e-mail demande le mot de passe actuel, sans lien de confirmation ; le dernier administrateur actif ne peut pas supprimer son compte ; une nouvelle demande est possible dès que l'utilisateur n'a pas accès aux menus et n'a aucune demande en attente (après un refus, mais aussi sans demande) ; 5 erreurs par minute au plus sur le mot de passe actuel, par compte.
+- **Fait aussi** (validé à l'analyse) : un formulaire « Profil » comme la maquette (identité, préférences alimentaires, notifications ; « Enregistrer » et « Annuler les changements »), puis des formulaires séparés pour la nouvelle demande, le mot de passe et la suppression (fenêtre de confirmation) ; notifications proposées selon les rôles (chef : commandes ; administrateur : tous les types), les autres types gardant leur réglage ; la session reste ouverte après un changement d'adresse ou de mot de passe, les autres sessions sont fermées ; un lien de réinitialisation en cours ne sert plus après un changement de mot de passe. Non repris de la maquette : téléphone, « Demander un changement » d'établissement, notifications client par e-mail ou SMS (point ouvert fermé).
 
 #### F2.8 ⬜ Gestion des utilisateurs
 
@@ -917,7 +919,6 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 | Fonctionnalité | Question |
 | --- | --- |
-| F2.7 | La maquette propose aussi, côté client, des notifications par e-mail : publication des menus, rappel la veille de la clôture, SMS. Elles ne sont pas retenues à ce jour. Le rappel avant clôture a été écarté explicitement. |
 | F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
 | F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
@@ -943,6 +944,27 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F2.7 Mon compte · Claude
+
+- **Réalisé** :
+  - `MonCompte` (service) : `modifierProfil()` (identité, régime, allergènes ; notifications reçues, les types que le compte ne peut pas recevoir gardant leur réglage), `changerMotDePasse()` (le lien de réinitialisation en cours ne sert plus), `peutSupprimer()` et `supprimer()` (commandes supprimées en une requête, `CommandeRepository::supprimerDeLUtilisateur()`, puis le compte ; demandes et notifications suivent par `ON DELETE CASCADE`, demandes traitées et invitations créées gardées sans auteur ; dernier administrateur actif refusé, `DernierAdministrateurException`).
+  - `DemandesClient::deposer()` : nouvelle demande (RG-14, `DemandeEnAttenteException`), compte verrouillé dans une transaction tenue à la main (comme `traiter()`, pour ne pas fermer l'EntityManager), notification `nouvelle_demande`. `Inscripteur` s'en sert désormais (plus de duplication) ; sa constante `LIEN_DEMANDES` est remplacée par la route.
+  - Formulaires : `ProfilType` sur l'objet `Form/Donnees/Profil` (le compte en session n'est jamais modifié par une saisie invalide ; mot de passe actuel exigé par le groupe `changement_email` seulement si l'adresse change), `MotDePasseActuelType` (contrainte `UserPassword`), `ModificationMotDePasseType`, `NouvelleDemandeType` (établissements actifs), `SuppressionCompteType`. `AdresseNonInscrite` accepte l'adresse du compte modifié (`SaisieDUnCompte`).
+  - `EssaisMotDePasse` : 5 erreurs par minute et par compte sur le mot de passe actuel (limiteur `mot_de_passe_actuel`) ; essais épuisés = mot de passe refusé sans être vérifié ; un succès remet à zéro.
+  - `CompteController` : `/mon-compte` (GET) et quatre envois POST (`/profil`, `/mot-de-passe`, `/demande`, `/suppression`) ; saisie invalide = page réaffichée en 422. Après un changement d'adresse ou de mot de passe, `Security::login()` garde la session ouverte ; les autres sessions sont fermées par `isEqualTo()`. Suppression : `Security::logout(false)` puis connexion avec un message.
+  - Entité : `Utilisateur::getTypesNotificationRecevables()` (§9) et `getAllergenesSignalesDans(Plat)` (RG-20, pour F4.2 et F4.3) ; `UtilisateurRepository::compterAdministrateursActifs()`, `AllergeneRepository::requeteParLibelle()`.
+  - Gabarit `compte/compte.html.twig` selon la maquette (sections, `grid2`, cases d'allergènes, interrupteurs, pied « Enregistrer » collant sur ordinateur) ; nouvelle demande placée dans la section « Établissement » par l'attribut `form` (pas de formulaire imbriqué) ; fenêtre de suppression rouverte d'elle-même après un mot de passe refusé (valeur `ouvert` du contrôleur Stimulus `dialogue`).
+  - Tests (452 au total, tous verts) : unitaires (types recevables par rôle, allergènes signalés), service (profil, réglages de notification gardés, mot de passe, suppression complète, dernier administrateur, `deposer()` et RG-14), parcours (13 : accès anonyme, affichage par rôle, profil, saisie invalide sans effet sur la session, unicité de l'e-mail, mot de passe exigé pour changer d'adresse, session gardée et connexion avec la nouvelle adresse, changement de mot de passe qui ferme l'autre session, limite des essais, nouvelle demande après refus, client validé refusé, CSRF, suppression, dernier administrateur désactivé entre l'affichage et l'envoi).
+  - Vérifié dans le navigateur (compte de test supprimé ensuite) : chef sans établissement (nouvelle demande proposée, deux notifications), enregistrement du profil, fenêtre de suppression rouverte avec l'erreur ; ordinateur en thème clair, mobile en thème sombre.
+- **Revue de F2.6** : voir l'entrée « Revue de F2.6 » plus bas.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) : voir F2.7 (§12). Le point ouvert sur les notifications client par e-mail ou SMS de la maquette est fermé : non retenues.
+- **Points d'attention pour la suite** :
+  - **F2.8** : reprendre `MonCompte::peutSupprimer()` et `compterAdministrateursActifs()` pour le critère « un administrateur ne peut pas se retirer son rôle ni se désactiver » ; supprimer un utilisateur depuis la gestion = `MonCompte::supprimer()` (commandes d'abord) ;
+  - **F4.2 et F4.3** : signaler les plats avec `Utilisateur::getAllergenesSignalesDans($plat)` (RG-20 : avertissement, sans blocage) ; penser à charger `allergenesASignaler` sans N+1 ;
+  - `Security::login()` après un changement d'adresse ou de mot de passe passe par `LoginSuccessEvent` : `derniereConnexion` est mise à jour à ce moment-là ;
+  - les tests qui comptent des essais limités vident `cache.rate_limiter` dans `setUp()` (les identifiants repartent de 1 à chaque test) ;
+  - deux changements d'adresse simultanés vers la même adresse finiraient, pour le second, en erreur 500 sur la contrainte unique (même cas rare que F2.3 et F2.5).
 
 ### 2026-12-09 · Revue de F2.6 Traitement des demandes client · Claude
 

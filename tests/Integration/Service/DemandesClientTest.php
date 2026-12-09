@@ -6,12 +6,17 @@ namespace App\Tests\Integration\Service;
 
 use App\Entity\DemandeClient;
 use App\Entity\Etablissement;
+use App\Entity\Notification;
 use App\Entity\Utilisateur;
 use App\Enum\StatutDemande;
+use App\Enum\TypeNotification;
 use App\Exception\DemandeDejaTraiteeException;
+use App\Exception\DemandeEnAttenteException;
 use App\Exception\EtablissementInactifException;
+use App\Repository\DemandeClientRepository;
 use App\Service\Courrier;
 use App\Service\DemandesClient;
+use App\Service\Notificateur;
 use App\Tests\Factory\DemandeClientFactory;
 use App\Tests\Factory\EtablissementFactory;
 use App\Tests\Factory\UtilisateurFactory;
@@ -67,6 +72,45 @@ final class DemandesClientTest extends KernelTestCase
         self::assertEmailHtmlBodyContains($email, 'Bonjour Camille,');
         self::assertEmailHtmlBodyContains($email, 'vous êtes désormais client de CSP Bellerive.');
         self::assertEmailTextBodyContains($email, 'http://localhost:8000/');
+    }
+
+    /** F2.7 : une demande déposée est en attente et prévient les administrateurs (§9). */
+    public function testDeposerCreeUneDemandeEnAttenteEtPrevientLesAdministrateurs(): void
+    {
+        $utilisateur = UtilisateurFactory::createOne(['prenom' => 'Camille', 'nom' => 'Martin']);
+        $etablissement = EtablissementFactory::createOne(['libelle' => 'CSP Bellerive']);
+
+        $demande = $this->service()->deposer($utilisateur, $etablissement);
+
+        $this->entityManager()->clear();
+        $enBase = $this->relire($demande);
+        self::assertTrue($enBase->isEnAttente());
+        self::assertSame($utilisateur->getId(), $enBase->getUtilisateur()->getId());
+        self::assertSame($etablissement->getId(), $enBase->getEtablissement()->getId());
+        $notifications = $this->entityManager()->getRepository(Notification::class)->findBy(['type' => TypeNotification::NouvelleDemande]);
+        self::assertCount(1, $notifications, 'Une notification par administrateur.');
+        self::assertSame($this->administrateur->getId(), $notifications[0]->getDestinataire()->getId());
+        self::assertSame('Camille Martin demande à rejoindre CSP Bellerive', $notifications[0]->getMessage());
+        self::assertSame('/gestion/demandes', $notifications[0]->getLien());
+    }
+
+    /** RG-14 : une seule demande en attente par utilisateur ; une demande refusée n'empêche pas d'en déposer une autre. */
+    public function testDeposerEstRefuseSiUneDemandeEstDejaEnAttente(): void
+    {
+        $demande = $this->demande();
+        $utilisateur = $demande->getUtilisateur();
+
+        try {
+            $this->service()->deposer($utilisateur, EtablissementFactory::createOne());
+            self::fail('RG-14 : une seule demande en attente.');
+        } catch (DemandeEnAttenteException) {
+        }
+        self::assertSame(1, DemandeClientFactory::count());
+
+        $this->service()->refuser($demande, $this->administrateur, null);
+        $nouvelle = $this->service()->deposer($utilisateur, EtablissementFactory::createOne());
+        self::assertTrue($nouvelle->isEnAttente());
+        self::assertSame(2, DemandeClientFactory::count());
     }
 
     public function testRefuserGardeLeMotifEtLeCommunique(): void
@@ -171,6 +215,8 @@ final class DemandesClientTest extends KernelTestCase
         $conteneur = self::getContainer();
         $service = new DemandesClient(
             $this->entityManager(),
+            $conteneur->get(DemandeClientRepository::class),
+            $conteneur->get(Notificateur::class),
             new Courrier($mailer, $conteneur->get(TranslatorInterface::class)),
             $conteneur->get(UrlGeneratorInterface::class),
             $conteneur->get(ClockInterface::class),

@@ -55,7 +55,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 | | Fonctionnalité |
 | --- | --- |
 | Dernière fonctionnalité terminée, **à vérifier** | **F1.5** : Utilisateur complet, demandes, invitations, notifications, paramètres |
-| Fonctionnalité suivante, **à réaliser** | **F1.6** : Import des données de l'ancienne application |
+| Fonctionnalité suivante, **à réaliser** | **F2.1** : Voters et contrôle d'accès |
+| Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
 ---
@@ -88,7 +89,7 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 - Un **chef cuisinier** consulte les commandes et prépare la production.
 - Un **administrateur** gère les menus, le catalogue de plats, les établissements, les périodes, les utilisateurs et les paramètres.
 
-L'ancienne application (Symfony 4.4, PHP 7.2, 2019-2020) est remplacée par une réécriture complète. Toutes ses données sont reprises (voir F1.6). Elle reste en production, sans nouvelle fonctionnalité, jusqu'à la bascule (F6.4).
+L'ancienne application (Symfony 4.4, PHP 7.2, 2019-2020) est remplacée par une réécriture complète. Toutes ses données sont reprises (voir F6.4). Elle reste en production, sans nouvelle fonctionnalité, jusqu'à la bascule (F6.5).
 
 **Hors périmètre** : paiement en ligne, prix et facturation, application mobile native, plusieurs plateaux par commande, mode de retrait (sur place ou à emporter), capacité par service, fiche établissement étendue (contrat, contact, horaires propres), validation des commandes par la cuisine.
 
@@ -491,7 +492,7 @@ Chaque chef et chaque administrateur choisit dans son compte les types qu'il re�
 | D-2 | Réservation possible d'un repas d'un autre établissement, ou d'un plat masqué | RG-3, `RepasVoter` (F4.3) |
 | D-3 | Suppression d'une commande après la date limite | RG-9 (F4.6) |
 | D-4 | Secrets SMTP et reCAPTCHA en clair en base, `.env` avec secrets versionné | Variables d'environnement (F0.6) |
-| D-5 | La duplication de repas recopie les liens entre plats et commandes | RG-12 (F3.8), nettoyage à l'import (F1.6) |
+| D-5 | La duplication de repas recopie les liens entre plats et commandes | RG-12 (F3.8), nettoyage à l'import (F6.4) |
 | D-6 | Date, période et établissements d'un repas non modifiables après création | F3.7 |
 | D-7 | Demande client jamais supprimée ni refusable | F2.6 |
 | D-8 | Requêtes N+1, purge qui charge toutes les commandes en mémoire | Repositories (§3), F6.2 |
@@ -612,31 +613,9 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 - **Description** : compléter `Utilisateur` (§6 ; `etablissement` existe depuis F1.4) ; entités `DemandeClient`, `Invitation`, `Notification`, `Parametre` ; enums `Regime`, `StatutDemande`, `TypeNotification`.
 - **Critères** : [x] migrations OK ; [x] la ligne unique de `Parametre` est créée par migration avec les valeurs par défaut.
 
-#### F1.6 ⬜ Import des données de l'ancienne application
+#### F1.6 Import des données : déplacée en F6.4
 
-- **Dépend de** : F1.5
-- **Description** : commande `2ca:import` qui lit l'ancienne base (connexion Doctrine secondaire `ancienne`, définie par `ANCIENNE_DATABASE_URL`) et écrit dans la nouvelle. Idempotente : elle vide les tables cibles avant d'importer.
-- **Correspondance** :
-
-| Ancienne table | Nouvelle | Points d'attention |
-| --- | --- | --- |
-| `user` | `utilisateur` | Rôles : `ROLE_USER` → `ROLE_UTILISATEUR`, `ROLE_CHIEF` → `ROLE_CHEF`. Mots de passe hashés repris tels quels. `reinit_token` ignoré. |
-| `establishment` | `etablissement` | `label` → `libelle`, `enable` → `actif` |
-| `period` | `periode` | `start_time` → `heure_debut`, `book_time_limit` → `delai_reservation` |
-| `dish_category` | `categorie_plat` | `dish_limit` → `limite_choix` ; `obligatoire` à faux, sauf la catégorie « Plat » |
-| `dish` (libellés) | `plat` | Un `Plat` par couple (libellé normalisé, catégorie), sans doublons |
-| `dish` (par repas) | `plat_repas` | Lien entre le repas et le plat dédoublonné ; `visible = 0` → non importé |
-| `meal` + `meal_establishment` | `repas` | `book_date_limit` → `date_limite`, `published` → `publie` |
-| `orders` + `orders_dish` | `commande` | `validation_date` non nulle → `validee`, sinon `brouillon`. `comment` → `remarque` (tronquée à 140). Liens vers des plats d'un **autre repas** ignorés et comptés (D-5). |
-| `customer_request` | `demande_client` | Statut `en_attente` |
-| `notification` | (non importé) | |
-| `configuration` | `parametre` | Seuls `session_max_idle_time` (secondes → minutes) et `orders_retention_days`. Les secrets ne sont pas repris. |
-
-- **Critères** :
-  - [ ] Rapport en fin d'import : nombre de lignes lues, importées et ignorées par table, avec la raison.
-  - [ ] Les comptages concordent avec l'ancienne base (hors lignes ignorées justifiées).
-  - [ ] Un ancien utilisateur se connecte avec son mot de passe actuel.
-  - [ ] Testée sur une copie de la base de production ; la copie n'est jamais versionnée.
+Décision du responsable du projet (2026-12-09) : l'import est développé une fois toutes les autres fonctionnalités terminées, sur le schéma définitif. Voir F6.4.
 
 ### Lot L2 : comptes et accès
 
@@ -879,11 +858,40 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 - **Description** : éditeur, hébergeur (OVH), données collectées, finalités, durées de conservation, droits des personnes ; aucun cookie autre que celui de session (pas de bandeau de consentement nécessaire).
 - **Critères** : [ ] liens présents dans le pied de page et sur la page de connexion.
 
-#### F6.4 ⬜ Recette complète et bascule
+#### F6.4 ⬜ Import des données de l'ancienne application
+
+- **Dépend de** : F6.3 (anciennement F1.6, déplacée pour viser le schéma définitif)
+- **Description** : commande `2ca:import` qui lit l'ancienne base (connexion Doctrine secondaire `ancienne`, définie par `ANCIENNE_DATABASE_URL`) et écrit dans la nouvelle. Idempotente : elle vide les tables cibles avant d'importer.
+- **Copie de la base de production** : dans le dossier `dump/` à la racine du projet, exclu de git (`.gitignore`). Ne jamais la committer ni la copier ailleurs dans le dépôt.
+- **Ancien schéma** : migrations du dépôt `2ca` (`src/Migrations/`). Les mots de passe y sont hachés avec l'algorithme `auto` (bcrypt ou argon2), vérifiables par le hacheur actuel.
+- **Correspondance** :
+
+| Ancienne table | Nouvelle | Points d'attention |
+| --- | --- | --- |
+| `user` | `utilisateur` | Rôles : `ROLE_USER` → `ROLE_UTILISATEUR`, `ROLE_CHIEF` → `ROLE_CHEF`. Mots de passe hashés repris tels quels. `reinit_token` ignoré. |
+| `establishment` | `etablissement` | `label` → `libelle`, `enable` → `actif` |
+| `period` | `periode` | `start_time` → `heure_debut`, `book_time_limit` → `delai_reservation` |
+| `dish_category` | `categorie_plat` | `dish_limit` → `limite_choix` ; `obligatoire` à faux, sauf la catégorie « Plat » |
+| `dish` (libellés) | `plat` | Un `Plat` par couple (libellé normalisé, catégorie), sans doublons |
+| `dish` (par repas) | `plat_repas` | Lien entre le repas et le plat dédoublonné ; `visible = 0` → non importé |
+| `meal` + `meal_establishment` | `repas` | `book_date_limit` → `date_limite`, `published` → `publie` |
+| `orders` + `order_dish` | `commande` | `validation_date` non nulle → `validee`, sinon `brouillon`. `comment` → `remarque` (tronquée à 140). Liens vers des plats d'un **autre repas** ignorés et comptés (D-5). |
+| `customer_request` | `demande_client` | Statut `en_attente` |
+| `notification` | (non importé) | |
+| `configuration` | `parametre` | Seuls `session_max_idle_time` (secondes → minutes) et `orders_retention_days`. Les secrets ne sont pas repris. |
+
+- **Critères** :
+  - [ ] Rapport en fin d'import : nombre de lignes lues, importées et ignorées par table, avec la raison.
+  - [ ] Les comptages concordent avec l'ancienne base (hors lignes ignorées justifiées).
+  - [ ] Un ancien utilisateur se connecte avec son mot de passe actuel.
+  - [ ] Testée sur une copie de la base de production ; la copie n'est jamais versionnée.
+- **Première analyse (2026-12-09, à revoir sur le schéma définitif)** : seconde connexion DBAL sans ORM ; écriture en DBAL dans une seule transaction (les entités remplacent les dates par l'heure courante, le workflow refuse les transitions sur des repas passés) ; identifiants d'origine conservés, sauf `plat` et `plat_repas` (dédoublonnage) ; lignes dont une donnée obligatoire est nulle dans l'ancienne base (repas sans période ou sans établissement, plat sans catégorie, commande sans utilisateur) ignorées et comptées ; confirmation avant d'effacer la nouvelle base. Questions à trancher : voir §13.
+
+#### F6.5 ⬜ Recette complète et bascule
 
 - **Dépend de** : toutes les fonctionnalités précédentes
 - **Description** :
-  1. Recette complète sur le sous-domaine, avec les données réelles importées (F1.6).
+  1. Recette complète sur le sous-domaine, avec les données réelles importées (F6.4).
   2. Sauvegarde de l'ancienne base et de l'ancien dossier.
   3. Choix d'un créneau sans repas réservable proche.
   4. Mise en maintenance de l'ancienne application.
@@ -904,8 +912,9 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 | F2.7 | La maquette propose aussi, côté client, des notifications par e-mail : publication des menus, rappel la veille de la clôture, SMS. Elles ne sont pas retenues à ce jour. Le rappel avant clôture a été écarté explicitement. |
 | F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
-| F1.6 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
-| F6.4 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
+| F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
+| F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) durée d'inactivité arrondie à la minute supérieure, lue dans la ligne `env = 'prod'` de `configuration` (une ligne par environnement) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
+| F6.5 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
 | F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires). |
 
 ---
@@ -924,6 +933,13 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F1.6 Import des données déplacée en F6.4 · Claude
+
+- **Décision du responsable du projet** : l'import est développé à la fin, sur le schéma définitif, plutôt que maintenant (aucune fonctionnalité n'en dépend avant la bascule, et le modèle évoluera encore). F1.6 devient F6.4 ; « Recette complète et bascule » devient F6.5. Les références à F1.6 dans les entrées plus anciennes de ce journal désignent désormais F6.4.
+- **Réalisé** : première analyse de l'import (ancien schéma lu dans les migrations du dépôt `2ca`), consignée dans F6.4 ; ses huit propositions sont au §13. Correction de la correspondance : la table de liaison s'appelle `order_dish`, pas `orders_dish`.
+- **Copie de la base de production** : déposée par le responsable du projet dans `dump/`, à la racine du projet, et exclue de git (`.gitignore`). Ne jamais la committer.
+- **Points d'attention pour la suite** : la copie peut servir avant F6.4 pour repérer, par de simples requêtes, des anomalies utiles à F2.6 (demandes périmées), F3.4 (plats en double) et F5.1 (volumes).
 
 ### 2026-12-09 · Revue de F1.5 Utilisateur complet, demandes, invitations, notifications, paramètres · Claude
 

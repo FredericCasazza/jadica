@@ -210,7 +210,9 @@ final class GestionUtilisateursTest extends WebTestCase
         $ferme = EtablissementFactory::createOne(['libelle' => 'CSP Fermé', 'actif' => false]);
         $compte = UtilisateurFactory::new()->client($ferme)->create();
 
-        $this->navigateur->submit($this->formulaireFiche($compte, ['utilisateur[nom]' => 'Durand']));
+        $formulaire = $this->formulaireFiche($compte, ['utilisateur[nom]' => 'Durand']);
+        self::assertSelectorTextSame('#utilisateur_etablissement option[selected]', 'CSP Fermé (désactivé)', 'Signalé comme désactivé.');
+        $this->navigateur->submit($formulaire);
 
         self::assertResponseRedirects($this->fiche($compte));
         self::assertSame('CSP Fermé', $this->relire($compte)->getEtablissement()?->getLibelle());
@@ -221,7 +223,8 @@ final class GestionUtilisateursTest extends WebTestCase
     {
         $page = $this->pageFiche($this->administrateur);
         self::assertSelectorExists('#utilisateur_role[disabled]');
-        self::assertSelectorExists('#utilisateur_actif[disabled]');
+        self::assertSelectorExists('#utilisateur_actif[disabled][aria-describedby="utilisateur_actif_help"]');
+        self::assertSelectorTextContains('#utilisateur_actif_help', 'Vous ne pouvez pas changer votre propre rôle');
         self::assertSelectorTextContains('.fiche-utilisateur', 'Vous ne pouvez pas changer votre propre rôle ni désactiver votre compte.');
         self::assertSelectorNotExists('dialog#supprimer-utilisateur', 'Suppression par « Mon compte ».');
         self::assertSelectorExists('.fiche-utilisateur a[href="/mon-compte"]');

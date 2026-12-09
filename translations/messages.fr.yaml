@@ -407,6 +407,7 @@ utilisateur:
         etablissement: Établissement
         etablissement_aide: Obligatoire pour un client ; il détermine les menus proposés.
         etablissement_aucun: Aucun établissement
+        etablissement_desactive: '%libelle% (désactivé)'
         actif: Compte actif
         actif_aide: Un compte désactivé ne peut plus se connecter ; ses commandes sont conservées.
         soi_meme: Vous ne pouvez pas changer votre propre rôle ni désactiver votre compte.

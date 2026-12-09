@@ -948,6 +948,16 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-10 · Revue de F2.8 Gestion des utilisateurs · Claude
+
+- **Conforme** : les deux critères sont remplis et testés (un administrateur ne change ni son rôle ni son statut sur sa fiche, envoi forgé compris, et ne s'y supprime pas ; liste sans N+1) ; chaque élément de la description et chaque décision de l'analyse est réalisé (liste filtrable et paginée par 20, filtres dans l'URL, fiche, suppression confirmée, matrice §5, acceptation d'office de la demande sans e-mail) ; RG-19 et RG-22 respectées ; logique dans `GestionUtilisateurs` et `SuppressionCompte` (transactions), contrôleur fin, accès par `GestionVoter`, saisie sur `FicheUtilisateur`, jetons CSRF, textes traduits. Tests complets (accès anonyme et par rôle en 403, 404, CSRF, saisies invalides, établissement désactivé, session de la personne modifiée). Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (comptes et établissements de test supprimés ensuite) : liste et filtres sur ordinateur en thème sombre et sur mobile en thème clair, fiche d'un client rattaché à un établissement désactivé.
+- **Défauts trouvés et corrigés** (gravité faible) :
+  - accessibilité : l'aide de l'interrupteur « Compte actif » (et, sur sa propre fiche, l'explication de son blocage) n'était pas reliée au champ ; `aria-describedby` ajouté ;
+  - l'établissement désactivé d'un compte, gardé dans la liste de la fiche, ne se distinguait pas des autres : il est affiché « Libellé (désactivé) » (`utilisateur.fiche.etablissement_desactive`).
+- **Tests ajoutés** : les deux corrections (libellé de l'établissement désactivé, `aria-describedby` de l'interrupteur).
+- **Remarques** (sans correction) : un compte rattaché à un établissement désactivé ne peut pas être retrouvé par le filtre d'établissement, qui ne propose que les actifs (à revoir avec F3.1 si souhaité) ; `?page=abc` répond 404 (comportement de `MapQueryParameter`, comme les autres listes).
+
 ### 2026-12-10 · F2.8 Gestion des utilisateurs · Claude
 
 - **Réalisé** :

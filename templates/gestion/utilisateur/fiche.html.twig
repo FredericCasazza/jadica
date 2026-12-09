@@ -40,7 +40,7 @@
                     {{ form_row(formulaire.etablissement) }}
                     <div class="field span2">
                         <label class="switch" for="{{ formulaire.actif.vars.id }}">
-                            {{ form_widget(formulaire.actif, {attr: {role: 'switch'}}) }}
+                            {{ form_widget(formulaire.actif, {attr: {role: 'switch', 'aria-describedby': formulaire.actif.vars.id ~ '_help'}}) }}
                             <span class="sw" aria-hidden="true"></span>
                             <span>{{ 'utilisateur.fiche.actif'|trans }}</span>
                         </label>

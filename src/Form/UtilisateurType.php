@@ -16,6 +16,7 @@ use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Fiche d'un utilisateur dans la gestion (F2.8) : identité, rôle, établissement, actif.
@@ -27,6 +28,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class UtilisateurType extends AbstractType
 {
+    public function __construct(private readonly TranslatorInterface $traducteur)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         /** @var Etablissement|null $actuel */
@@ -61,7 +66,10 @@ final class UtilisateurType extends AbstractType
                 'label' => 'utilisateur.fiche.etablissement',
                 'help' => 'utilisateur.fiche.etablissement_aide',
                 'placeholder' => 'utilisateur.fiche.etablissement_aucun',
-                'choice_label' => static fn (Etablissement $etablissement): string => $etablissement->getLibelle(),
+                // L'établissement actuel du compte, s'il est désactivé, est signalé comme tel.
+                'choice_label' => fn (Etablissement $etablissement): string => $etablissement->isActif()
+                    ? $etablissement->getLibelle()
+                    : $this->traducteur->trans('utilisateur.fiche.etablissement_desactive', ['%libelle%' => $etablissement->getLibelle()]),
                 // RG-19 : établissements actifs, plus l'établissement actuel du compte ; un autre identifiant est refusé.
                 'query_builder' => static fn (EtablissementRepository $depot) => $depot->requeteActifsEt($actuel),
                 'invalid_message' => 'utilisateur.etablissement_invalide',

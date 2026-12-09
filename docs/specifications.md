@@ -925,6 +925,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F1.5 Utilisateur complet, demandes, invitations, notifications, paramètres · Claude
+
+- **Conforme** : `composer qualite` passe (234 tests avant revue) ; `doctrine:schema:validate` OK ; les deux critères sont remplis (migration, ligne de `Parametre` créée par migration et testée) ; §6 respecté pour les cinq entités et les trois enums ; RG-14, RG-15, RG-16, RG-17, RG-22 testées, aux bornes pour les expirations ; seules les empreintes des jetons sont en base ; cascades à la suppression d'un utilisateur testées ; la page de connexion répond toujours (aucun écran dans F1.5) ; rien hors périmètre.
+- **Défaut trouvé** (mineur) : l'e-mail de `Utilisateur` n'avait pas de contrainte de longueur (celui de l'invitation l'a) : une adresse de plus de 180 caractères passait la validation et échouait en base (erreur 500 à l'inscription ou dans « Mon compte »). **Corrigé** : `Assert\Length(max: 180)`.
+- **Test ajouté** (235 au total) : contraintes de `Utilisateur` (e-mail à 180 et 181 caractères, e-mail invalide, prénom et nom vides ou de 61 caractères). Il échoue sans la correction.
+- **Point d'attention** (sans correction) : `Utilisateur::horodaterCreation()` (`PrePersist`) écrase toujours `dateCreation` par l'heure courante ; si l'import (F1.6) doit reprendre une date de l'ancienne base, il faudra le prévoir.
+
 ### 2026-12-09 · F1.5 Utilisateur complet, demandes, invitations, notifications, paramètres · Claude
 
 - **Réalisé** :

@@ -14,9 +14,23 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-/** Contraintes de validation des invitations, notifications et paramètres (§6). */
+/** Contraintes de validation des utilisateurs, invitations, notifications et paramètres (§6). */
 final class ValidationComptesTest extends KernelTestCase
 {
+    public function testLesChampsDeLUtilisateurSontControles(): void
+    {
+        $utilisateur = static fn (string $email, string $prenom, string $nom): Utilisateur => (new Utilisateur())->setEmail($email)->setPrenom($prenom)->setNom($nom);
+        $emailDe180 = str_repeat('a', 169).'@exemple.fr';
+
+        self::assertSame([], $this->erreurs($utilisateur($emailDe180, str_repeat('é', 60), str_repeat('é', 60))));
+        self::assertSame(
+            ['email', 'nom', 'prenom'],
+            array_keys($this->erreurs($utilisateur('a'.$emailDe180, str_repeat('é', 61), str_repeat('é', 61)))),
+            'Au-delà de 180 caractères, l\'e-mail ne tiendrait pas dans sa colonne.',
+        );
+        self::assertSame(['email', 'nom', 'prenom'], array_keys($this->erreurs($utilisateur('pas-un-email', '', ''))));
+    }
+
     public function testUneInvitationCompleteEstValide(): void
     {
         self::assertSame([], $this->erreurs($this->invitation(Utilisateur::ROLE_CLIENT, new Etablissement())));

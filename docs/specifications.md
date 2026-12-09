@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F1.1** : Établissements, périodes et catégories : entités |
-| Fonctionnalité suivante, **à réaliser** | **F1.2** : Allergènes et plats : entités |
+| Dernière fonctionnalité terminée, **à vérifier** | **F1.2** : Allergènes et plats : entités |
+| Fonctionnalité suivante, **à réaliser** | **F1.3** : Repas et plats proposés : entités |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
 ---
@@ -336,6 +336,8 @@ Référentiel fixe des 14 allergènes réglementaires, chargé par migration : g
 | labels | json | liste de valeurs de l'enum `LabelPlat` : `vegetarien`, `bio`, `local`, `maison`, `peche_durable` |
 | calories, proteines, glucides, lipides, sel | int / decimal, nullables | valeurs nutritionnelles par portion |
 | photo | string, nullable | nom du fichier |
+| forme | enum `FormeAssiette`, nullable | forme de l'illustration ; nulle = assiette neutre commune (`Plat::FORME_PAR_DEFAUT`) |
+| couleurs | json, nullable | trois couleurs `#RRGGBB` de l'illustration ; nul = `Plat::COULEURS_PAR_DEFAUT` |
 | actif | bool | un plat inactif n'est plus proposable dans un nouveau repas |
 
 ### Repas (`repas`)
@@ -584,11 +586,11 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 - **Description** : entités `Etablissement`, `Periode`, `CategoriePlat` (§6), repositories, migrations, fabriques Foundry.
 - **Critères** : [x] migrations sur base vide OK ; [x] fabriques utilisables dans les tests.
 
-#### F1.2 ⬜ Allergènes et plats : entités
+#### F1.2 ✅ Allergènes et plats : entités
 
 - **Dépend de** : F1.1
 - **Description** : entité `Allergene` + migration qui insère les 14 allergènes ; enum `LabelPlat` ; entité `Plat` (§6).
-- **Critères** : [ ] les 14 allergènes sont présents après migration ; [ ] un plat accepte plusieurs allergènes et labels.
+- **Critères** : [x] les 14 allergènes sont présents après migration ; [x] un plat accepte plusieurs allergènes et labels.
 
 #### F1.3 ⬜ Repas et plats proposés : entités
 
@@ -901,7 +903,6 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 | F2.8, §5 | La matrice de la maquette donne au chef le droit de créer et publier les menus. Le cahier des charges limite le chef à la consultation des commandes. Faut-il étendre ses droits ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
 | F1.6 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
-| F1.2, F3.4 | Illustration des plats : le composant `Assiette` attend une forme (`FormeAssiette`) et trois couleurs. Faut-il les stocker sur `Plat` (choisies dans la fiche plat) ou les déduire de la catégorie ? Option la plus simple : deux champs nullables sur `Plat`, avec une valeur par défaut par catégorie. |
 | F6.4 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
 | F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires). |
 
@@ -921,6 +922,27 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-09 · F1.2 Allergènes et plats : entités · Claude
+
+- **Réalisé** :
+  - Entité `Allergene` (`code` unique, `libelle`), en lecture seule pour Doctrine, sans création dans l'application. La migration `Version20261209094719` insère les 14 allergènes dans l'ordre réglementaire, avec les codes et libellés de la maquette ; la liste est recopiée dans la migration, sans dépendance au code de l'application.
+  - Enum `LabelPlat` (`vegetarien`, `bio`, `local`, `maison`, `peche_durable`), traduisible (`TranslatableInterface`, clés `label_plat.*` déjà présentes depuis F0.4).
+  - Entité `Plat` (§6) : libellé (débarrassé des espaces), catégorie obligatoire, description (vide = nulle), allergènes (table `plat_allergene`, sans doublon), labels (liste JSON sans doublon, `hasLabel()`), valeurs nutritionnelles facultatives et positives (kcal et grammes entiers ; sel en `decimal(4,2)`, chaîne en PHP, de 0 à 99,99), photo, actif, et illustration : `forme` et `couleurs` facultatives, avec `getFormeIllustration()` et `getCouleursIllustration()` qui retombent sur une assiette neutre commune.
+  - Repositories vides `AllergeneRepository`, `PlatRepository`.
+  - Fabriques `AllergeneFactory` (retrouve les allergènes existants : `parCodes('gluten', 'lait')`) et `PlatFactory` (`avecAllergenes()`, `avecLabels()`, `inactif()`).
+  - Tests (99 au total, tous verts) : les 14 allergènes présents, dans l'ordre, avec leurs libellés ; un plat enregistré et relu avec plusieurs allergènes, plusieurs labels, nutrition et illustration ; plat minimal relu ; allergènes partagés entre plats ; catégorie exigée en base ; chaque contrainte de validation aux bornes ; dédoublonnage ; illustration par défaut, dessinée sans erreur par `GenerateurAssiette` ; libellé traduit de chaque label. Couverture de 100 % sur `Plat` et `LabelPlat`.
+  - Migration vérifiée sur une base vide (montée, descente, remontée, `doctrine:schema:validate`, 14 lignes).
+- **Revue de F1.1** : voir l'entrée suivante.
+- **Décisions prises** (validées par le responsable du projet à l'analyse) :
+  - **illustration** : `forme` et `couleurs` facultatives sur `Plat` ; à défaut, une assiette neutre commune (`FormeAssiette::LegumeMix`, `#C9B79C`, `#E8DCC8`, `#7C9A4E`). Pas de défaut par catégorie (possible plus tard sans toucher aux données). Point retiré du §13, colonnes ajoutées au §6 ;
+  - pas d'unicité du libellé d'un plat : l'import (F1.6) dédoublonne lui-même ;
+  - kcal, protéines, glucides et lipides en entiers, sel en décimal à deux chiffres, comme dans la maquette.
+- **Points d'attention pour la suite** :
+  - pour afficher un plat : `<twig:Assiette :forme="plat.formeIllustration" :couleurs="plat.couleursIllustration" :libelle="plat.libelle" />` ;
+  - `Plat::getSel()` renvoie une chaîne (`'0.70'`) : la formater à l'affichage (`format_number`) ;
+  - les allergènes d'un plat sont chargés à la demande : une liste de plats (F3.4, F4.2) doit les joindre dans le repository (`addSelect`) pour éviter le N+1 ;
+  - la comparaison avec les allergènes du profil (RG-20) viendra avec `Utilisateur.allergenesASignaler` (F1.5).
 
 ### 2026-12-09 · Revue de F1.1 Établissements, périodes et catégories : entités · Claude
 

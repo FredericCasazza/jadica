@@ -14,6 +14,7 @@ use App\Tests\Factory\UtilisateurFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -129,6 +130,23 @@ final class InscriptionTest extends WebTestCase
             self::assertSelectorTextContains($selecteur, $message, $libelle);
         }
         self::assertSame(0, $this->utilisateurs()->count([]));
+    }
+
+    public function testLesValeursAuxBornesSontAcceptees(): void
+    {
+        $this->inscrire([
+            'inscription[prenom]' => str_repeat('é', 60),
+            'inscription[nom]' => str_repeat('n', 60),
+            'inscription[motDePasse][first]' => '12345678',
+            'inscription[motDePasse][second]' => '12345678',
+        ]);
+
+        self::assertResponseRedirects('/mon-compte');
+        $utilisateur = $this->utilisateurs()->trouverParEmail('camille.martin@exemple.fr');
+        self::assertNotNull($utilisateur);
+        self::assertSame(str_repeat('é', 60), $utilisateur->getPrenom());
+        self::assertSame(str_repeat('n', 60), $utilisateur->getNom());
+        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($utilisateur, '12345678'));
     }
 
     public function testUnJetonFauxEstRefuse(): void

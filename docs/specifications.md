@@ -941,6 +941,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-09 · Revue de F2.3 Inscription · Claude
+
+- **Conforme** : `composer qualite` passe (329 tests avant revue) ; les trois critères sont remplis et testés (adresse déjà utilisée, pot de miel, limite) ; RG-14 et RG-22 respectées, notifications `nouvelle_inscription` et `nouvelle_demande` aux administrateurs ; logique dans `Inscripteur` avec une transaction ; établissements actifs seulement (RG-19), identifiant d'un établissement désactivé refusé ; jeton CSRF propre au formulaire ; mot de passe haché ; e-mail stocké en minuscules ; textes dans les traductions. Rien hors périmètre.
+- **Vérifié dans le navigateur** (données de test locales, supprimées ensuite) : lien « Demander un accès » de la connexion ; formulaire vide refusé (422) avec les erreurs en français sous chaque champ ; inscription complète jusqu'à « Mon compte » avec la demande en attente ; compte sans rôle ni établissement, `derniereConnexion` renseignée, deux notifications pour l'administrateur avec leurs liens.
+- **Test manquant** (mineur) : les valeurs aux bornes acceptées n'étaient pas vérifiées (seules les valeurs refusées l'étaient). **Ajouté** : `InscriptionTest::testLesValeursAuxBornesSontAcceptees` (mot de passe de 8 caractères, prénom et nom de 60 caractères accentués). 330 tests.
+- **Remarques** (sans correction) : deux envois simultanés de la même adresse passeraient tous deux le contrôle d'unicité de l'entité, et le second finirait en erreur 500 sur la contrainte unique de la base (cas rare : Turbo désactive le bouton pendant l'envoi). La limite par adresse IP suppose que l'IP du visiteur est bien lue derrière le proxy OVH : à vérifier avec le point ouvert F0.6 (`trusted_proxies`), sinon tous les visiteurs partageraient la même limite.
+
 ### 2026-12-09 · F2.3 Inscription · Claude
 
 - **Réalisé** :

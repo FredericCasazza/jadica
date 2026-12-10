@@ -950,6 +950,14 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-10 · Revue de F3.1 Établissements · Claude
+
+- **Conforme** : les deux critères sont remplis et testés (libellé unique sans tenir compte des majuscules ni des accents, à la création comme à la modification ; établissement suspendu absent de l'inscription, de retour une fois réactivé) ; chaque élément de la description et chaque décision de l'analyse est réalisé (liste filtrable et paginée, filtres dans l'URL, panneau de création, fiche réduite, suspension et réactivation confirmées avec le nombre de comptes, filtre des utilisateurs avec les établissements désactivés) ; RG-19 respectée ; contrôleur fin, logique dans `GestionEtablissements`, accès par `GestionVoter::CATALOGUE`, saisie sur `SaisieEtablissement` (jamais sur l'entité), jetons CSRF, comptages en une requête (pas de N+1), textes traduits. Rien hors périmètre. Couverture des classes de F3.1 : 100 %. `composer qualite` vert.
+- **Vérifié dans le navigateur** (compte et établissement de test supprimés ensuite) : liste, panneau rouvert sur un libellé en double (« caserne MAGNAN » refusé face à « Caserne Magnan »), création, fiche, suspension par la fenêtre de confirmation ; ordinateur en thème sombre, liste filtrée « Inactifs » sur mobile en thème clair.
+- **Défaut trouvé et corrigé** (gravité faible, accessibilité) : à l'ouverture du panneau « Nouvel établissement », et surtout à sa réouverture sur une erreur, le focus allait au bouton de fermeture et non au champ à saisir ou à corriger. Le champ porte désormais `autofocus` (pris en compte par `showModal()`, sans effet au chargement de la page, le panneau étant fermé).
+- **Tests ajoutés** : `autofocus` du champ du panneau (attributs du champ conservés) ; sur la fiche, libellé vide refusé et jeton CSRF faux refusé sans toucher à l'établissement (seule la création les vérifiait).
+- **Remarque** (sans correction) : la page met environ 3 s à charger quand les tests tournent en même temps dans le conteneur ; un clic sur « Nouvel établissement » avant le chargement de Stimulus n'ouvre rien (comportement commun à tous les dialogues).
+
 ### 2026-12-10 · F3.1 Établissements · Claude
 
 - **Réalisé** :

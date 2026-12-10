@@ -30,7 +30,8 @@
                         {% for erreur in creation.vars.errors %}
                             <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
                         {% endfor %}
-                        {{ form_row(creation.libelle) }}
+                        {# autofocus : à l'ouverture du panneau (et à sa réouverture sur une erreur), le focus va au champ. #}
+                        {{ form_row(creation.libelle, {attr: creation.libelle.vars.attr|merge({autofocus: 'autofocus'})}) }}
                         <p class="small muted">{{ 'etablissement.nouveau_aide'|trans }}</p>
                         {{ form_rest(creation) }}
                     </div>

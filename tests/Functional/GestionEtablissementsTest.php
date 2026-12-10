@@ -157,6 +157,7 @@ final class GestionEtablissementsTest extends WebTestCase
     {
         $page = $this->page();
         self::assertSelectorExists('dialog#nouvel-etablissement.drawer');
+        self::assertSelectorExists('dialog#nouvel-etablissement input[name="etablissement[libelle]"][autofocus][maxlength="255"]', 'Focus sur le champ à l\'ouverture, attributs du champ conservés.');
 
         $this->navigateur->submit($page->filter('dialog#nouvel-etablissement form')->form(['etablissement[libelle]' => '  CSP Bellerive  ']));
 
@@ -207,6 +208,14 @@ final class GestionEtablissementsTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('form[name="etablissement"]', 'Un établissement porte déjà ce libellé.');
         self::assertSelectorTextContains('h1', 'CSP Bellerive', 'Une saisie refusée ne touche pas l\'établissement.');
+
+        $this->navigateur->submit($formulaire, ['etablissement[libelle]' => '   ']);
+        self::assertResponseStatusCodeSame(422, 'Libellé vide.');
+        self::assertSelectorTextContains('form[name="etablissement"]', 'Saisissez le nom de l\'établissement.');
+
+        $this->navigateur->request('POST', $this->fiche($etablissement), ['etablissement' => ['libelle' => 'CSP Pirate', '_token' => 'faux']]);
+        self::assertResponseStatusCodeSame(422, 'Jeton CSRF faux.');
+        self::assertSame('CSP Bellerive', $this->relire($etablissement)->getLibelle(), 'Une saisie refusée ne touche pas l\'établissement.');
 
         $this->navigateur->submit($formulaire, ['etablissement[libelle]' => 'CSP Bellerive-Centre']);
         self::assertResponseRedirects($this->fiche($etablissement));

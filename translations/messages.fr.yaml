@@ -578,6 +578,7 @@ repas:
     servi_dans: 'Servi dans : %etablissements%'
     publie: Publié
     brouillon: Brouillon
+    semaine_du: Semaine du %date%
     vide_titre: Aucun repas à venir
     vide_texte: Créez un repas pour une date, une période et un ou plusieurs établissements, puis composez-le.
     colonne:
@@ -641,6 +642,18 @@ repas:
         brouillon: Brouillon, invisible des convives.
         publie: Publié, visible des convives.
         sans_plat: Ajoutez au moins un plat avant de publier.
+        clos: 'La date limite est passée : publié, le menu reste visible mais n''est plus réservable.'
+        publier: Publier
+        publiee: Le repas est publié ; les convives de ses établissements le voient.
+        depublier: Dépublier
+        depubliee: Le repas est dépublié ; les convives ne le voient plus.
+        depublier_titre: Dépublier ce repas ?
+        depublier_texte: '{1} Ce repas a une commande en cours (validées : %validees%, brouillons : %brouillons%). Elle est conservée : son convive pourra encore l''annuler, mais plus la modifier ni la valider tant que le repas ne sera pas republié. Il n''est pas prévenu.|]1,Inf[ Ce repas a %count% commandes en cours (validées : %validees%, brouillons : %brouillons%). Elles sont conservées : leurs convives pourront encore les annuler, mais plus les modifier ni les valider tant que le repas ne sera pas republié. Ils ne sont pas prévenus.'
+        confirmation_requise: '{1} Ce repas a une commande en cours : confirmez la dépublication.|]1,Inf[ Ce repas a %count% commandes en cours : confirmez la dépublication.'
+        publier_semaine: Publier la semaine
+        publier_semaine_de: Publier la semaine du %date%
+        semaine_publiee: '{0} Aucun repas à publier dans la semaine du %semaine%.|{1} 1 repas publié dans la semaine du %semaine%.|]1,Inf[ %count% repas publiés dans la semaine du %semaine%.'
+        semaine_sans_plat: '{1} Resté en brouillon, faute de plat : %repas%.|]1,Inf[ %count% repas restés en brouillon, faute de plat : %repas%.'
     allergenes:
         titre: Allergènes présents dans ce menu
         aucun: Aucun

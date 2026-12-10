@@ -134,8 +134,38 @@
             <section class="panel" aria-labelledby="titre-publication">
                 <h2 id="titre-publication">{{ 'repas.publication.titre'|trans }}</h2>
                 <p>{{ (repas.publie ? 'repas.publication.publie' : 'repas.publication.brouillon')|trans }}</p>
-                {% if not repas.publiable %}
-                    <p class="muted">{{ 'repas.publication.sans_plat'|trans }}</p>
+                {% if clos %}
+                    <p class="small muted">{{ 'repas.publication.clos'|trans }}</p>
+                {% endif %}
+                {% if repas.publie %}
+                    {% set nombre = commandes.validees + commandes.brouillons %}
+                    {% if nombre > 0 %}
+                        <twig:DialogueConfirmation
+                            id="depublier-repas"
+                            titre="{{ 'repas.publication.depublier_titre'|trans }}"
+                            action="{{ path('gestion_repas_depublier', {id: repas.id}) }}"
+                            jeton="{{ jeton }}"
+                            libelleConfirmer="{{ 'repas.publication.depublier'|trans }}"
+                            :champs="{confirmation: 1}"
+                            :danger="true"
+                        >
+                            <twig:block name="declencheur"><twig:Bouton variante="ghost">{{ 'repas.publication.depublier'|trans }}</twig:Bouton></twig:block>
+                            <p>{{ 'repas.publication.depublier_texte'|trans({'%validees%': commandes.validees, '%brouillons%': commandes.brouillons, '%count%': nombre}) }}</p>
+                        </twig:DialogueConfirmation>
+                    {% else %}
+                        <form method="post" action="{{ path('gestion_repas_depublier', {id: repas.id}) }}">
+                            <input type="hidden" name="_token" value="{{ jeton }}">
+                            <twig:Bouton type="submit" variante="ghost">{{ 'repas.publication.depublier'|trans }}</twig:Bouton>
+                        </form>
+                    {% endif %}
+                {% elseif repas.publiable %}
+                    <form method="post" action="{{ path('gestion_repas_publier', {id: repas.id}) }}">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        <twig:Bouton type="submit" icone="eye">{{ 'repas.publication.publier'|trans }}</twig:Bouton>
+                    </form>
+                {% else %}
+                    <p class="muted" id="publication-impossible">{{ 'repas.publication.sans_plat'|trans }}</p>
+                    <twig:Bouton type="button" icone="eye" disabled aria-describedby="publication-impossible">{{ 'repas.publication.publier'|trans }}</twig:Bouton>
                 {% endif %}
             </section>
 

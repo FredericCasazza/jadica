@@ -6,10 +6,13 @@ namespace App\Tests\Integration\Service;
 
 use App\Entity\CategoriePlat;
 use App\Entity\Repas;
+use App\Exception\DepublicationNonConfirmeeException;
 use App\Exception\PlatNonProposableException;
+use App\Exception\RepasNonPubliableException;
 use App\Form\Donnees\SaisieRepas;
 use App\Service\GestionRepas;
 use App\Tests\Factory\CategoriePlatFactory;
+use App\Tests\Factory\CommandeFactory;
 use App\Tests\Factory\EtablissementFactory;
 use App\Tests\Factory\PeriodeFactory;
 use App\Tests\Factory\PlatFactory;
@@ -150,6 +153,93 @@ final class GestionRepasTest extends KernelTestCase
 
         self::assertSame(['Entrée', 'Goûter', 'Dessert'], array_map(static fn (array $g): string => $g['categorie']->getLibelle(), $composition), 'Fromage, suspendu et vide, n\'y est pas.');
         self::assertSame([0, 1, 1], array_map(static fn (array $g): int => \count($g['plats']), $composition));
+    }
+
+    /** F3.6 : publier un repas ; sans plat, il reste en brouillon. */
+    public function testPublierUnRepas(): void
+    {
+        $vide = RepasFactory::createOne();
+        $complet = RepasFactory::new()->avecPlats(PlatFactory::createOne())->create();
+
+        $this->service()->publier($complet);
+        try {
+            $this->service()->publier($vide);
+            self::fail('Un repas sans plat ne se publie pas.');
+        } catch (RepasNonPubliableException) {
+        }
+        $this->entityManager()->clear();
+
+        self::assertTrue($this->relire($complet)->isPublie());
+        self::assertFalse($this->relire($vide)->isPublie());
+    }
+
+    /**
+     * F3.6 : dépublier un repas sans commande en cours se fait d'emblée ; avec des commandes (brouillon ou validée),
+     * il faut confirmer. Les commandes annulées ne comptent pas ; les commandes sont conservées.
+     */
+    public function testDepublierUnRepasAvecDesCommandesDemandeUneConfirmation(): void
+    {
+        $sansCommande = RepasFactory::new()->publie()->avecPlats(PlatFactory::createOne())->create();
+        $avecAnnulee = RepasFactory::new()->publie()->avecPlats(PlatFactory::createOne())->create();
+        CommandeFactory::new()->annulee()->create(['repas' => $avecAnnulee]);
+        $commande = RepasFactory::new()->publie()->avecPlats(PlatFactory::createOne())->create();
+        CommandeFactory::new()->validee()->create(['repas' => $commande]);
+        CommandeFactory::new()->validee()->create(['repas' => $commande]);
+        CommandeFactory::createOne(['repas' => $commande]);
+        CommandeFactory::new()->annulee()->create(['repas' => $commande]);
+
+        self::assertSame(['validees' => 2, 'brouillons' => 1], $this->service()->compterCommandesEnCours($commande));
+        self::assertSame(['validees' => 0, 'brouillons' => 0], $this->service()->compterCommandesEnCours($sansCommande));
+
+        $this->service()->depublier($sansCommande, false);
+        $this->service()->depublier($avecAnnulee, false);
+        try {
+            $this->service()->depublier($commande, false);
+            self::fail('Confirmation exigée.');
+        } catch (DepublicationNonConfirmeeException $refus) {
+            self::assertSame(3, $refus->commandes);
+        }
+        $this->entityManager()->clear();
+        self::assertFalse($this->relire($sansCommande)->isPublie());
+        self::assertFalse($this->relire($avecAnnulee)->isPublie());
+        self::assertTrue($this->relire($commande)->isPublie(), 'Non confirmé : toujours publié.');
+
+        $this->service()->depublier($this->relire($commande), true);
+        $this->entityManager()->clear();
+        self::assertFalse($this->relire($commande)->isPublie());
+        self::assertSame(4, CommandeFactory::count(['repas' => $commande->getId()]), 'Commandes conservées.');
+    }
+
+    /**
+     * F3.6 : « Publier la semaine » publie les repas non publiés du lundi au dimanche qui ont des plats, y compris ceux
+     * dont la date limite est passée ; ceux sans plat restent en brouillon et sont signalés.
+     */
+    public function testPublierUneSemaine(): void
+    {
+        $plat = PlatFactory::createOne();
+        $lundi = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-14')]);
+        $dimanche = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-20')]);
+        $sansPlat = RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-16')]);
+        $dejaPublie = RepasFactory::new()->publie()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-17')]);
+        $semaineAvant = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-13')]);
+        $semaineApres = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-21')]);
+        $clos = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-15'), 'dateLimite' => new \DateTimeImmutable('2020-01-01 10:00')]);
+        $this->entityManager()->clear();
+
+        $bilan = $this->service()->publierSemaine(new \DateTimeImmutable('2026-12-14'));
+
+        self::assertEqualsCanonicalizing([$lundi->getId(), $clos->getId(), $dimanche->getId()], array_map(static fn (Repas $r): ?int => $r->getId(), $bilan->publies));
+        self::assertSame([$sansPlat->getId()], array_map(static fn (Repas $r): ?int => $r->getId(), $bilan->sansPlat));
+        $this->entityManager()->clear();
+        foreach ([$lundi, $dimanche, $clos, $dejaPublie] as $publie) {
+            self::assertTrue($this->relire($publie)->isPublie());
+        }
+        foreach ([$sansPlat, $semaineAvant, $semaineApres] as $brouillon) {
+            self::assertFalse($this->relire($brouillon)->isPublie());
+        }
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service()->publierSemaine(new \DateTimeImmutable('2026-12-15'));
     }
 
     private function relire(Repas $repas): Repas

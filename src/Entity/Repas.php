@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Exception\RepasNonPubliableException;
 use App\Kernel;
 use App\Repository\RepasRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -158,6 +159,27 @@ class Repas
         $this->publie = $publie;
 
         return $this;
+    }
+
+    /**
+     * F3.6 : le repas devient visible des convives de ses établissements (RG-2, RG-3). Une date limite déjà passée
+     * n'empêche pas la publication (décision de F3.6 : le menu s'affiche, clos).
+     *
+     * @throws RepasNonPubliableException si le repas n'a aucun plat (critère de F3.5)
+     */
+    public function publier(): static
+    {
+        if (!$this->isPubliable()) {
+            throw new RepasNonPubliableException();
+        }
+
+        return $this->setPublie(true);
+    }
+
+    /** F3.6 : le repas n'est plus visible des convives ; ses commandes sont conservées, annulables seulement (RG-3, CommandeVoter). */
+    public function depublier(): static
+    {
+        return $this->setPublie(false);
     }
 
     /** @return Collection<int, PlatRepas> */

@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F3.5** : Création et composition d'un repas |
-| Fonctionnalité suivante, **à réaliser** | **F3.6** : Publication |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.6** : Publication |
+| Fonctionnalité suivante, **à réaliser** | **F3.7** : Modification et suppression d'un repas |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -752,11 +752,13 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F3.5) : (1) entrée « Menus » de la barre latérale vers une liste simple `/gestion/repas` (repas à venir, par date, paginés, bouton « Nouveau repas »), que le planning de F3.8 remplacera ; (2) le critère « sans plat, pas de publication » est porté par `Repas::isPubliable()`, testée ici ; le bouton « Publier » vient avec F3.6 ; (3) la date limite saisie à la main ne peut pas tomber après le début du repas (date + heure de début de la période) ; une date déjà passée reste permise (clôture anticipée) ; (4) un repas ne peut pas être créé à une date passée.
 - **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GESTION_CATALOGUE`), groupe « Activité » de la barre latérale ; création sur une page (établissement coché d'office s'il n'y en a qu'un actif ; périodes et établissements actifs seulement, RG-19) ; unicité contrôlée par la contrainte `RepasSansDoublon` (message qui nomme les établissements déjà servis ; reprise par F3.7 avec le repas exclu) ; fiche en page plutôt qu'en panneau : date, période et établissements en lecture seule (modifiables en F3.7), catégories actives dans l'ordre de la composition plus les suspendues qui ont encore des plats, ajout par recherche parmi les fiches actives de la catégorie (cadre Turbo, 8 résultats), « Monter » / « Descendre », plat du jour (RG-21) et suggestion du chef (un plat par catégorie) en boutons à bascule, retrait, allergènes présents ; chaque action est un formulaire POST rafraîchi en place par Turbo (morphing, défilement conservé) ; liste `/gestion/repas` : repas à partir d'aujourd'hui, par date puis période, 20 par page, sans N+1. Pas de création de fiche plat depuis l'éditeur (lien vers « Nouvelle fiche plat »), pas de limite de choix par repas (elle est portée par la catégorie, F3.3).
 
-#### F3.6 ⬜ Publication
+#### F3.6 ✅ Publication
 
 - **Dépend de** : F3.5
 - **Description** : publier ou dépublier un repas ; publier toute une semaine en une fois (depuis le planning).
-- **Critères** : [ ] un repas dépublié disparaît immédiatement côté client ; [ ] dépublier un repas avec des commandes demande une confirmation.
+- **Critères** : [x] un repas dépublié disparaît immédiatement côté client (`RepasVoter::RESERVER` exige un repas publié, `CommandeVoter` s'y appuie : plus de réservation, de modification ni de validation, l'annulation reste possible) ; [x] dépublier un repas avec des commandes demande une confirmation (dialogue avec le nombre de commandes validées et de brouillons ; le serveur refuse une dépublication non confirmée : `DepublicationNonConfirmeeException`).
+- **Décisions** (responsable du projet, analyse de F3.6) : (1) « Publier la semaine » depuis la liste `/gestion/repas`, groupée par semaine, en attendant le planning ; F3.8 reprendra `GestionRepas::publierSemaine()` ; (2) une date limite passée n'empêche pas de publier (le menu s'affiche, clos ; la fiche le signale) ; (3) dépublier conserve les commandes, sans e-mail ni notification aux convives ; republier les rend de nouveau modifiables.
+- **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GestionVoter::CATALOGUE`) ; boutons « Publier » et « Dépublier » dans le panneau « Publication » de la fiche, « Publier » désactivé avec la raison s'il n'y a pas de plat (refus aussi côté serveur : `RepasNonPubliableException`) ; « Publier la semaine » publie les repas non publiés du lundi au dimanche qui ont des plats, laisse les autres en brouillon et les nomme dans un message ; le bouton n'apparaît que sur une semaine qui a un brouillon ; semaine ISO dans l'adresse (`/gestion/repas/semaine/{annee}-S{semaine}/publier`, semaine inexistante : 404) ; pas de « dépublier la semaine ».
 
 #### F3.7 ⬜ Modification et suppression d'un repas
 
@@ -935,6 +937,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | --- | --- |
 | F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
+| F4.5, F5.2 | Depuis F3.6, un repas dépublié garde ses commandes (validées comprises), que leurs convives peuvent encore annuler. Faut-il les afficher dans « Mes commandes » et les compter dans la synthèse de production (RG-11 ne regarde que le statut « validée ») ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
@@ -960,6 +963,24 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-10 · F3.6 Publication · Claude
+
+- **Réalisé** :
+  - `Repas::publier()` (refuse un repas sans plat : `RepasNonPubliableException`) et `Repas::depublier()`.
+  - `GestionRepas` : `publier()`, `depublier(repas, confirme)` (`DepublicationNonConfirmeeException` si des commandes en cours ne sont pas confirmées), `publierSemaine(lundi)` (une écriture ; bilan `PublicationSemaine` : repas publiés, repas sans plat), `compterCommandesEnCours()`.
+  - `CommandeRepository::compterEnCoursDuRepas()` (validées et brouillons, une requête, annulées exclues) ; `RepasRepository::trouverNonPubliesDeLaSemaine()` (plats proposés chargés avec, une requête).
+  - `RepasController` : `POST /gestion/repas/{id}/publier`, `/depublier` (champ `confirmation`), `/gestion/repas/semaine/{annee}-S{semaine}/publier` (jeton CSRF `repas`) ; liste groupée par semaine (un panneau par semaine, « Publier la semaine ») ; fiche : panneau « Publication » (boutons, dialogue de confirmation, repas clos signalé).
+  - Composant `DialogueConfirmation` : propriété `champs` (champs cachés ajoutés à l'envoi). Styles `.semaine-repas` ; traductions.
+- **Revue de F3.5** : voir l'entrée « Revue de F3.5 » ci-dessous (commit 08ce4f9).
+- **Critères** : les deux sont remplis et testés. Pas de migration (colonne `publie` de F1.3).
+- **Tests** : unitaire (publier, sans plat refusé, dépublier) ; dépôt (semaine : bornes lundi-dimanche, repas publiés exclus, plats chargés) ; service (publication, refus sans plat, comptage par statut, confirmation exigée, commandes conservées, semaine avec repas sans plat, déjà publié, autres semaines et date limite passée, lundi exigé) ; fonctionnels (`PublicationRepasTest` : accès anonyme et 403 pour utilisateur, client et chef, publier puis dépublier, bouton désactivé et requête forgée sans plat, repas clos publié et signalé, dialogue avec le nombre de commandes, dépublication non confirmée refusée puis confirmée, CSRF, repas inexistant, semaines 53 et 00 inexistantes, liste groupée par semaine, publication d'une semaine et messages). Le critère « disparaît côté client » s'appuie aussi sur `RepasVoterTest` et `CommandeVoterTest` (repas non publié : ni réservation, ni modification, ni validation).
+- **Vérifié dans le navigateur** (compte, plat, repas et commande de test supprimés ensuite) : liste groupée par semaine, « Publier la semaine » (un publié, un sans plat signalé), dialogue de dépublication avec une commande validée puis confirmation (commande conservée), en thème clair sur ordinateur ; liste sur mobile en thème sombre, sans défilement horizontal. En développement, la barre d'outils de Symfony masque le second message en bas de l'écran ; sans elle, les deux s'empilent.
+- **Décisions prises** : voir F3.6 au §12.
+- **Points d'attention pour la suite** :
+  - F3.7 : modifier la date, la période ou les établissements d'un repas publié le laisse publié ; supprimer un repas qui a des commandes validées est refusé (RG-13) : on le dépublie, avec la confirmation de F3.6.
+  - F3.8 : le planning reprendra `GestionRepas::publierSemaine()` et la route de la semaine ; la liste groupée par semaine pourra disparaître.
+  - Un repas dépublié garde ses commandes : F4.5 (« Mes commandes ») et F5.x devront décider de leur affichage (la synthèse de production ne prend que les commandes validées, RG-11, sans regarder la publication).
 
 ### 2026-12-10 · Revue de F3.5 Création et composition d'un repas · Claude
 

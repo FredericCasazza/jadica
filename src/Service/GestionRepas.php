@@ -8,9 +8,13 @@ use App\Entity\CategoriePlat;
 use App\Entity\Plat;
 use App\Entity\PlatRepas;
 use App\Entity\Repas;
+use App\Exception\DepublicationNonConfirmeeException;
 use App\Exception\PlatNonProposableException;
+use App\Exception\RepasNonPubliableException;
 use App\Form\Donnees\SaisieRepas;
 use App\Repository\CategoriePlatRepository;
+use App\Repository\CommandeRepository;
+use App\Repository\RepasRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -18,7 +22,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * leur ordre dans chaque catégorie, plat du jour (RG-21) et suggestion du chef (un plat par catégorie au plus) ; date
  * limite calculée (RG-1) ou saisie à la main.
  *
- * Le repas est créé non publié (RG-2) ; la publication vient avec F3.6, la modification de la date, de la période et
+ * Le repas est créé non publié (RG-2) ; publication et dépublication d'un repas ou d'une semaine (F3.6) ; la modification de la date, de la période et
  * des établissements et la suppression avec F3.7 (RG-13).
  */
 final readonly class GestionRepas
@@ -27,6 +31,8 @@ final readonly class GestionRepas
         private EntityManagerInterface $entityManager,
         private CalculateurDateLimite $calculateur,
         private CategoriePlatRepository $categories,
+        private RepasRepository $repas,
+        private CommandeRepository $commandes,
     ) {
     }
 
@@ -94,6 +100,70 @@ final readonly class GestionRepas
     {
         $repas->basculerSuggestion($platPropose);
         $this->entityManager->flush();
+    }
+
+    /**
+     * F3.6 : le repas devient visible des convives (RG-2, RG-3).
+     *
+     * @throws RepasNonPubliableException si le repas n'a aucun plat
+     */
+    public function publier(Repas $repas): void
+    {
+        $repas->publier();
+        $this->entityManager->flush();
+    }
+
+    /**
+     * F3.6 : le repas disparaît aussitôt des écrans des convives, et ses commandes ne peuvent plus être modifiées ni
+     * validées, seulement annulées (RG-3, RepasVoter, CommandeVoter). Elles sont conservées, sans avis aux convives, et
+     * redeviennent modifiables si le repas est republié (décision de F3.6).
+     *
+     * @throws DepublicationNonConfirmeeException si le repas a des commandes en cours et que ce n'est pas confirmé
+     */
+    public function depublier(Repas $repas, bool $confirme): void
+    {
+        $commandes = array_sum($this->compterCommandesEnCours($repas));
+        if ($commandes > 0 && !$confirme) {
+            throw new DepublicationNonConfirmeeException($commandes);
+        }
+
+        $repas->depublier();
+        $this->entityManager->flush();
+    }
+
+    /**
+     * F3.6 : publie, en une écriture, les repas non publiés de la semaine qui commence ce lundi ; ceux qui n'ont aucun
+     * plat restent en brouillon et sont signalés. Les repas dont la date limite est passée sont publiés aussi (décision
+     * de F3.6).
+     */
+    public function publierSemaine(\DateTimeImmutable $lundi): PublicationSemaine
+    {
+        if ('1' !== $lundi->format('N')) {
+            throw new \InvalidArgumentException('La semaine commence un lundi.');
+        }
+
+        $publies = [];
+        $sansPlat = [];
+        foreach ($this->repas->trouverNonPubliesDeLaSemaine($lundi) as $repas) {
+            if ($repas->isPubliable()) {
+                $publies[] = $repas->publier();
+            } else {
+                $sansPlat[] = $repas;
+            }
+        }
+        $this->entityManager->flush();
+
+        return new PublicationSemaine($publies, $sansPlat);
+    }
+
+    /**
+     * F3.6 : commandes en cours du repas, annoncées avant de le dépublier.
+     *
+     * @return array{validees: int, brouillons: int}
+     */
+    public function compterCommandesEnCours(Repas $repas): array
+    {
+        return $this->commandes->compterEnCoursDuRepas($repas);
     }
 
     /** RG-1 : date limite modifiée à la main (bornée par SaisieDateLimite). */

@@ -527,6 +527,19 @@ turbo-frame:empty { display: none; }
 
 .recalculer { margin-top: 10px; display: grid; gap: 8px; justify-items: start; }
 
+/* Liste des repas groupée par semaine, avec « Publier la semaine » (F3.6). */
+.semaine-repas + .semaine-repas { margin-top: 24px; }
+.semaine-tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 10px;
+
+    & h2 { font-size: 19px; margin: 0; }
+}
+
 @media (max-width: 640px) {
     .ed-list li { flex-wrap: wrap; }
     .ed-actions { width: 100%; }

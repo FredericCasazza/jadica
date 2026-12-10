@@ -1,8 +1,9 @@
 {#
     Dialogue de confirmation d'une action irréversible, en <dialog> natif.
     Le bloc « declencheur » contient le bouton qui ouvre le dialogue ; la confirmation envoie un formulaire POST protégé par CSRF.
+    « champs » : champs cachés ajoutés à l'envoi (par exemple {confirmation: 1}, F3.6).
 #}
-{% props id, titre, action, jeton, libelleConfirmer, danger = false %}
+{% props id, titre, action, jeton, libelleConfirmer, danger = false, champs = {} %}
 <div data-controller="dialogue" class="dialogue">
     <span data-action="click->dialogue#ouvrir">{% block declencheur %}{% endblock %}</span>
     <dialog class="modal" id="{{ id }}" data-dialogue-target="dialogue" aria-labelledby="{{ id }}-titre" {{ attributes }}>
@@ -15,6 +16,7 @@
             <button type="button" class="btn ghost" data-action="dialogue#fermer">{{ 'commun.retour'|trans }}</button>
             <form method="post" action="{{ action }}">
                 <input type="hidden" name="_token" value="{{ jeton }}">
+                {% for nom, valeur in champs %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}
                 <button type="submit" class="btn {{ danger ? 'danger' : 'primary' }}">{{ libelleConfirmer }}</button>
             </form>
         </div>

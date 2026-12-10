@@ -10,6 +10,7 @@ use App\Entity\Periode;
 use App\Entity\Plat;
 use App\Entity\PlatRepas;
 use App\Entity\Repas;
+use App\Exception\RepasNonPubliableException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -240,6 +241,24 @@ final class RepasTest extends TestCase
 
         $repas->retirerPlatPropose($salade);
         self::assertFalse($repas->isPubliable());
+    }
+
+    /** F3.6 : publier puis dépublier ; un repas sans plat n'est pas publié (critère de F3.5). */
+    public function testPublierEtDepublier(): void
+    {
+        $repas = new Repas();
+        try {
+            $repas->publier();
+            self::fail('Un repas sans plat ne se publie pas.');
+        } catch (RepasNonPubliableException) {
+            self::assertFalse($repas->isPublie());
+        }
+
+        $repas->proposerPlat($this->plat(new CategoriePlat()));
+        self::assertTrue($repas->publier()->isPublie());
+        self::assertTrue($repas->publier()->isPublie(), 'Publier deux fois ne change rien.');
+        self::assertFalse($repas->depublier()->isPublie());
+        self::assertFalse($repas->depublier()->isPublie());
     }
 
     /** Début du repas : sa date à l'heure de début de la période, heure de Paris (borne de la date limite, F3.5). */

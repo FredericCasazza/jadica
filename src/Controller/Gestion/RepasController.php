@@ -8,7 +8,9 @@ use App\Entity\CategoriePlat;
 use App\Entity\Plat;
 use App\Entity\PlatRepas;
 use App\Entity\Repas;
+use App\Exception\DepublicationNonConfirmeeException;
 use App\Exception\PlatNonProposableException;
+use App\Exception\RepasNonPubliableException;
 use App\Form\DateLimiteType;
 use App\Form\Donnees\SaisieDateLimite;
 use App\Form\Donnees\SaisieRepas;
@@ -33,7 +35,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Repas (F3.5), réservés aux administrateurs : liste des repas à venir (en attendant le planning de F3.8), création
  * (date, période, établissements), fiche de composition (plats proposés par catégorie, ordre, plat du jour, suggestion
- * du chef, date limite).
+ * du chef, date limite) ; publication et dépublication d'un repas, publication d'une semaine (F3.6).
  *
  * Chaque action de la fiche est un petit formulaire POST qui revient à la fiche : Turbo la rafraîchit en place
  * (morphing, défilement conservé), sans ancre ni JavaScript propre.
@@ -64,8 +66,24 @@ final class RepasController extends AbstractController
         $pages = max(1, (int) ceil($total / self::PAR_PAGE));
         $page = min(max(1, $page), $pages);
 
+        // Regroupement par semaine ISO (F3.6) : chaque groupe a son bouton « Publier la semaine ».
+        $semaines = [];
+        foreach ($this->repas->rechercherAVenir($aujourdhui, self::PAR_PAGE, ($page - 1) * self::PAR_PAGE) as $ligne) {
+            $date = $ligne['repas']->getDate() ?? throw new \LogicException('Repas sans date.');
+            $cle = $date->format('o-W');
+            $semaines[$cle] ??= [
+                'lundi' => $date->modify('monday this week'),
+                'annee' => (int) $date->format('o'),
+                'semaine' => (int) $date->format('W'),
+                'lignes' => [],
+                'aPublier' => false,
+            ];
+            $semaines[$cle]['lignes'][] = $ligne;
+            $semaines[$cle]['aPublier'] = $semaines[$cle]['aPublier'] || !$ligne['repas']->isPublie();
+        }
+
         return $this->render('gestion/repas/liste.html.twig', [
-            'lignes' => $this->repas->rechercherAVenir($aujourdhui, self::PAR_PAGE, ($page - 1) * self::PAR_PAGE),
+            'semaines' => array_values($semaines),
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
@@ -126,6 +144,60 @@ final class RepasController extends AbstractController
         $this->addFlash('ok', $this->traducteur->trans('repas.date_limite.recalculee'));
 
         return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+    }
+
+    #[Route('/gestion/repas/{id<\d+>}/publier', name: 'gestion_repas_publier', methods: ['POST'])]
+    public function publier(#[MapEntity(id: 'id')] Repas $repas, Request $request): Response
+    {
+        $this->verifierJeton($request);
+        try {
+            $this->gestion->publier($repas);
+            $this->addFlash('ok', $this->traducteur->trans('repas.publication.publiee'));
+        } catch (RepasNonPubliableException) {
+            $this->addFlash('err', $this->traducteur->trans('repas.publication.sans_plat'));
+        }
+
+        return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+    }
+
+    /** Dépublication (F3.6) : confirmée par le champ « confirmation » du dialogue quand le repas a des commandes. */
+    #[Route('/gestion/repas/{id<\d+>}/depublier', name: 'gestion_repas_depublier', methods: ['POST'])]
+    public function depublier(#[MapEntity(id: 'id')] Repas $repas, Request $request): Response
+    {
+        $this->verifierJeton($request);
+        try {
+            $this->gestion->depublier($repas, '1' === $request->getPayload()->getString('confirmation'));
+            $this->addFlash('ok', $this->traducteur->trans('repas.publication.depubliee'));
+        } catch (DepublicationNonConfirmeeException $refus) {
+            $this->addFlash('err', $this->traducteur->trans('repas.publication.confirmation_requise', ['%count%' => $refus->commandes]));
+        }
+
+        return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+    }
+
+    /** « Publier la semaine » (F3.6) depuis la liste, en attendant le planning de F3.8 : semaine ISO (lundi au dimanche). */
+    #[Route('/gestion/repas/semaine/{annee<\d{4}>}-S{semaine<\d{1,2}>}/publier', name: 'gestion_repas_publier_semaine', methods: ['POST'])]
+    public function publierSemaine(int $annee, int $semaine, Request $request): Response
+    {
+        $this->verifierJeton($request);
+        $lundi = new \DateTimeImmutable('today', new \DateTimeZone(Kernel::FUSEAU))->setISODate($annee, $semaine);
+        if ($lundi->format('o-W') !== \sprintf('%d-%02d', $annee, $semaine)) {
+            throw $this->createNotFoundException('Semaine inexistante.');
+        }
+
+        $bilan = $this->gestion->publierSemaine($lundi);
+        $this->addFlash('ok', $this->traducteur->trans('repas.publication.semaine_publiee', [
+            '%count%' => \count($bilan->publies),
+            '%semaine%' => $lundi->format('d/m/Y'),
+        ]));
+        if ([] !== $bilan->sansPlat) {
+            $this->addFlash('err', $this->traducteur->trans('repas.publication.semaine_sans_plat', [
+                '%count%' => \count($bilan->sansPlat),
+                '%repas%' => implode(', ', array_map(static fn (Repas $repas): string => ($repas->getDate()?->format('d/m') ?? '').' '.$repas->getPeriode()?->getLibelle(), $bilan->sansPlat)),
+            ]));
+        }
+
+        return $this->redirectToRoute('gestion_repas_liste');
     }
 
     /**
@@ -231,6 +303,8 @@ final class RepasController extends AbstractController
             'composition' => $this->gestion->composition($repas),
             'dateLimite' => $dateLimite,
             'calculee' => $this->gestion->dateLimiteCalculee($repas),
+            'commandes' => $this->gestion->compterCommandesEnCours($repas),
+            'clos' => $repas->isDateLimiteAtteinte($this->horloge->now()),
         ], new Response(status: $statut));
     }
 }

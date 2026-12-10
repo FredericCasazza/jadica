@@ -1,10 +1,13 @@
 {#
-    Repas à venir (F3.5), en attendant le planning de la semaine (F3.8, décision de l'analyse de F3.5).
-    Variables : lignes (page courante : repas, plats, platDuJour), page, pages, total.
+    Repas à venir (F3.5), en attendant le planning de la semaine (F3.8, décision de l'analyse de F3.5), groupés par
+    semaine avec « Publier la semaine » (F3.6).
+    Variables : semaines (page courante : lundi, annee, semaine, lignes [repas, plats, platDuJour], aPublier), page,
+    pages, total.
 #}
 {% extends 'espaces/gestion.html.twig' %}
 
 {% set rubrique = 'repas' %}
+{% set jeton = csrf_token(constant('App\\Controller\\Gestion\\RepasController::JETON_CSRF')) %}
 
 {% block title %}{{ 'repas.titre'|trans }} · {{ parent() }}{% endblock %}
 
@@ -17,46 +20,60 @@
         <twig:Lien href="{{ path('gestion_repas_creer') }}" variante="primary" icone="plus">{{ 'repas.nouveau'|trans }}</twig:Lien>
     </div>
 
-    {% if lignes is empty %}
+    {% if semaines is empty %}
         <div class="panel">
             <twig:EtatVide icone="cal" titre="{{ 'repas.vide_titre'|trans }}" texte="{{ 'repas.vide_texte'|trans }}" niveau="2" />
         </div>
     {% else %}
-        <div class="panel flush scroll">
-            <table class="tbl dense stack liste-repas">
-                <caption class="sr-only">{{ 'repas.titre'|trans }}</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'repas.colonne.repas'|trans }}</th>
-                        <th scope="col">{{ 'repas.colonne.etablissements'|trans }}</th>
-                        <th scope="col">{{ 'repas.colonne.plat_du_jour'|trans }}</th>
-                        <th scope="col" class="num">{{ 'repas.colonne.plats'|trans }}</th>
-                        <th scope="col">{{ 'repas.colonne.date_limite'|trans }}</th>
-                        <th scope="col">{{ 'repas.colonne.statut'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for ligne in lignes %}
-                        {% set repas = ligne.repas %}
-                        <tr>
-                            <td>
-                                <a href="{{ path('gestion_repas', {id: repas.id}) }}"><b>{{ repas.date|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize }}</b></a>
-                                <span class="muted"> · {{ repas.periode.libelle }}</span>
-                            </td>
-                            <td data-l="{{ 'repas.colonne.etablissements'|trans }}">{{ repas.etablissements|map(e => e.libelle)|join(', ') }}</td>
-                            <td data-l="{{ 'repas.colonne.plat_du_jour'|trans }}">
-                                {% if ligne.platDuJour %}{{ ligne.platDuJour.libelle }}{% else %}<span class="muted">—</span>{% endif %}
-                            </td>
-                            <td data-l="{{ 'repas.colonne.plats'|trans }}" class="num">{{ ligne.plats }}</td>
-                            <td data-l="{{ 'repas.colonne.date_limite'|trans }}">{{ repas.dateLimite|format_datetime(pattern: "d MMM y, H 'h' mm", locale: 'fr') }}</td>
-                            <td data-l="{{ 'repas.colonne.statut'|trans }}">
-                                <span class="chip {{ repas.publie ? 'green' : 'ochre' }}">{{ (repas.publie ? 'repas.publie' : 'repas.brouillon')|trans }}</span>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+        {% for groupe in semaines %}
+            {% set titreSemaine = 'repas.semaine_du'|trans({'%date%': groupe.lundi|format_date(pattern: 'd MMMM y', locale: 'fr')}) %}
+            <section class="semaine-repas" aria-labelledby="semaine-{{ groupe.annee }}-{{ groupe.semaine }}">
+                <div class="semaine-tete">
+                    <h2 id="semaine-{{ groupe.annee }}-{{ groupe.semaine }}">{{ titreSemaine }}</h2>
+                    {% if groupe.aPublier %}
+                        <form method="post" action="{{ path('gestion_repas_publier_semaine', {annee: groupe.annee, semaine: groupe.semaine}) }}">
+                            <input type="hidden" name="_token" value="{{ jeton }}">
+                            <twig:Bouton type="submit" variante="ghost" taille="sm" icone="eye" aria-label="{{ 'repas.publication.publier_semaine_de'|trans({'%date%': groupe.lundi|format_date(pattern: 'd MMMM y', locale: 'fr')}) }}">{{ 'repas.publication.publier_semaine'|trans }}</twig:Bouton>
+                        </form>
+                    {% endif %}
+                </div>
+                <div class="panel flush scroll">
+                    <table class="tbl dense stack liste-repas">
+                        <caption class="sr-only">{{ titreSemaine }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'repas.colonne.repas'|trans }}</th>
+                                <th scope="col">{{ 'repas.colonne.etablissements'|trans }}</th>
+                                <th scope="col">{{ 'repas.colonne.plat_du_jour'|trans }}</th>
+                                <th scope="col" class="num">{{ 'repas.colonne.plats'|trans }}</th>
+                                <th scope="col">{{ 'repas.colonne.date_limite'|trans }}</th>
+                                <th scope="col">{{ 'repas.colonne.statut'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ligne in groupe.lignes %}
+                                {% set repas = ligne.repas %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ path('gestion_repas', {id: repas.id}) }}"><b>{{ repas.date|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize }}</b></a>
+                                        <span class="muted"> · {{ repas.periode.libelle }}</span>
+                                    </td>
+                                    <td data-l="{{ 'repas.colonne.etablissements'|trans }}">{{ repas.etablissements|map(e => e.libelle)|join(', ') }}</td>
+                                    <td data-l="{{ 'repas.colonne.plat_du_jour'|trans }}">
+                                        {% if ligne.platDuJour %}{{ ligne.platDuJour.libelle }}{% else %}<span class="muted">—</span>{% endif %}
+                                    </td>
+                                    <td data-l="{{ 'repas.colonne.plats'|trans }}" class="num">{{ ligne.plats }}</td>
+                                    <td data-l="{{ 'repas.colonne.date_limite'|trans }}">{{ repas.dateLimite|format_datetime(pattern: "d MMM y, H 'h' mm", locale: 'fr') }}</td>
+                                    <td data-l="{{ 'repas.colonne.statut'|trans }}">
+                                        <span class="chip {{ repas.publie ? 'green' : 'ochre' }}">{{ (repas.publie ? 'repas.publie' : 'repas.brouillon')|trans }}</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endfor %}
         <twig:Pagination route="gestion_repas_liste" :page="page" :pages="pages" :total="total" />
     {% endif %}
 {% endblock %}

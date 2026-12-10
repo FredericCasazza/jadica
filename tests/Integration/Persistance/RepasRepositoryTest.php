@@ -68,6 +68,29 @@ final class RepasRepositoryTest extends KernelTestCase
         self::assertNull($this->depot()->trouverFiche((int) $repas->getId() + 100));
     }
 
+    /** F3.6 : repas non publiés du lundi au dimanche, plats proposés chargés avec eux (pas de N+1). */
+    public function testLesRepasNonPubliesDUneSemaineSontTrouvesAvecLeursPlats(): void
+    {
+        $plat = PlatFactory::createOne();
+        $mardi = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-15')]);
+        $lundi = RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-14')]);
+        $dimanche = RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-20')]);
+        RepasFactory::new()->publie()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-16')]);
+        RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-13')]);
+        RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-21')]);
+        $this->entityManager()->clear();
+
+        $trouves = $this->depot()->trouverNonPubliesDeLaSemaine(new \DateTimeImmutable('2026-12-14'));
+
+        self::assertSame([$lundi->getId(), $mardi->getId(), $dimanche->getId()], array_map(static fn ($r): ?int => $r->getId(), $trouves));
+        foreach ($trouves as $repas) {
+            $plats = $repas->getPlatsProposes();
+            self::assertInstanceOf(PersistentCollection::class, $plats);
+            self::assertTrue($plats->isInitialized());
+        }
+        self::assertCount(1, $trouves[1]->getPlatsProposes());
+    }
+
     public function testLesRepasAVenirSontTriesEtPaginesSansRequeteParLigne(): void
     {
         $dejeuner = PeriodeFactory::new()->dejeuner()->create();

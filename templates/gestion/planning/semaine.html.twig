@@ -26,7 +26,7 @@
             {% if grille.brouillons > 0 %}
                 <form method="post" action="{{ path('gestion_repas_publier_semaine', semaine) }}">
                     <input type="hidden" name="_token" value="{{ jeton }}">
-                    <twig:Bouton type="submit" variante="primary" icone="eye">{{ 'planning.publier'|trans({'%count%': grille.brouillons}) }}</twig:Bouton>
+                    <twig:Bouton type="submit" variante="primary" icone="eye">{{ (filtre ? 'planning.publier_tous' : 'planning.publier')|trans({'%count%': grille.brouillons}) }}</twig:Bouton>
                 </form>
             {% elseif grille.repas is not empty and grille.repas|filter(r => not r.publie) is empty %}
                 <span class="chip green"><twig:Icone nom="check" taille="14" />{{ 'planning.semaine_publiee'|trans }}</span>

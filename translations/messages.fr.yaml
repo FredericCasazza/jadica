@@ -690,6 +690,7 @@ planning:
     tous_etablissements: Tous les établissements
     desactive: (désactivé)
     publier: '{1} Publier 1 brouillon|]1,Inf[ Publier %count% brouillons'
+    publier_tous: '{1} Publier 1 brouillon (tous établissements)|]1,Inf[ Publier %count% brouillons (tous établissements)'
     semaine_publiee: Semaine publiée
     dupliquer: Dupliquer la semaine
     dupliquer_precedente: Dupliquer la semaine précédente

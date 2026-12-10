@@ -178,15 +178,22 @@ class RepasRepository extends ServiceEntityRepository
         return $date->format('Y-m-d').'|'.$periode;
     }
 
-    /** Planning (F3.8) : nombre de repas entre deux dates incluses (la semaine précédente a-t-elle des repas à dupliquer ?). */
-    public function compterEntre(\DateTimeImmutable $du, \DateTimeImmutable $au): int
+    /**
+     * Planning (F3.8) : nombre de repas entre deux dates incluses, tous établissements confondus (la semaine précédente
+     * a-t-elle des repas à dupliquer ? combien de brouillons « Publier la semaine » publiera-t-il ?) ; $publie : tous
+     * les repas (nul), les publiés ou les brouillons.
+     */
+    public function compterEntre(\DateTimeImmutable $du, \DateTimeImmutable $au, ?bool $publie = null): int
     {
-        return (int) $this->createQueryBuilder('repas')
+        $requete = $this->createQueryBuilder('repas')
             ->select('COUNT(repas.id)')
             ->where('repas.date BETWEEN :du AND :au')
             ->setParameter('du', $du, Types::DATE_IMMUTABLE)
-            ->setParameter('au', $au, Types::DATE_IMMUTABLE)
-            ->getQuery()
-            ->getSingleScalarResult();
+            ->setParameter('au', $au, Types::DATE_IMMUTABLE);
+        if (null !== $publie) {
+            $requete->andWhere('repas.publie = :publie')->setParameter('publie', $publie);
+        }
+
+        return (int) $requete->getQuery()->getSingleScalarResult();
     }
 }

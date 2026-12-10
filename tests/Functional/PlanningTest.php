@@ -221,6 +221,30 @@ final class PlanningTest extends WebTestCase
     }
 
     /**
+     * Revue de F3.8 : filtré, le planning annonce les brouillons que « Publier la semaine » publiera vraiment, ceux de
+     * tous les établissements, et le dit.
+     */
+    public function testPublierLaSemaineFiltreeAnnonceTousLesEtablissements(): void
+    {
+        $plat = PlatFactory::createOne();
+        $magnan = EtablissementFactory::createOne(['libelle' => 'Magnan']);
+        $nice = EtablissementFactory::createOne(['libelle' => 'Nice']);
+        RepasFactory::new()->publie()->avecPlats($plat)->pour($magnan)->create(['date' => new \DateTimeImmutable('2026-12-17')]);
+        $brouillonNice = RepasFactory::new()->avecPlats($plat)->pour($nice)->create(['date' => new \DateTimeImmutable('2026-12-18')]);
+
+        $page = $this->page(self::PAGE.'?etablissement='.$magnan->getId());
+        self::assertSelectorTextContains('.g-head', 'Publier 1 brouillon (tous établissements)');
+        self::assertSelectorNotExists('.g-head .chip', 'La semaine n\'est pas toute publiée.');
+        $this->navigateur->submit($page->selectButton('Publier 1 brouillon (tous établissements)')->form());
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toasts', '1 repas publié dans la semaine du 14/12/2026.');
+        self::assertTrue($this->relire($brouillonNice)->isPublie());
+
+        $this->page(self::PAGE);
+        self::assertSelectorTextNotContains('.g-head', '(tous établissements)');
+    }
+
+    /**
      * Critères de F3.8 : dupliquer une semaine copie chaque repas au même jour et pour la même période, en brouillon,
      * sans commande ; les cases déjà servies et les plats suspendus sont signalés.
      */

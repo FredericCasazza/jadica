@@ -69,7 +69,7 @@ final class PlanningSemaineTest extends KernelTestCase
         self::assertSame([$jeudiNice->getId()], array_map(static fn ($r): ?int => $r->getId(), $filtree['lignes'][0]['cases'][3]['repas']));
         self::assertFalse($filtree['lignes'][0]['cases'][3]['creable']);
         self::assertTrue($filtree['lignes'][1]['cases'][4]['creable'], 'Filtré : Nice n\'a pas de repas le vendredi soir.');
-        self::assertSame(1, $filtree['brouillons']);
+        self::assertSame(4, $filtree['brouillons'], 'Revue de F3.8 : « Publier la semaine » publie les brouillons de tous les établissements, même filtré.');
 
         $this->expectException(\InvalidArgumentException::class);
         $this->service()->construire(new \DateTimeImmutable('2026-12-15'));

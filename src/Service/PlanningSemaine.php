@@ -19,7 +19,7 @@ use Symfony\Component\Clock\ClockInterface;
  * Lignes : les périodes actives (RG-19), plus les périodes suspendues qui ont un repas dans la semaine, dans l'ordre
  * d'affichage. Une case peut contenir plusieurs repas (l'unicité porte sur l'établissement) ; elle est « créable » si
  * elle n'est pas passée et qu'un établissement actif n'y est pas encore servi (filtré : cet établissement).
- * Trois requêtes : repas de la semaine, périodes actives, établissements actifs.
+ * Quatre requêtes : repas de la semaine, périodes actives, établissements actifs, brouillons de la semaine.
  */
 final readonly class PlanningSemaine
 {
@@ -37,7 +37,8 @@ final readonly class PlanningSemaine
      *     lignes: list<array{periode: Periode, cases: list<array{date: \DateTimeImmutable, repas: list<Repas>, creable: bool, passe: bool}>}>,
      *     repas: list<Repas>,
      *     brouillons: int,
-     * } brouillons : repas non publiés d'aujourd'hui au dimanche
+     * } brouillons : repas non publiés d'aujourd'hui au dimanche, de tous les établissements quel que soit le filtre,
+     *   comme « Publier la semaine » (revue de F3.8)
      */
     public function construire(\DateTimeImmutable $lundi, ?Etablissement $filtre = null): array
     {
@@ -93,8 +94,9 @@ final readonly class PlanningSemaine
             'jours' => $jours,
             'lignes' => $lignes,
             'repas' => $repas,
-            // Brouillons que « Publier la semaine » peut publier : d'aujourd'hui au dimanche (revue de F3.6).
-            'brouillons' => \count(array_filter($repas, static fn (Repas $r): bool => !$r->isPublie() && $r->getDate()?->format('Y-m-d') >= $aujourdhui)),
+            // Brouillons que « Publier la semaine » publiera : d'aujourd'hui (revue de F3.6) au dimanche, pour tous les
+            // établissements, même filtré (revue de F3.8).
+            'brouillons' => $this->repas->compterEntre(new \DateTimeImmutable(max($lundi->format('Y-m-d'), $aujourdhui)), $lundi->modify('+6 days'), false),
         ];
     }
 }

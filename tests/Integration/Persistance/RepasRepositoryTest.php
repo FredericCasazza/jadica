@@ -140,7 +140,7 @@ final class RepasRepositoryTest extends KernelTestCase
         $nice = EtablissementFactory::createOne();
         $mardi = new \DateTimeImmutable('2030-03-12');
         RepasFactory::new()->pour($magnan, $nice)->create(['date' => $mardi, 'periode' => $dejeuner]);
-        RepasFactory::new()->pour($nice)->create(['date' => $mardi, 'periode' => $diner]);
+        RepasFactory::new()->publie()->pour($nice)->create(['date' => $mardi, 'periode' => $diner]);
         RepasFactory::new()->pour($magnan)->create(['date' => new \DateTimeImmutable('2030-03-18'), 'periode' => $dejeuner]);
 
         $occupations = $this->depot()->trouverOccupationsEntre(new \DateTimeImmutable('2030-03-11'), new \DateTimeImmutable('2030-03-17'));
@@ -155,6 +155,8 @@ final class RepasRepositoryTest extends KernelTestCase
         self::assertSame(2, $this->depot()->compterEntre(new \DateTimeImmutable('2030-03-11'), new \DateTimeImmutable('2030-03-17')));
         self::assertSame(1, $this->depot()->compterEntre(new \DateTimeImmutable('2030-03-18'), new \DateTimeImmutable('2030-03-18')), 'Bornes incluses.');
         self::assertSame(0, $this->depot()->compterEntre(new \DateTimeImmutable('2030-03-19'), new \DateTimeImmutable('2030-03-25')));
+        self::assertSame(1, $this->depot()->compterEntre(new \DateTimeImmutable('2030-03-11'), new \DateTimeImmutable('2030-03-17'), false), 'Revue de F3.8 : les brouillons seulement.');
+        self::assertSame(1, $this->depot()->compterEntre(new \DateTimeImmutable('2030-03-11'), new \DateTimeImmutable('2030-03-17'), true), 'Les publiés seulement.');
     }
 
     /**

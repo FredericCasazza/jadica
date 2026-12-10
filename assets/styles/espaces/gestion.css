@@ -537,17 +537,133 @@ turbo-frame:empty { display: none; }
 
 .recalculer { margin-top: 10px; display: grid; gap: 8px; justify-items: start; }
 
-/* Liste des repas groupée par semaine, avec « Publier la semaine » (F3.6). */
-.semaine-repas + .semaine-repas { margin-top: 24px; }
-.semaine-tete {
+/* Planning des menus (F3.8) : maquette .tabs, .weeknav, .legend-i, .planner, .pl-* ; grille en tableau. */
+.row-g { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    & a {
+        padding: 12px 4px;
+        margin-right: 18px;
+        margin-bottom: -1px;
+        border-bottom: 2px solid transparent;
+        font-weight: 600;
+        font-size: 15px;
+        color: var(--muted);
+        text-decoration: none;
+        white-space: nowrap;
+
+        &:hover { color: var(--ink); }
+        &.on { color: var(--ink); border-color: var(--terra); }
+    }
+}
+
+.planning-filtres { justify-content: space-between; }
+.planning-filtre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.weeknav { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.wk-l { font-weight: 600; font-size: 14px; padding: 0 8px; white-space: nowrap; }
+
+.legend-i {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-bottom: 10px;
+    gap: 6px;
+    margin: 0;
+    color: var(--ink2);
 
-    & h2 { font-size: 19px; margin: 0; }
+    & span { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-left: 12px; }
+}
+
+.dot-pub { background: var(--ok-soft); border: 1px solid var(--ok); }
+.dot-draft { background: var(--ochre-soft); border: 1px dashed var(--ochre); }
+
+.planning-vide { margin-bottom: 16px; text-align: center; }
+.planning-vide-action { display: flex; justify-content: center; margin-top: 4px; }
+
+.planner-cadre { overflow-x: auto; padding-bottom: 8px; }
+
+.planner {
+    width: 100%;
+    min-width: 860px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 6px;
+
+    & thead td { width: 96px; }
+    & th { text-align: left; font-weight: inherit; }
+}
+
+.pl-day {
+    padding: 4px 6px 8px;
+
+    & span { font-size: 13px; color: var(--muted); }
+    & b { font: 600 22px var(--serif); }
+    &.today b { color: var(--terra); }
+}
+
+.pl-svc {
+    font: italic 500 15px var(--serif);
+    color: var(--ink2);
+    padding: 12px 4px;
+    vertical-align: top;
+
+    & small { display: block; font: 12.5px var(--sans); color: var(--muted); }
+}
+
+.pl-case {
+    height: 124px;
+    padding: 0;
+    vertical-align: top;
+
+    & > * + * { margin-top: 6px; }
+    &.vide { border: 1px dashed var(--line2); border-radius: var(--r2); vertical-align: middle; text-align: center; }
+    &.vide.passe { background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--line) 60%, transparent) 8px 9px); }
+}
+
+.pl-cell {
+    min-height: 124px;
+    border-radius: var(--r2);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color .15s;
+
+    &:hover { border-color: var(--accent); }
+    &.pub { border-color: color-mix(in srgb, var(--ok) 45%, var(--paper)); }
+    &.pub .pl-st { color: var(--ok); }
+    &.draft { background: var(--ochre-soft); border: 1px dashed var(--ochre); }
+    /* Ocre foncé sur fond ocre clair : contraste AA du statut. */
+    &.draft .pl-st { color: color-mix(in srgb, var(--ochre) 70%, var(--ink)); }
+    .pl-case:has(> .pl-cell + .pl-cell) & { min-height: 0; }
+}
+
+.pl-st { font-size: 12.5px; font-weight: 700; }
+.pl-pdj { font-weight: 600; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.pl-meta { font-size: 12.5px; color: var(--muted); margin-top: auto; }
+.pl-sites { font-size: 12.5px; color: var(--ink2); overflow-wrap: anywhere; }
+
+.pl-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--accent);
+    font-weight: 600;
+    padding: 10px;
+    border-radius: var(--r);
+    text-decoration: none;
+
+    &:hover { background: var(--sage-soft); }
 }
 
 @media (max-width: 640px) {

@@ -17,8 +17,8 @@ use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
- * Repas (F3.5) : unicité date + période + établissement, fiche chargée en une requête, liste des repas à venir
- * paginée sans N+1.
+ * Repas (F3.5) : unicité date + période + établissement, fiche chargée en une requête ; repas d'une semaine sans N+1,
+ * cases occupées et nombre de repas (F3.8).
  */
 final class RepasRepositoryTest extends KernelTestCase
 {
@@ -91,35 +91,70 @@ final class RepasRepositoryTest extends KernelTestCase
         self::assertCount(1, $trouves[1]->getPlatsProposes());
     }
 
-    public function testLesRepasAVenirSontTriesEtPaginesSansRequeteParLigne(): void
+    /**
+     * Planning (F3.8) : repas du lundi au dimanche, par date puis dans l'ordre des périodes, avec période,
+     * établissements, plats proposés, fiches et catégories chargés en une requête ; filtrés par établissement.
+     */
+    public function testLesRepasDUneSemaineSontChargesEnUneRequete(): void
     {
         $dejeuner = PeriodeFactory::new()->dejeuner()->create();
         $diner = PeriodeFactory::new()->diner()->create();
-        $blanquette = PlatFactory::createOne(['libelle' => 'Blanquette']);
-        $aujourdhui = new \DateTimeImmutable('2026-12-10');
-        RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-09'), 'periode' => $dejeuner]);
-        $dinerDu10 = RepasFactory::createOne(['date' => $aujourdhui, 'periode' => $diner]);
-        $dejeunerDu10 = RepasFactory::new()->avecPlats($blanquette, PlatFactory::createOne())->pour(EtablissementFactory::createOne(['libelle' => 'Nice']), EtablissementFactory::createOne(['libelle' => 'Antibes']))->create(['date' => $aujourdhui, 'periode' => $dejeuner]);
-        $dejeunerDu11 = RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-11'), 'periode' => $dejeuner]);
+        $magnan = EtablissementFactory::createOne(['libelle' => 'Magnan']);
+        $antibes = EtablissementFactory::createOne(['libelle' => 'Antibes']);
+        RepasFactory::createOne(['date' => new \DateTimeImmutable('2030-03-10'), 'periode' => $dejeuner]);
+        $dinerLundi = RepasFactory::new()->pour($magnan)->create(['date' => new \DateTimeImmutable('2030-03-11'), 'periode' => $diner]);
+        $dejeunerLundi = RepasFactory::new()->avecPlats(PlatFactory::createOne(), PlatFactory::createOne())->pour($magnan, $antibes)->create(['date' => new \DateTimeImmutable('2030-03-11'), 'periode' => $dejeuner]);
+        $dimanche = RepasFactory::new()->pour($antibes)->create(['date' => new \DateTimeImmutable('2030-03-17'), 'periode' => $dejeuner]);
+        RepasFactory::createOne(['date' => new \DateTimeImmutable('2030-03-18'), 'periode' => $dejeuner]);
         $this->entityManager()->clear();
 
-        $premiere = $this->depot()->rechercherAVenir($aujourdhui, 2);
-        $seconde = $this->depot()->rechercherAVenir($aujourdhui, 2, 2);
+        $semaine = $this->depot()->trouverSemaine(new \DateTimeImmutable('2030-03-11'));
 
-        self::assertSame(3, $this->depot()->compterAVenir($aujourdhui), 'Le repas d\'hier n\'est pas compté.');
-        self::assertSame([$dejeunerDu10->getId(), $dinerDu10->getId()], array_map(static fn (array $l): ?int => $l['repas']->getId(), $premiere), 'Par date, puis dans l\'ordre des périodes.');
-        self::assertSame([$dejeunerDu11->getId()], array_map(static fn (array $l): ?int => $l['repas']->getId(), $seconde));
-        self::assertSame([2, 0], [$premiere[0]['plats'], $premiere[1]['plats']]);
-        self::assertSame('Blanquette', $premiere[0]['platDuJour']?->getLibelle());
-        self::assertNull($premiere[1]['platDuJour']);
-        foreach ([...$premiere, ...$seconde] as ['repas' => $repas]) {
-            self::assertFalse($this->entityManager()->isUninitializedObject($repas->getPeriode()), 'Période chargée avec la liste.');
-            $etablissements = $repas->getEtablissements();
-            self::assertInstanceOf(PersistentCollection::class, $etablissements);
-            self::assertTrue($etablissements->isInitialized(), 'Établissements chargés en une requête (pas de N+1).');
+        self::assertSame([$dejeunerLundi->getId(), $dinerLundi->getId(), $dimanche->getId()], array_map(static fn ($r): ?int => $r->getId(), $semaine), 'Du lundi au dimanche, par date puis période.');
+        foreach ($semaine as $repas) {
+            self::assertFalse($this->entityManager()->isUninitializedObject($repas->getPeriode()));
+            foreach ([$repas->getEtablissements(), $repas->getPlatsProposes()] as $collection) {
+                self::assertInstanceOf(PersistentCollection::class, $collection);
+                self::assertTrue($collection->isInitialized(), 'Chargée avec la semaine (pas de N+1).');
+            }
+            foreach ($repas->getPlatsProposes() as $propose) {
+                self::assertFalse($this->entityManager()->isUninitializedObject($propose->getPlat()->getCategorie()));
+            }
         }
-        self::assertSame(['Antibes', 'Nice'], $this->libelles($premiere[0]['repas']->getEtablissements()->toArray()));
-        self::assertSame([], $this->depot()->rechercherAVenir(new \DateTimeImmutable('2027-01-01'), 2));
+        self::assertSame(['Antibes', 'Magnan'], $this->libelles($semaine[0]->getEtablissements()->toArray()));
+        self::assertCount(2, $semaine[0]->getPlatsProposes());
+
+        $this->entityManager()->clear();
+        $antibes = $this->entityManager()->find(Etablissement::class, $antibes->getId());
+        $filtree = $this->depot()->trouverSemaine(new \DateTimeImmutable('2030-03-11'), $antibes);
+        self::assertSame([$dejeunerLundi->getId(), $dimanche->getId()], array_map(static fn ($r): ?int => $r->getId(), $filtree));
+        self::assertCount(2, $filtree[0]->getEtablissements(), 'Filtré, le repas garde tous ses établissements.');
+    }
+
+    /** Duplication d'une semaine (F3.8) : établissements déjà servis par date et période ; nombre de repas d'une période. */
+    public function testLesCasesOccupeesEtLeNombreDeRepasSontTrouves(): void
+    {
+        $dejeuner = PeriodeFactory::new()->dejeuner()->create();
+        $diner = PeriodeFactory::new()->diner()->create();
+        $magnan = EtablissementFactory::createOne();
+        $nice = EtablissementFactory::createOne();
+        $mardi = new \DateTimeImmutable('2030-03-12');
+        RepasFactory::new()->pour($magnan, $nice)->create(['date' => $mardi, 'periode' => $dejeuner]);
+        RepasFactory::new()->pour($nice)->create(['date' => $mardi, 'periode' => $diner]);
+        RepasFactory::new()->pour($magnan)->create(['date' => new \DateTimeImmutable('2030-03-18'), 'periode' => $dejeuner]);
+
+        $occupations = $this->depot()->trouverOccupationsEntre(new \DateTimeImmutable('2030-03-11'), new \DateTimeImmutable('2030-03-17'));
+
+        self::assertEqualsCanonicalizing([RepasRepository::cleCase($mardi, (int) $dejeuner->getId()), RepasRepository::cleCase($mardi, (int) $diner->getId())], array_keys($occupations), 'Le repas du lundi suivant n\'est pas compté.');
+        $servis = $occupations[RepasRepository::cleCase($mardi, (int) $dejeuner->getId())];
+        sort($servis);
+        self::assertSame([(int) $magnan->getId(), (int) $nice->getId()], $servis);
+        self::assertSame([(int) $nice->getId()], $occupations[RepasRepository::cleCase($mardi, (int) $diner->getId())]);
+        self::assertSame('2030-03-12|7', RepasRepository::cleCase($mardi, 7));
+
+        self::assertSame(2, $this->depot()->compterEntre(new \DateTimeImmutable('2030-03-11'), new \DateTimeImmutable('2030-03-17')));
+        self::assertSame(1, $this->depot()->compterEntre(new \DateTimeImmutable('2030-03-18'), new \DateTimeImmutable('2030-03-18')), 'Bornes incluses.');
+        self::assertSame(0, $this->depot()->compterEntre(new \DateTimeImmutable('2030-03-19'), new \DateTimeImmutable('2030-03-25')));
     }
 
     /**

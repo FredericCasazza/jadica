@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Gestion;
+
+use App\Kernel;
+use App\Repository\EtablissementRepository;
+use App\Repository\RepasRepository;
+use App\Security\Voter\GestionVoter;
+use App\Service\DuplicationRepas;
+use App\Service\MessagesDuplication;
+use App\Service\PlanningSemaine;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Planning des menus (F3.8), réservé aux administrateurs. Maquette : #gestion-menus, « Planning des menus ».
+ *
+ * Grille d'une semaine ISO (jours en colonnes, périodes en lignes), navigation de semaine en semaine, filtre par
+ * établissement dans l'adresse, création pré-remplie depuis une case, « Publier la semaine » (F3.6) et duplication
+ * d'une semaine vers une autre (RG-12).
+ */
+#[IsGranted(GestionVoter::CATALOGUE)]
+final class PlanningController extends AbstractController
+{
+    public function __construct(
+        private readonly EtablissementRepository $etablissements,
+        private readonly RepasRepository $repas,
+        private readonly TranslatorInterface $traducteur,
+        private readonly ClockInterface $horloge,
+    ) {
+    }
+
+    #[Route('/gestion/planning', name: 'gestion_planning', methods: ['GET'])]
+    public function semaineCourante(PlanningSemaine $planning, #[MapQueryParameter] ?int $etablissement = null): Response
+    {
+        $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
+
+        return $this->afficher($planning, $this->lundi((int) $aujourdhui->format('o'), (int) $aujourdhui->format('W')), $etablissement);
+    }
+
+    #[Route('/gestion/planning/{annee<\d{4}>}-S{semaine<\d{1,2}>}', name: 'gestion_planning_semaine', methods: ['GET'])]
+    public function semaine(PlanningSemaine $planning, int $annee, int $semaine, #[MapQueryParameter] ?int $etablissement = null): Response
+    {
+        return $this->afficher($planning, $this->lundi($annee, $semaine), $etablissement);
+    }
+
+    /**
+     * Duplication de la semaine affichée vers celle qui contient la date « cible » (RG-12) : toute la semaine, quel que
+     * soit le filtre (décision de F3.8). Revient au planning de la semaine cible.
+     */
+    #[Route('/gestion/planning/{annee<\d{4}>}-S{semaine<\d{1,2}>}/dupliquer', name: 'gestion_planning_dupliquer', methods: ['POST'])]
+    public function dupliquer(int $annee, int $semaine, Request $request, DuplicationRepas $duplication, MessagesDuplication $messages): Response
+    {
+        if (!$this->isCsrfTokenValid(RepasController::JETON_CSRF, $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+        $source = $this->lundi($annee, $semaine);
+        $saisie = $request->getPayload()->getString('cible');
+        $cible = \DateTimeImmutable::createFromFormat('!Y-m-d', $saisie, new \DateTimeZone(Kernel::FUSEAU));
+        $retour = ['annee' => $annee, 'semaine' => $semaine];
+
+        if (false === $cible || $cible->format('Y-m-d') !== $saisie) {
+            $this->addFlash('err', $this->traducteur->trans('planning.duplication.cible_invalide'));
+
+            return $this->redirectToRoute('gestion_planning_semaine', $retour);
+        }
+        $cible = $cible->modify('monday this week');
+        if ($cible->format('Y-m-d') === $source->format('Y-m-d')) {
+            $this->addFlash('err', $this->traducteur->trans('planning.duplication.meme_semaine'));
+
+            return $this->redirectToRoute('gestion_planning_semaine', $retour);
+        }
+
+        $bilan = $duplication->dupliquerSemaine($source, $cible);
+        $this->addFlash([] === $bilan->copies ? 'info' : 'ok', $this->traducteur->trans('planning.duplication.copies', [
+            '%count%' => \count($bilan->copies),
+            '%semaine%' => new \IntlDateFormatter('fr', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, Kernel::FUSEAU, null, 'd MMMM y')->format($cible),
+        ]));
+        foreach ($messages->avertissements($bilan) as $avertissement) {
+            $this->addFlash('info', $avertissement);
+        }
+
+        return $this->redirectToRoute('gestion_planning_semaine', ['annee' => (int) $cible->format('o'), 'semaine' => (int) $cible->format('W')]);
+    }
+
+    private function afficher(PlanningSemaine $planning, \DateTimeImmutable $lundi, ?int $etablissement): Response
+    {
+        $filtre = null === $etablissement ? null : $this->etablissements->find($etablissement);
+        $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU))->setTime(0, 0);
+        $ecart = (int) round(($lundi->getTimestamp() - $aujourdhui->modify('monday this week')->getTimestamp()) / (7 * 86400));
+
+        return $this->render('gestion/planning/semaine.html.twig', [
+            'lundi' => $lundi,
+            'ecart' => $ecart,
+            'aujourdhui' => $aujourdhui->format('Y-m-d'),
+            'precedente' => $lundi->modify('-7 days'),
+            'suivante' => $lundi->modify('+7 days'),
+            'precedenteRemplie' => $this->repas->compterEntre($lundi->modify('-7 days'), $lundi->modify('-1 day')) > 0,
+            'filtre' => $filtre,
+            'etablissements' => $this->etablissements->trouverTous(),
+            'grille' => $planning->construire($lundi, $filtre),
+        ]);
+    }
+
+    /** Lundi d'une semaine ISO, heure de Paris ; une semaine qui n'existe pas (00, 54, 53 d'une année qui n'en a que 52) : 404. */
+    private function lundi(int $annee, int $semaine): \DateTimeImmutable
+    {
+        $lundi = new \DateTimeImmutable('today', new \DateTimeZone(Kernel::FUSEAU))->setISODate($annee, $semaine);
+        if ($lundi->format('o-W') !== \sprintf('%d-%02d', $annee, $semaine)) {
+            throw $this->createNotFoundException('Semaine inexistante.');
+        }
+
+        return $lundi;
+    }
+}

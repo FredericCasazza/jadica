@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace App\Controller\Gestion;
 
+use App\Entity\CategoriePlat;
 use App\Entity\Plat;
+use App\Entity\Repas;
 use App\Exception\PhotoIllisibleException;
+use App\Exception\PlatNonProposableException;
 use App\Form\Donnees\FiltrePlats;
 use App\Form\Donnees\SaisiePlat;
 use App\Form\FiltrePlatsType;
 use App\Form\PlatType;
 use App\Repository\AllergeneRepository;
+use App\Repository\CategoriePlatRepository;
 use App\Repository\PlatRepository;
+use App\Repository\RepasRepository;
 use App\Security\Voter\GestionVoter;
 use App\Service\GestionPlats;
+use App\Service\GestionRepas;
 use App\Service\SuggestionIllustration;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -80,25 +86,58 @@ final class PlatController extends AbstractController
     }
 
     #[Route('/gestion/plats/nouveau', name: 'gestion_plat_creer', methods: ['GET', 'POST'])]
-    public function creer(Request $request): Response
-    {
+    /**
+     * Responsable du projet (F3.8) : ouverte depuis la composition d'un repas, faute de résultat (`?libelle=` : la
+     * recherche, `&categorie=` : la catégorie où l'on cherchait, `&repas=` : le repas en cours de composition), la fiche
+     * reprend la recherche comme intitulé et la catégorie ; une fois créée, elle est proposée dans le repas (mêmes
+     * règles qu'un ajout depuis la fiche du repas) et l'administrateur revient au repas.
+     */
+    public function creer(
+        Request $request,
+        RepasRepository $repasExistants,
+        CategoriePlatRepository $categories,
+        GestionRepas $gestionRepas,
+        #[MapQueryParameter] string $libelle = '',
+        #[MapQueryParameter] ?int $categorie = null,
+        #[MapQueryParameter] ?int $repas = null,
+    ): Response {
         $saisie = new SaisiePlat();
         // Responsable du projet (revue de F3.5) : « Aucun allergène majeur » est coché d'office à la création.
         $saisie->aucunAllergene = true;
+        $saisie->libelle = mb_substr(trim($libelle), 0, 255);
+        $categorieProposee = null === $categorie ? null : $categories->find($categorie);
+        if ($categorieProposee instanceof CategoriePlat && $categorieProposee->isActif()) {
+            $saisie->categorie = $categorieProposee;
+        }
+        $repasEnCours = null === $repas ? null : $repasExistants->find($repas);
         $formulaire = $this->createForm(PlatType::class, $saisie)->handleRequest($request);
 
+        $plat = null;
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
             try {
                 $plat = $this->gestion->creer($saisie);
-                $this->addFlash('ok', $this->traducteur->trans('plat.cree', ['%libelle%' => $plat->getLibelle()]));
-
-                return $this->redirectToRoute('gestion_plat', ['id' => $plat->getId()]);
             } catch (PhotoIllisibleException) {
                 $this->refuserPhoto($formulaire);
             }
         }
+        if ($plat instanceof Plat) {
+            if (!$repasEnCours instanceof Repas) {
+                $this->addFlash('ok', $this->traducteur->trans('plat.cree', ['%libelle%' => $plat->getLibelle()]));
 
-        return $this->render('gestion/plat/nouveau.html.twig', ['formulaire' => $formulaire]);
+                return $this->redirectToRoute('gestion_plat', ['id' => $plat->getId()]);
+            }
+            try {
+                $gestionRepas->proposer($repasEnCours, $plat);
+                $this->addFlash('ok', $this->traducteur->trans('plat.cree_et_propose', ['%libelle%' => $plat->getLibelle()]));
+            } catch (PlatNonProposableException $refus) {
+                $this->addFlash('ok', $this->traducteur->trans('plat.cree', ['%libelle%' => $plat->getLibelle()]));
+                $this->addFlash('err', $this->traducteur->trans($refus->cleMessage, ['%libelle%' => $plat->getLibelle()]));
+            }
+
+            return $this->redirectToRoute('gestion_repas', ['id' => $repasEnCours->getId()]);
+        }
+
+        return $this->render('gestion/plat/nouveau.html.twig', ['formulaire' => $formulaire, 'repas' => $repasEnCours]);
     }
 
     #[Route('/gestion/plats/{id<\d+>}', name: 'gestion_plat', methods: ['GET', 'POST'])]

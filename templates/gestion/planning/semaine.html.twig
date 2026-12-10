@@ -1,0 +1,169 @@
+{#
+    Planning des menus (F3.8). Maquette : #gestion-menus, « Planning des menus » (sans groupes d'établissements ni jours
+    sans service). Grille de la semaine : jours en colonnes, périodes en lignes ; chaque repas de la case avec son statut,
+    son plat du jour, son nombre de plats et d'établissements ; « Créer » dans une case où un établissement actif n'est
+    pas encore servi (création pré-remplie). « Publier la semaine » (F3.6) et « Dupliquer la semaine » (RG-12).
+    Variables : lundi, ecart (semaines depuis la semaine en cours), precedente, suivante (lundis), precedenteRemplie,
+    filtre (établissement ou null), etablissements (tous, actifs d'abord), grille (PlanningSemaine::construire()).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'repas' %}
+{% set jeton = csrf_token(constant('App\\Controller\\Gestion\\RepasController::JETON_CSRF')) %}
+{% set filtreParam = filtre ? {etablissement: filtre.id} : {} %}
+{% set semaineDu = 'planning.semaine_du'|trans({'%date%': lundi|format_date(pattern: 'd MMMM y', locale: 'fr')}) %}
+{% set semaine = {annee: lundi|date('o'), semaine: lundi|date('W') * 1} %}
+
+{% block title %}{{ 'repas.titre'|trans }} · {{ semaineDu }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'repas.titre'|trans }}</h1>
+            <p class="muted">{{ semaineDu }} · {{ filtre ? filtre.libelle : 'planning.tous_etablissements'|trans }}</p>
+        </div>
+        <div class="row-g">
+            {% if grille.brouillons > 0 %}
+                <form method="post" action="{{ path('gestion_repas_publier_semaine', semaine) }}">
+                    <input type="hidden" name="_token" value="{{ jeton }}">
+                    <twig:Bouton type="submit" variante="primary" icone="eye">{{ 'planning.publier'|trans({'%count%': grille.brouillons}) }}</twig:Bouton>
+                </form>
+            {% elseif grille.repas is not empty and grille.repas|filter(r => not r.publie) is empty %}
+                <span class="chip green"><twig:Icone nom="check" taille="14" />{{ 'planning.semaine_publiee'|trans }}</span>
+            {% endif %}
+            {% if grille.repas is not empty %}
+                {{ _self.dialogueDuplication('dupliquer-semaine', path('gestion_planning_dupliquer', semaine), jeton, suivante, filtre, 'ghost') }}
+            {% endif %}
+            <twig:Lien href="{{ path('gestion_repas_creer', filtreParam) }}" variante="{{ grille.repas is empty ? 'ghost' : 'primary' }}" icone="plus">{{ 'repas.nouveau'|trans }}</twig:Lien>
+        </div>
+    </div>
+
+    <nav class="tabs" aria-label="{{ 'planning.onglets'|trans }}">
+        <a href="{{ path('gestion_planning') }}" class="on" aria-current="page">{{ 'planning.onglet_planning'|trans }}</a>
+        <a href="{{ path('gestion_plats') }}">{{ 'planning.onglet_plats'|trans }}</a>
+    </nav>
+
+    <div class="filters planning-filtres">
+        <div class="weeknav">
+            <a class="icon-btn" href="{{ path('gestion_planning_semaine', {annee: precedente|date('o'), semaine: precedente|date('W') * 1}|merge(filtreParam)) }}" title="{{ 'planning.precedente'|trans }}"><twig:Icone nom="left" /><span class="sr-only">{{ 'planning.precedente'|trans }}</span></a>
+            <span class="wk-l">
+                {%- if ecart == 0 %}{{ 'planning.cette_semaine'|trans }}
+                {%- elseif ecart == 1 %}{{ 'planning.semaine_prochaine'|trans }}
+                {%- elseif ecart == -1 %}{{ 'planning.semaine_derniere'|trans }}
+                {%- elseif ecart > 1 %}{{ 'planning.dans'|trans({'%count%': ecart}) }}
+                {%- else %}{{ 'planning.il_y_a'|trans({'%count%': -ecart}) }}{% endif -%}
+            </span>
+            <a class="icon-btn" href="{{ path('gestion_planning_semaine', {annee: suivante|date('o'), semaine: suivante|date('W') * 1}|merge(filtreParam)) }}" title="{{ 'planning.suivante'|trans }}"><twig:Icone nom="right" /><span class="sr-only">{{ 'planning.suivante'|trans }}</span></a>
+            {% if ecart != 0 %}
+                <twig:Lien href="{{ path('gestion_planning', filtreParam) }}" taille="sm">{{ 'planning.revenir'|trans }}</twig:Lien>
+            {% endif %}
+        </div>
+        <form method="get" action="{{ path('gestion_planning_semaine', semaine) }}" class="planning-filtre" role="search" aria-label="{{ 'planning.filtre'|trans }}">
+            <select name="etablissement" aria-label="{{ 'planning.filtre'|trans }}">
+                <option value="">{{ 'planning.tous_etablissements'|trans }}</option>
+                {% for etablissement in etablissements %}
+                    <option value="{{ etablissement.id }}"{% if filtre and filtre.id == etablissement.id %} selected{% endif %}>{{ etablissement.libelle }}{% if not etablissement.actif %} {{ 'planning.desactive'|trans }}{% endif %}</option>
+                {% endfor %}
+            </select>
+            <twig:Bouton type="submit" variante="ghost" icone="filter">{{ 'planning.filtrer'|trans }}</twig:Bouton>
+        </form>
+        <p class="legend-i small"><span class="dot-pub"></span>{{ 'planning.legende_publie'|trans }}<span class="dot-draft"></span>{{ 'planning.legende_brouillon'|trans }}</p>
+    </div>
+
+    {% if grille.repas is empty %}
+        <div class="panel planning-vide">
+            <twig:EtatVide icone="cal" titre="{{ 'planning.vide_titre'|trans }}" texte="{{ (precedenteRemplie ? 'planning.vide_texte_dupliquer' : 'planning.vide_texte')|trans }}" niveau="2" />
+            {% if precedenteRemplie and not filtre %}
+                <form method="post" action="{{ path('gestion_planning_dupliquer', {annee: precedente|date('o'), semaine: precedente|date('W') * 1}) }}" class="planning-vide-action">
+                    <input type="hidden" name="_token" value="{{ jeton }}">
+                    <input type="hidden" name="cible" value="{{ lundi|date('Y-m-d') }}">
+                    <twig:Bouton type="submit" icone="copy">{{ 'planning.dupliquer_precedente'|trans }}</twig:Bouton>
+                </form>
+            {% elseif precedenteRemplie %}
+                <div class="planning-vide-action">
+                    {{ _self.dialogueDuplication('dupliquer-precedente', path('gestion_planning_dupliquer', {annee: precedente|date('o'), semaine: precedente|date('W') * 1}), jeton, lundi, filtre, 'primary', 'planning.dupliquer_precedente') }}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="planner-cadre" tabindex="0" aria-label="{{ 'planning.grille'|trans({'%semaine%': semaineDu}) }}">
+        <table class="planner">
+            <caption class="sr-only">{{ 'planning.grille'|trans({'%semaine%': semaineDu}) }}</caption>
+            <thead>
+                <tr>
+                    <td></td>
+                    {% for jour in grille.jours %}
+                        {% set estAujourdhui = jour|date('Y-m-d') == aujourdhui %}
+                        <th scope="col" class="pl-day{{ estAujourdhui ? ' today' : '' }}"{% if estAujourdhui %} aria-current="date"{% endif %}>
+                            <span>{{ jour|format_date(pattern: 'EEE', locale: 'fr')|trim('.')|capitalize }}</span> <b>{{ jour|date('j') }}</b>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in grille.lignes %}
+                    <tr>
+                        <th scope="row" class="pl-svc">
+                            {{ ligne.periode.libelle }}
+                            {% if not ligne.periode.actif %}<small>{{ 'planning.periode_suspendue'|trans }}</small>{% endif %}
+                        </th>
+                        {% for case in ligne.cases %}
+                            {% set quand = case.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr') ~ ', ' ~ ligne.periode.libelle %}
+                            <td class="pl-case{{ case.passe ? ' passe' : '' }}{{ case.repas is empty ? ' vide' : '' }}">
+                                {% for repas in case.repas %}
+                                    {% set platDuJour = repas.platDuJour %}
+                                    <a href="{{ path('gestion_repas', {id: repas.id}) }}" class="pl-cell {{ repas.publie ? 'pub' : 'draft' }}">
+                                        <span class="pl-st">{{ (repas.publie ? 'repas.publie' : 'repas.brouillon')|trans }}<span class="sr-only"> · {{ quand }}</span></span>
+                                        <span class="pl-pdj">{{ platDuJour ? platDuJour.plat.libelle : 'planning.sans_plat_du_jour'|trans }}</span>
+                                        <span class="pl-meta">{{ 'planning.plats'|trans({'%count%': repas.platsProposes|length}) }} · {{ 'planning.etablissements'|trans({'%count%': repas.etablissements|length}) }}</span>
+                                        {% if not filtre %}<span class="pl-sites">{{ repas.etablissements|map(e => e.libelle)|join(', ') }}</span>{% endif %}
+                                    </a>
+                                {% endfor %}
+                                {% if case.creable %}
+                                    <a class="pl-add" href="{{ path('gestion_repas_creer', {date: case.date|date('Y-m-d'), periode: ligne.periode.id}|merge(filtreParam)) }}">
+                                        <twig:Icone nom="plus" taille="16" />{{ 'planning.creer'|trans }}<span class="sr-only"> · {{ quand }}</span>
+                                    </a>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="muted">{{ 'planning.aucune_periode'|trans }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}
+
+{#
+    Dialogue « Dupliquer la semaine » : la date choisie désigne la semaine cible (n'importe quel jour de la semaine).
+#}
+{% macro dialogueDuplication(id, action, jeton, cible, filtre, variante, libelle = 'planning.dupliquer') %}
+    <div data-controller="dialogue" class="dialogue">
+        <span data-action="click->dialogue#ouvrir"><twig:Bouton variante="{{ variante }}" icone="copy">{{ libelle|trans }}</twig:Bouton></span>
+        <dialog class="modal" id="{{ id }}" data-dialogue-target="dialogue" aria-labelledby="{{ id }}-titre">
+            <form method="post" action="{{ action }}">
+                <div class="m-head">
+                    <h2 id="{{ id }}-titre">{{ 'planning.duplication.titre'|trans }}</h2>
+                    <button type="button" class="x" data-action="dialogue#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+                </div>
+                <div class="m-body">
+                    <input type="hidden" name="_token" value="{{ jeton }}">
+                    <div class="field">
+                        <label for="{{ id }}-cible">{{ 'planning.duplication.cible'|trans }}</label>
+                        <input type="date" id="{{ id }}-cible" name="cible" value="{{ cible|date('Y-m-d') }}" required aria-describedby="{{ id }}-aide">
+                    </div>
+                    <p class="small muted" id="{{ id }}-aide">
+                        {{ 'planning.duplication.aide'|trans }}
+                        {% if filtre %}{{ 'planning.duplication.filtre_ignore'|trans }}{% endif %}
+                    </p>
+                </div>
+                <div class="m-foot">
+                    <button type="button" class="btn ghost" data-action="dialogue#fermer">{{ 'commun.annuler'|trans }}</button>
+                    <twig:Bouton type="submit" icone="copy">{{ 'planning.duplication.confirmer'|trans }}</twig:Bouton>
+                </div>
+            </form>
+        </dialog>
+    </div>
+{% endmacro %}

@@ -4,7 +4,7 @@
     actives ; à côté, la date limite (RG-1) et les allergènes présents.
     Chaque bouton est un formulaire POST qui revient ici : Turbo rafraîchit la page en place (morphing, défilement
     conservé). Variables : repas, composition (catégories et plats proposés), dateLimite (formulaire), calculee (date
-    limite selon RG-1).
+    limite selon RG-1), duplication (formulaire, F3.8), semaine (retour au planning).
 #}
 {% extends 'espaces/gestion.html.twig' %}
 
@@ -29,7 +29,7 @@
 {% block title %}{{ titre }} · {{ 'repas.titre'|trans }} · {{ parent() }}{% endblock %}
 
 {% block contenu %}
-    <p class="retour"><twig:Lien href="{{ path('gestion_repas_liste') }}" icone="left">{{ 'repas.retour_liste'|trans }}</twig:Lien></p>
+    <p class="retour"><twig:Lien href="{{ path('gestion_planning_semaine', semaine) }}" icone="left">{{ 'repas.retour_planning'|trans }}</twig:Lien></p>
     <div class="g-head">
         <div>
             <h1>{{ titre }}</h1>
@@ -175,6 +175,22 @@
                     <p class="muted" id="publication-impossible">{{ 'repas.publication.sans_plat'|trans }}</p>
                     <twig:Bouton type="button" icone="eye" disabled aria-describedby="publication-impossible">{{ 'repas.publication.publier'|trans }}</twig:Bouton>
                 {% endif %}
+            </section>
+
+            <section class="panel" aria-labelledby="titre-duplication">
+                <h2 id="titre-duplication">{{ 'repas.duplication.titre'|trans }}</h2>
+                <p class="small muted">{{ 'repas.duplication.aide'|trans }}</p>
+                {{ form_start(duplication, {attr: {novalidate: 'novalidate', class: 'duplication'}}) }}
+                    {% for erreur in duplication.vars.errors %}
+                        <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                    {% endfor %}
+                    {{ form_row(duplication.date) }}
+                    {{ form_row(duplication.periode) }}
+                    {{ form_rest(duplication) }}
+                    <div class="form-foot">
+                        <twig:Bouton type="submit" variante="ghost" icone="copy">{{ 'repas.duplication.dupliquer'|trans }}</twig:Bouton>
+                    </div>
+                {{ form_end(duplication, {render_rest: false}) }}
             </section>
 
             <section class="panel" aria-labelledby="titre-suppression">

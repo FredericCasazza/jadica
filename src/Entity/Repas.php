@@ -289,6 +289,29 @@ class Repas
         return $this;
     }
 
+    /**
+     * RG-12 (F3.8) : copie du repas vers une date et une période, pour ces établissements, avec ses plats proposés
+     * (ordre, plat du jour, suggestion du chef). La copie n'est pas publiée (RG-2), n'a aucune commande (D-5) ; sa date
+     * limite reste à calculer (RG-1). Seuls les plats que $garder retient sont copiés (tous si nul).
+     *
+     * @param iterable<Etablissement>     $etablissements
+     * @param (callable(Plat): bool)|null $garder
+     */
+    public function copier(\DateTimeImmutable $date, Periode $periode, iterable $etablissements, ?callable $garder = null): self
+    {
+        $copie = new self()->setDate($date)->setPeriode($periode)->setEtablissements($etablissements);
+        foreach ($this->platsProposes as $platPropose) {
+            if (null !== $garder && !$garder($platPropose->getPlat())) {
+                continue;
+            }
+            $copie->proposerPlat($platPropose->getPlat(), $platPropose->getPosition())
+                ->setSuggestionChef($platPropose->isSuggestionChef())
+                ->marquerPlatDuJour($platPropose->isPlatDuJour());
+        }
+
+        return $copie;
+    }
+
     /** Début du repas : sa date, à l'heure de début de sa période, heure de Paris. */
     public function getDebut(): \DateTimeImmutable
     {

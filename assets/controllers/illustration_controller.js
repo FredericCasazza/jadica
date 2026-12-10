@@ -5,7 +5,9 @@ import { Controller } from '@hotwired/stimulus';
  *
  * - En quittant le champ Intitulé, le serveur propose une forme d'après l'intitulé (SuggestionIllustration). Elle
  *   n'est appliquée que si la forme est encore « Assiette neutre » ou a elle-même été proposée : un choix fait à la
- *   main n'est jamais remplacé.
+ *   main n'est jamais remplacé. Un même intitulé n'est proposé qu'une fois. À la création, un intitulé pré-rempli
+ *   (repris de la recherche de la composition d'un repas, F3.8) est proposé dès qu'on quitte le champ, même sans
+ *   le modifier ; sur une fiche existante, seulement après une modification.
  * - Quand la forme change (proposée ou choisie), ses couleurs (attribut data-couleurs de l'option) remplacent les
  *   trois couleurs, tant qu'aucune couleur n'a été retouchée à la main.
  *
@@ -13,10 +15,12 @@ import { Controller } from '@hotwired/stimulus';
  */
 export default class extends Controller {
     static targets = ['libelle', 'forme', 'couleur'];
-    static values = { url: String };
+    static values = { url: String, nouvelle: Boolean };
 
     connect() {
         this.formeProposee = false;
+        const libelle = this.libelleTarget.value.trim();
+        this.dernierLibelle = this.nouvelleValue && libelle !== '' ? null : libelle;
         // Fiche existante : des couleurs qui ne sont ni celles de sa forme ni celles par défaut ont été choisies.
         const actuelles = this.couleurTargets.map((champ) => champ.value.toUpperCase()).join();
         this.couleursRetouchees = ![this.couleursDeLaForme(), this.couleursNeutres()].some((couleurs) => couleurs.join() === actuelles);
@@ -27,6 +31,11 @@ export default class extends Controller {
     }
 
     async proposer() {
+        const libelle = this.libelleTarget.value.trim();
+        if (libelle === this.dernierLibelle) {
+            return;
+        }
+        this.dernierLibelle = libelle;
         if (this.formeTarget.value !== '' && !this.formeProposee) {
             return;
         }
@@ -35,7 +44,7 @@ export default class extends Controller {
         this.requete = new AbortController();
         let forme;
         try {
-            const adresse = `${this.urlValue}?${new URLSearchParams({ libelle: this.libelleTarget.value })}`;
+            const adresse = `${this.urlValue}?${new URLSearchParams({ libelle })}`;
             const reponse = await fetch(adresse, { headers: { Accept: 'application/json' }, signal: this.requete.signal });
             if (!reponse.ok) {
                 return;
@@ -56,6 +65,8 @@ export default class extends Controller {
 
     choisirForme() {
         this.formeProposee = false;
+        const libelle = this.libelleTarget.value.trim();
+        this.dernierLibelle = this.nouvelleValue && libelle !== '' ? null : libelle;
         this.appliquerCouleurs();
     }
 

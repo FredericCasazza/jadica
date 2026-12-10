@@ -16,7 +16,7 @@
             {% if plats is empty %}
                 <p class="muted pad">
                     {{ (recherche == '' ? 'repas.composition.aucun_proposable' : 'repas.composition.aucun_trouve')|trans({'%recherche%': recherche}) }}
-                    <a href="{{ path('gestion_plat_creer') }}" data-turbo-frame="_top">{{ 'repas.composition.creer_fiche'|trans }}</a>
+                    <a href="{{ path('gestion_plat_creer', (recherche == '' ? {} : {libelle: recherche})|merge({categorie: categorie.id, repas: repas.id})) }}" data-turbo-frame="_top">{{ 'repas.composition.creer_fiche'|trans }}</a>
                 </p>
             {% else %}
                 <ul>

@@ -212,7 +212,7 @@ final class ModificationRepasTest extends WebTestCase
         self::assertResponseRedirects($this->fiche($repas));
         $page = $this->pageFiche($repas);
         $this->navigateur->submit($page->filter('#supprimer-repas form')->form());
-        self::assertResponseRedirects(self::PAGE);
+        self::assertResponseRedirects($this->planning($repas), message: 'F3.8 : retour au planning de la semaine du repas.');
         self::assertSame(0, RepasFactory::count(['id' => $repas->getId()]));
     }
 
@@ -252,7 +252,7 @@ final class ModificationRepasTest extends WebTestCase
         $page = $this->pageFiche($repas);
         self::assertSelectorTextContains('#supprimer-repas', 'brouillons : 1, annulées : 2');
         $this->navigateur->submit($page->filter('#supprimer-repas form')->form());
-        self::assertResponseRedirects(self::PAGE);
+        self::assertResponseRedirects($this->planning($repas), message: 'F3.8 : retour au planning de la semaine du repas.');
         $this->navigateur->followRedirect();
         self::assertSelectorTextContains('.toasts', 'Le repas est supprimé.');
         self::assertSame(0, RepasFactory::count(['id' => $identifiant]));
@@ -298,6 +298,13 @@ final class ModificationRepasTest extends WebTestCase
             $valeur = $case->availableOptionValues()[0];
             \in_array($valeur, $voulus, true) ? $case->tick() : $case->untick();
         }
+    }
+
+    private function planning(Repas $repas): string
+    {
+        $date = $repas->getDate() ?? throw new \LogicException('Repas sans date.');
+
+        return '/gestion/planning/'.$date->format('o').'-S'.(int) $date->format('W');
     }
 
     private function fiche(Repas $repas): string

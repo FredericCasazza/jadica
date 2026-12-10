@@ -1,5 +1,5 @@
 {#
-    Fiches plats (F3.4). Maquette : #gestion-menus, onglet « Fiches plats » (l'onglet « Planning » viendra en F3.8).
+    Fiches plats (F3.4). Maquette : #gestion-menus, onglet « Fiches plats » (onglet « Planning des menus » : F3.8).
     Variables : filtres (formulaire GET), filtre (valeurs choisies), lignes (page courante : plat, menus), actifs,
     page, pages, total.
 #}
@@ -18,6 +18,11 @@
         </div>
         <twig:Lien href="{{ path('gestion_plat_creer') }}" variante="primary" icone="plus">{{ 'plat.nouveau'|trans }}</twig:Lien>
     </div>
+
+    <nav class="tabs" aria-label="{{ 'planning.onglets'|trans }}">
+        <a href="{{ path('gestion_planning') }}">{{ 'planning.onglet_planning'|trans }}</a>
+        <a href="{{ path('gestion_plats') }}" class="on" aria-current="page">{{ 'planning.onglet_plats'|trans }}</a>
+    </nav>
 
     <div class="filters">
         {{ form_start(filtres, {attr: {class: 'filters-recherche', role: 'search', 'aria-label': 'plat.filtre.titre'|trans}}) }}

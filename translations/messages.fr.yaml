@@ -567,27 +567,15 @@ forme_assiette:
 
 repas:
     titre: Menus
-    a_venir: '{0} Aucun repas à venir|{1} 1 repas à venir|]1,Inf[ %count% repas à venir'
-    sous_titre: du plus proche au plus lointain
     nouveau: Nouveau repas
     nouveau_aide: Le repas est créé en brouillon, invisible des convives ; vous le composez ensuite plat par plat.
     creer: Créer le repas
     cree: Le repas est créé. Composez-le maintenant.
-    retour_liste: Tous les repas
+    retour_planning: Planning des menus
     retour_fiche: Retour au repas
     servi_dans: 'Servi dans : %etablissements%'
     publie: Publié
     brouillon: Brouillon
-    semaine_du: Semaine du %date%
-    vide_titre: Aucun repas à venir
-    vide_texte: Créez un repas pour une date, une période et un ou plusieurs établissements, puis composez-le.
-    colonne:
-        repas: Repas
-        etablissements: Établissements
-        plat_du_jour: Plat du jour
-        plats: Plats
-        date_limite: Date limite
-        statut: Statut
     champ:
         date: Date du repas
         periode: Période
@@ -652,8 +640,6 @@ repas:
         depublier_titre: Dépublier ce repas ?
         depublier_texte: '{1} Ce repas a une commande en cours (validées : %validees%, brouillons : %brouillons%). Elle est conservée : son convive pourra encore l''annuler, mais plus la modifier ni la valider tant que le repas ne sera pas republié. Il n''est pas prévenu.|]1,Inf[ Ce repas a %count% commandes en cours (validées : %validees%, brouillons : %brouillons%). Elles sont conservées : leurs convives pourront encore les annuler, mais plus les modifier ni les valider tant que le repas ne sera pas republié. Ils ne sont pas prévenus.'
         confirmation_requise: '{1} Ce repas a une commande en cours : confirmez la dépublication.|]1,Inf[ Ce repas a %count% commandes en cours : confirmez la dépublication.'
-        publier_semaine: Publier la semaine
-        publier_semaine_de: Publier la semaine du %date%
         semaine_publiee: '{0} Aucun repas à publier dans la semaine du %semaine%.|{1} 1 repas publié dans la semaine du %semaine%.|]1,Inf[ %count% repas publiés dans la semaine du %semaine%.'
         semaine_sans_plat: '{1} Resté en brouillon, faute de plat : %repas%.|]1,Inf[ %count% repas restés en brouillon, faute de plat : %repas%.'
     allergenes:
@@ -680,6 +666,67 @@ repas:
         impossible: '{1} Ce repas a une commande validée : il ne peut pas être supprimé. Dépubliez-le pour le retirer des menus.|]1,Inf[ Ce repas a %count% commandes validées : il ne peut pas être supprimé. Dépubliez-le pour le retirer des menus.'
         refusee: '{1} Ce repas a une commande validée : il ne peut pas être supprimé.|]1,Inf[ Ce repas a %count% commandes validées : il ne peut pas être supprimé.'
         supprime: Le repas est supprimé.
+    duplication:
+        titre: Dupliquer
+        aide: 'Copie les plats proposés (avec le plat du jour et la suggestion du chef) et les établissements vers une autre date, en brouillon, sans commande. La date limite est recalculée.'
+        date: Date de la copie
+        dupliquer: Dupliquer le repas
+        cree: Le repas est dupliqué en brouillon. Vérifiez-le avant de le publier.
+        date_passee: La date de la copie ne peut pas être passée.
+        doublon: '{1} %etablissements% a déjà un repas à cette date et pour cette période.|]1,Inf[ %etablissements% ont déjà un repas à cette date et pour cette période.'
+        periode_suspendue: 'Cette période est suspendue : choisissez-en une autre.'
+        aucun_etablissement: 'Aucun établissement actif ne sert ce repas : il ne peut pas être dupliqué.'
+        case: '%date% · %periode% (%raison%)'
+        raison:
+            jour_passe: jour passé
+            periode_suspendue: période suspendue
+            deja_servi: 'déjà servi : %etablissements%'
+        ignorees: '{1} Case ignorée : %cases%.|]1,Inf[ Cases ignorées : %cases%.'
+        plats_ecartes: '{1} Non copié, car suspendu : %plats%.|]1,Inf[ Non copiés, car suspendus : %plats%.'
+        etablissements_ecartes: '{1} Établissement désactivé, non repris : %etablissements%.|]1,Inf[ Établissements désactivés, non repris : %etablissements%.'
+
+planning:
+    semaine_du: Semaine du %date%
+    tous_etablissements: Tous les établissements
+    desactive: (désactivé)
+    publier: '{1} Publier 1 brouillon|]1,Inf[ Publier %count% brouillons'
+    semaine_publiee: Semaine publiée
+    dupliquer: Dupliquer la semaine
+    dupliquer_precedente: Dupliquer la semaine précédente
+    onglets: Menus
+    onglet_planning: Planning des menus
+    onglet_plats: Fiches plats
+    precedente: Semaine précédente
+    suivante: Semaine suivante
+    cette_semaine: Cette semaine
+    semaine_prochaine: Semaine prochaine
+    semaine_derniere: Semaine dernière
+    dans: 'Dans %count% semaines'
+    il_y_a: 'Il y a %count% semaines'
+    revenir: Revenir à cette semaine
+    filtre: Établissement servi
+    filtrer: Filtrer
+    legende_publie: Publié, visible des convives
+    legende_brouillon: Brouillon
+    vide_titre: Aucun menu pour cette semaine
+    vide_texte: Créez chaque repas depuis une case du planning, ou dupliquez une autre semaine depuis celle-ci.
+    vide_texte_dupliquer: Partez des menus de la semaine précédente puis ajustez-les, ou créez chaque repas depuis une case du planning.
+    grille: Planning, %semaine%
+    periode_suspendue: (suspendue)
+    sans_plat_du_jour: Aucun plat du jour
+    plats: '{0} Aucun plat|{1} 1 plat|]1,Inf[ %count% plats'
+    etablissements: '{1} 1 établissement|]1,Inf[ %count% établissements'
+    creer: Créer
+    aucune_periode: Aucune période active. Créez une période pour planifier des repas.
+    duplication:
+        titre: Dupliquer la semaine
+        cible: Vers la semaine du
+        aide: 'Choisissez n''importe quel jour de la semaine cible. Chaque repas est copié au même jour et pour la même période, en brouillon, sans commande ; les jours passés et les cases déjà servies sont ignorés et signalés.'
+        filtre_ignore: Toute la semaine est dupliquée, quel que soit le filtre d'établissement.
+        confirmer: Dupliquer
+        copies: '{0} Aucun repas copié vers la semaine du %semaine%.|{1} 1 repas copié en brouillon vers la semaine du %semaine%.|]1,Inf[ %count% repas copiés en brouillon vers la semaine du %semaine%.'
+        cible_invalide: Choisissez une date valide pour la semaine cible.
+        meme_semaine: 'La semaine cible est celle que vous dupliquez : choisissez-en une autre.'
 
 plat:
     titre: Fiches plats
@@ -689,6 +736,7 @@ plat:
     nouveau_aide: La fiche est active tout de suite et peut être proposée dans les repas.
     creer: Créer la fiche
     cree: 'La fiche plat %libelle% est créée.'
+    cree_et_propose: 'La fiche plat %libelle% est créée et proposée dans ce repas.'
     enregistre: 'La fiche plat %libelle% est enregistrée.'
     suspendu: 'La fiche plat %libelle% est suspendue.'
     reactive: 'La fiche plat %libelle% est réactivée.'

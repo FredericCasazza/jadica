@@ -17,17 +17,18 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Response;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
- * Création et composition d'un repas (F3.5) : liste des repas à venir, création (date, période, établissements),
+ * Création et composition d'un repas (F3.5) : création (date, période, établissements, pré-remplie depuis le planning),
  * fiche (plats proposés par catégorie, ordre, plat du jour, suggestion du chef, date limite) ; réservées aux
  * administrateurs.
  * Règles : RG-1, RG-2, RG-19, RG-21 ; unicité date + période + établissement.
  * Critères : la date limite calculée est affichée et modifiable ; un repas sans plat ne peut pas être publié (voir aussi
  * RepasTest::testUnRepasSansPlatNEstPasPubliable()).
- * Décisions : liste simple en attendant le planning ; pas de date passée ; date limite au plus tard au début du repas.
+ * Décisions : liste remplacée par le planning (F3.8) ; pas de date passée ; date limite au plus tard au début du repas.
  */
 final class GestionRepasTest extends WebTestCase
 {
@@ -87,44 +88,20 @@ final class GestionRepasTest extends WebTestCase
     public function testLaBarreLateraleMeneAuxMenusPourLesAdministrateursSeulement(): void
     {
         $this->page();
-        self::assertSelectorExists('.g-side a[href="'.self::PAGE.'"][aria-current="page"]');
-        self::assertSelectorTextContains('.g-side a[href="'.self::PAGE.'"]', 'Menus');
+        self::assertSelectorExists('.g-side a[href="/gestion/planning"][aria-current="page"]');
+        self::assertSelectorTextContains('.g-side a[href="/gestion/planning"]', 'Menus');
 
         $this->navigateur->loginUser(UtilisateurFactory::new()->chef()->create(), 'principal');
         $this->navigateur->request('GET', '/gestion');
-        self::assertSelectorNotExists('.g-side a[href="'.self::PAGE.'"]');
+        self::assertSelectorNotExists('.g-side a[href="/gestion/planning"]');
     }
 
-    public function testLaListeMontreLesRepasAVenir(): void
+    /** Décision de F3.8 : la liste des repas à venir est remplacée par le planning. */
+    public function testLaListeMeneAuPlanning(): void
     {
-        $this->page();
-        self::assertSelectorTextContains('.empty', 'Aucun repas à venir');
-
-        $dejeuner = PeriodeFactory::new()->dejeuner()->create();
-        RepasFactory::createOne(['date' => new \DateTimeImmutable('-1 day'), 'periode' => $dejeuner]);
-        $repas = RepasFactory::new()
-            ->avecPlats(PlatFactory::createOne(['libelle' => 'Blanquette']), PlatFactory::createOne())
-            ->pour(EtablissementFactory::createOne(['libelle' => 'Magnan']))
-            ->create(['date' => new \DateTimeImmutable('2030-03-12'), 'periode' => $dejeuner]);
-        RepasFactory::new()->publie()->create(['date' => new \DateTimeImmutable('2030-03-13'), 'periode' => $dejeuner]);
-
-        $lignes = $this->page()->filter('table.liste-repas tbody tr');
-
-        self::assertCount(2, $lignes, 'Le repas d\'hier n\'y est pas.');
-        self::assertSelectorTextContains('.g-head', '2 repas à venir');
-        $premiere = $lignes->eq(0);
-        self::assertSame($this->fiche($repas), $premiere->filter('a')->attr('href'));
-        self::assertStringContainsString('Mardi 12 mars 2030', $premiere->text());
-        self::assertStringContainsString('Déjeuner', $premiere->text());
-        self::assertSame(['Magnan', 'Blanquette', '2', 'Brouillon'], [
-            trim($premiere->filter('td')->eq(1)->text()),
-            trim($premiere->filter('td')->eq(2)->text()),
-            trim($premiere->filter('td')->eq(3)->text()),
-            trim($premiere->filter('td')->eq(5)->text()),
-        ]);
-        self::assertStringContainsString('10 mars 2030, 12 h 00', $premiere->filter('td')->eq(4)->text(), 'RG-1 : 48 h avant midi.');
-        self::assertSame('Publié', trim($lignes->eq(1)->filter('td')->eq(5)->text()));
-        self::assertSelectorExists('a[href="'.self::PAGE.'/nouveau"]');
+        $this->navigateur->loginUser($this->administrateur, 'principal');
+        $this->navigateur->request('GET', self::PAGE);
+        self::assertResponseRedirects('/gestion/planning', Response::HTTP_MOVED_PERMANENTLY);
     }
 
     /** RG-1, RG-2, RG-19 ; un seul établissement actif : il est coché d'office. */
@@ -254,7 +231,48 @@ final class GestionRepasTest extends WebTestCase
 
         $vide = $this->navigateur->request('GET', $this->fiche($repas).'/proposables/'.$categorie->getId().'?q=colin');
         self::assertStringContainsString('Aucune fiche active ne correspond à « colin ».', $vide->filter('turbo-frame')->text());
-        self::assertSame('/gestion/plats/nouveau', $vide->filter('turbo-frame a')->attr('href'));
+        self::assertSame('/gestion/plats/nouveau?libelle=colin&categorie='.$categorie->getId().'&repas='.$repas->getId(), $vide->filter('turbo-frame a')->attr('href'));
+    }
+
+    /**
+     * Responsable du projet (F3.8) : la fiche créée faute de résultat reprend la recherche et la catégorie ; une fois
+     * créée, elle est proposée dans le repas en cours de composition, où l'administrateur revient.
+     */
+    public function testUneFicheCreeeDepuisLaCompositionEstProposeeDansLeRepas(): void
+    {
+        $entree = CategoriePlatFactory::createOne(['libelle' => 'Entrée', 'position' => 1]);
+        $categorie = CategoriePlatFactory::createOne(['libelle' => 'Plat', 'position' => 2]);
+        $repas = RepasFactory::new()->avecPlats(PlatFactory::createOne(['libelle' => 'Blanquette', 'categorie' => $categorie]))->create();
+        $this->pageFiche($repas);
+
+        $vide = $this->navigateur->request('GET', $this->fiche($repas).'/proposables/'.$categorie->getId().'?q=Colin+%C3%A0+l%27aneth');
+        $page = $this->navigateur->click($vide->filter('turbo-frame a')->link());
+        self::assertInputValueSame('plat[libelle]', 'Colin à l\'aneth', 'La recherche pré-remplit l\'intitulé.');
+        self::assertSelectorExists('select[name="plat[categorie]"] option[value="'.$categorie->getId().'"][selected]', 'Et la catégorie.');
+        self::assertSame($this->fiche($repas), $page->filter('.retour a')->attr('href'), 'Le retour mène au repas.');
+
+        $this->navigateur->submit($page->filter('form[name="plat"]')->form());
+        self::assertResponseRedirects($this->fiche($repas));
+        $fiche = $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toasts', 'La fiche plat Colin à l\'aneth est créée et proposée dans ce repas.');
+        self::assertSame(['Blanquette', 'Colin à l\'aneth'], $fiche->filter('.ed-list li b')->each(static fn (Crawler $b): string => $b->text()));
+
+        // Catégorie changée avant l'envoi : la fiche est proposée dans sa catégorie.
+        $page = $this->navigateur->request('GET', '/gestion/plats/nouveau?libelle=Radis&categorie='.$categorie->getId().'&repas='.$repas->getId());
+        $this->navigateur->submit($page->filter('form[name="plat"]')->form(), ['plat[categorie]' => (string) $entree->getId()]);
+        self::assertResponseRedirects($this->fiche($repas));
+        $fiche = $this->navigateur->followRedirect();
+        self::assertStringContainsString('Radis', $fiche->filter('#categorie-'.$entree->getId())->text());
+
+        // Sans repas (ou repas inconnu), comme avant : la fiche s'ouvre ; catégorie suspendue non reprise.
+        $suspendue = CategoriePlatFactory::new()->inactive()->create();
+        $page = $this->navigateur->request('GET', '/gestion/plats/nouveau?categorie='.$suspendue->getId().'&repas=999999');
+        self::assertInputValueSame('plat[libelle]', '');
+        self::assertSelectorNotExists('select[name="plat[categorie]"] option[selected][value]:not([value=""])');
+        self::assertSame('/gestion/plats', $page->filter('.retour a')->attr('href'));
+        $this->navigateur->submit($page->filter('form[name="plat"]')->form(), ['plat[libelle]' => 'Pain', 'plat[categorie]' => (string) $entree->getId()]);
+        self::assertResponseRedirects();
+        self::assertStringStartsWith('/gestion/plats/', (string) $this->navigateur->getResponse()->headers->get('Location'));
     }
 
     /** Plat suspendu, d'une catégorie suspendue, déjà proposé ou inconnu ; CSRF ; catégorie suspendue ; repas inconnu. */
@@ -436,7 +454,7 @@ final class GestionRepasTest extends WebTestCase
     {
         $this->navigateur->loginUser($this->administrateur, 'principal');
 
-        return $this->navigateur->request('GET', self::PAGE);
+        return $this->navigateur->request('GET', '/gestion/planning');
     }
 
     private function pageCreation(): Crawler

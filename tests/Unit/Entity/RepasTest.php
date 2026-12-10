@@ -291,6 +291,47 @@ final class RepasTest extends TestCase
         (new Repas())->isPasse(new \DateTimeImmutable());
     }
 
+    /**
+     * RG-12 (F3.8) : la copie reprend les plats proposés (ordre, plat du jour, suggestion du chef) et les établissements
+     * donnés, vers une autre date et une autre période ; elle n'est pas publiée, sans date limite ni commande ; le
+     * repas source est intact. Les plats que le filtre écarte ne sont pas copiés.
+     */
+    public function testUnRepasSeCopieVersUneAutreDate(): void
+    {
+        $entree = new CategoriePlat();
+        $plat = new CategoriePlat();
+        $source = (new Repas())->setDate(new \DateTimeImmutable('2026-12-15'))->setPeriode(new Periode())->setPublie(true);
+        $salade = $source->proposerPlat($this->plat($entree)->setLibelle('Salade'));
+        $soupe = $source->proposerPlat($this->plat($entree)->setLibelle('Soupe'));
+        $blanquette = $source->proposerPlat($this->plat($plat)->setLibelle('Blanquette'));
+        $source->deplacerPlatPropose($soupe, true)->designerPlatDuJour($blanquette)->basculerSuggestion($salade);
+        $diner = new Periode();
+        $magnan = new Etablissement();
+
+        $copie = $source->copier(new \DateTimeImmutable('2026-12-22'), $diner, [$magnan]);
+
+        self::assertNotSame($source, $copie);
+        self::assertSame('2026-12-22', $copie->getDate()?->format('Y-m-d'));
+        self::assertSame($diner, $copie->getPeriode());
+        self::assertSame([$magnan], $copie->getEtablissements()->toArray());
+        self::assertFalse($copie->isPublie(), 'RG-2, RG-12 : non publiée.');
+        self::assertNull($copie->getDateLimite(), 'À calculer par le service (RG-1).');
+        self::assertSame(['Soupe', 'Salade'], array_map(static fn (PlatRepas $p): string => $p->getPlat()->getLibelle(), $copie->getPlatsProposesDeCategorie($entree)), 'Ordre conservé.');
+        self::assertSame('Blanquette', $copie->getPlatDuJour()?->getPlat()->getLibelle());
+        $suggeres = $copie->getPlatsProposes()->filter(static fn (PlatRepas $p): bool => $p->isSuggestionChef());
+        self::assertSame(['Salade'], array_values($suggeres->map(static fn (PlatRepas $p): string => $p->getPlat()->getLibelle())->toArray()));
+        foreach ($copie->getPlatsProposes() as $propose) {
+            self::assertSame($copie, $propose->getRepas(), 'Nouveaux plats proposés, liés à la copie.');
+            self::assertFalse($source->getPlatsProposes()->contains($propose));
+        }
+        self::assertCount(3, $source->getPlatsProposes());
+        self::assertSame($blanquette, $source->getPlatDuJour());
+
+        $filtree = $source->copier(new \DateTimeImmutable('2026-12-29'), $diner, [$magnan], static fn (Plat $p): bool => 'Blanquette' !== $p->getLibelle());
+        self::assertCount(2, $filtree->getPlatsProposes());
+        self::assertNull($filtree->getPlatDuJour(), 'Plat du jour écarté : la copie n\'en a pas.');
+    }
+
     private function plat(CategoriePlat $categorie): Plat
     {
         return (new Plat())->setLibelle('Plat')->setCategorie($categorie);

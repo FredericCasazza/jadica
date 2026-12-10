@@ -6,8 +6,6 @@ namespace App\Repository;
 
 use App\Entity\Etablissement;
 use App\Entity\Periode;
-use App\Entity\Plat;
-use App\Entity\PlatRepas;
 use App\Entity\Repas;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -91,68 +89,6 @@ class RepasRepository extends ServiceEntityRepository
     }
 
     /**
-     * Liste des repas à venir (F3.5, en attendant le planning de F3.8) : par date, puis dans l'ordre des périodes, avec
-     * la période, les établissements, le nombre de plats proposés et le plat du jour. Trois requêtes, quelle que soit la
-     * taille de la page (pas de N+1).
-     *
-     * @return list<array{repas: Repas, plats: int, platDuJour: Plat|null}>
-     */
-    public function rechercherAVenir(\DateTimeImmutable $depuis, int $limite, int $decalage = 0): array
-    {
-        /** @var list<array{0: Repas, plats: int|string}> $lignes */
-        $lignes = $this->createQueryBuilder('repas')
-            ->addSelect('periode')
-            ->addSelect('(SELECT COUNT(compte.id) FROM '.PlatRepas::class.' compte WHERE compte.repas = repas) AS plats')
-            ->join('repas.periode', 'periode')
-            ->where('repas.date >= :depuis')
-            ->setParameter('depuis', $depuis, Types::DATE_IMMUTABLE)
-            ->orderBy('repas.date')
-            ->addOrderBy('periode.position')
-            ->addOrderBy('periode.id')
-            ->addOrderBy('repas.id')
-            ->setMaxResults($limite)
-            ->setFirstResult($decalage)
-            ->getQuery()
-            ->getResult();
-        if ([] === $lignes) {
-            return [];
-        }
-
-        $repas = array_map(static fn (array $ligne): Repas => $ligne[0], $lignes);
-
-        // Établissements : une jointure de collection ne se pagine pas avec la liste, d'où une seconde requête.
-        $this->createQueryBuilder('repas')
-            ->select('repas', 'etablissement')
-            ->leftJoin('repas.etablissements', 'etablissement')
-            ->where('repas IN (:repas)')
-            ->setParameter('repas', $repas)
-            ->orderBy('etablissement.libelle')
-            ->getQuery()
-            ->getResult();
-
-        /** @var list<PlatRepas> $platsDuJour */
-        $platsDuJour = $this->getEntityManager()->createQueryBuilder()
-            ->select('propose', 'plat')
-            ->from(PlatRepas::class, 'propose')
-            ->join('propose.plat', 'plat')
-            ->where('propose.repas IN (:repas)')
-            ->andWhere('propose.platDuJour = true')
-            ->setParameter('repas', $repas)
-            ->getQuery()
-            ->getResult();
-        $platDuJourParRepas = [];
-        foreach ($platsDuJour as $propose) {
-            $platDuJourParRepas[spl_object_id($propose->getRepas())] = $propose->getPlat();
-        }
-
-        return array_map(static fn (array $ligne): array => [
-            'repas' => $ligne[0],
-            'plats' => (int) $ligne['plats'],
-            'platDuJour' => $platDuJourParRepas[spl_object_id($ligne[0])] ?? null,
-        ], $lignes);
-    }
-
-    /**
      * Repas non publiés entre deux dates incluses (F3.6, « Publier la semaine » : du lundi, ou d'aujourd'hui pour la
      * semaine en cours, au dimanche), avec leurs plats proposés, en une requête.
      *
@@ -176,12 +112,80 @@ class RepasRepository extends ServiceEntityRepository
         return $repas;
     }
 
-    public function compterAVenir(\DateTimeImmutable $depuis): int
+    /**
+     * Planning (F3.8) et duplication d'une semaine : repas du lundi au dimanche, par date puis dans l'ordre des périodes,
+     * avec leur période, leurs établissements, leurs plats proposés, les fiches et leurs catégories, en une requête.
+     * Filtré, seulement les repas servis à cet établissement (tous leurs établissements restent chargés).
+     *
+     * @return list<Repas>
+     */
+    public function trouverSemaine(\DateTimeImmutable $lundi, ?Etablissement $etablissement = null): array
+    {
+        $requete = $this->createQueryBuilder('repas')
+            ->addSelect('periode', 'servi', 'propose', 'plat', 'categorie')
+            ->join('repas.periode', 'periode')
+            ->leftJoin('repas.etablissements', 'servi')
+            ->leftJoin('repas.platsProposes', 'propose')
+            ->leftJoin('propose.plat', 'plat')
+            ->leftJoin('plat.categorie', 'categorie')
+            ->where('repas.date BETWEEN :du AND :au')
+            ->setParameter('du', $lundi, Types::DATE_IMMUTABLE)
+            ->setParameter('au', $lundi->modify('+6 days'), Types::DATE_IMMUTABLE)
+            ->orderBy('repas.date')
+            ->addOrderBy('periode.position')
+            ->addOrderBy('periode.id')
+            ->addOrderBy('repas.id')
+            ->addOrderBy('servi.libelle');
+        if (null !== $etablissement) {
+            $requete->andWhere(':etablissement MEMBER OF repas.etablissements')->setParameter('etablissement', $etablissement);
+        }
+
+        /** @var list<Repas> $repas */
+        $repas = $requete->getQuery()->getResult();
+
+        return $repas;
+    }
+
+    /**
+     * Duplication d'une semaine (F3.8) : établissements déjà servis entre deux dates incluses, par date et période, en
+     * une requête.
+     *
+     * @return array<string, list<int>> identifiants d'établissements, par clé « Y-m-d|identifiant de période »
+     */
+    public function trouverOccupationsEntre(\DateTimeImmutable $du, \DateTimeImmutable $au): array
+    {
+        /** @var list<array{date: \DateTimeImmutable, periode: int|string, etablissement: int|string}> $lignes */
+        $lignes = $this->createQueryBuilder('repas')
+            ->select('repas.date AS date', 'IDENTITY(repas.periode) AS periode', 'servi.id AS etablissement')
+            ->join('repas.etablissements', 'servi')
+            ->where('repas.date BETWEEN :du AND :au')
+            ->setParameter('du', $du, Types::DATE_IMMUTABLE)
+            ->setParameter('au', $au, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getArrayResult();
+
+        $occupations = [];
+        foreach ($lignes as $ligne) {
+            $occupations[self::cleCase($ligne['date'], (int) $ligne['periode'])][] = (int) $ligne['etablissement'];
+        }
+
+        return $occupations;
+    }
+
+    /** Clé d'une case du planning (date et période), commune à trouverOccupationsEntre() et à ses utilisateurs. */
+    public static function cleCase(\DateTimeInterface $date, int $periode): string
+    {
+        return $date->format('Y-m-d').'|'.$periode;
+    }
+
+    /** Planning (F3.8) : nombre de repas entre deux dates incluses (la semaine précédente a-t-elle des repas à dupliquer ?). */
+    public function compterEntre(\DateTimeImmutable $du, \DateTimeImmutable $au): int
     {
         return (int) $this->createQueryBuilder('repas')
             ->select('COUNT(repas.id)')
-            ->where('repas.date >= :depuis')
-            ->setParameter('depuis', $depuis, Types::DATE_IMMUTABLE)
+            ->where('repas.date BETWEEN :du AND :au')
+            ->setParameter('du', $du, Types::DATE_IMMUTABLE)
+            ->setParameter('au', $au, Types::DATE_IMMUTABLE)
             ->getQuery()
             ->getSingleScalarResult();
     }

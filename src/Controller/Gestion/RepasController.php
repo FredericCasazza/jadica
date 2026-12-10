@@ -9,6 +9,7 @@ use App\Entity\Plat;
 use App\Entity\PlatRepas;
 use App\Entity\Repas;
 use App\Exception\DepublicationNonConfirmeeException;
+use App\Exception\DuplicationImpossibleException;
 use App\Exception\PlatNonProposableException;
 use App\Exception\PlatNonRetirableException;
 use App\Exception\RepasNonModifiableException;
@@ -16,14 +17,19 @@ use App\Exception\RepasNonPubliableException;
 use App\Exception\RepasNonSupprimableException;
 use App\Form\DateLimiteType;
 use App\Form\Donnees\SaisieDateLimite;
+use App\Form\Donnees\SaisieDuplicationRepas;
 use App\Form\Donnees\SaisieRepas;
+use App\Form\DuplicationRepasType;
 use App\Form\RepasType;
 use App\Kernel;
 use App\Repository\EtablissementRepository;
+use App\Repository\PeriodeRepository;
 use App\Repository\PlatRepository;
 use App\Repository\RepasRepository;
 use App\Security\Voter\GestionVoter;
+use App\Service\DuplicationRepas;
 use App\Service\GestionRepas;
+use App\Service\MessagesDuplication;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -37,10 +43,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Repas (F3.5), réservés aux administrateurs : liste des repas à venir (en attendant le planning de F3.8), création
- * (date, période, établissements), fiche de composition (plats proposés par catégorie, ordre, plat du jour, suggestion
- * du chef, date limite) ; publication et dépublication d'un repas, publication d'une semaine (F3.6) ; modification de
- * la date, de la période et des établissements, suppression, retrait d'un plat gardé par RG-13 (F3.7).
+ * Repas (F3.5), réservés aux administrateurs : création (date, période, établissements ; pré-remplie depuis le planning,
+ * F3.8), fiche de composition (plats proposés par catégorie, ordre, plat du jour, suggestion du chef, date limite) ;
+ * publication et dépublication d'un repas, publication d'une semaine (F3.6) ; modification de la date, de la période
+ * et des établissements, suppression, retrait d'un plat gardé par RG-13 (F3.7) ; duplication (F3.8, RG-12).
  *
  * Chaque action de la fiche est un petit formulaire POST qui revient à la fiche : Turbo la rafraîchit en place
  * (morphing, défilement conservé), sans ancre ni JavaScript propre.
@@ -48,7 +54,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted(GestionVoter::CATALOGUE)]
 final class RepasController extends AbstractController
 {
-    public const int PAR_PAGE = 20;
     public const int PROPOSABLES_AFFICHES = 8;
     public const string JETON_CSRF = 'repas';
 
@@ -63,46 +68,44 @@ final class RepasController extends AbstractController
     ) {
     }
 
+    /** F3.8 : la liste des repas à venir (F3.5) est remplacée par le planning (décision de F3.8). */
     #[Route('/gestion/repas', name: 'gestion_repas_liste', methods: ['GET'])]
-    public function liste(#[MapQueryParameter] int $page = 1): Response
+    public function liste(): Response
     {
-        $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU))->setTime(0, 0);
-        $total = $this->repas->compterAVenir($aujourdhui);
-        $pages = max(1, (int) ceil($total / self::PAR_PAGE));
-        $page = min(max(1, $page), $pages);
-
-        // Regroupement par semaine ISO (F3.6) : chaque groupe a son bouton « Publier la semaine ».
-        $semaines = [];
-        foreach ($this->repas->rechercherAVenir($aujourdhui, self::PAR_PAGE, ($page - 1) * self::PAR_PAGE) as $ligne) {
-            $date = $ligne['repas']->getDate() ?? throw new \LogicException('Repas sans date.');
-            $cle = $date->format('o-W');
-            $semaines[$cle] ??= [
-                'lundi' => $date->modify('monday this week'),
-                'annee' => (int) $date->format('o'),
-                'semaine' => (int) $date->format('W'),
-                'lignes' => [],
-                'aPublier' => false,
-            ];
-            $semaines[$cle]['lignes'][] = $ligne;
-            $semaines[$cle]['aPublier'] = $semaines[$cle]['aPublier'] || !$ligne['repas']->isPublie();
-        }
-
-        return $this->render('gestion/repas/liste.html.twig', [
-            'semaines' => array_values($semaines),
-            'page' => $page,
-            'pages' => $pages,
-            'total' => $total,
-        ]);
+        return $this->redirectToRoute('gestion_planning', status: Response::HTTP_MOVED_PERMANENTLY);
     }
 
+    /**
+     * Création (F3.5), pré-remplie depuis une case du planning (F3.8) : paramètres date (AAAA-MM-JJ), periode et
+     * etablissement, ignorés s'ils sont invalides ; périodes et établissements actifs seulement (RG-19).
+     */
     #[Route('/gestion/repas/nouveau', name: 'gestion_repas_creer', methods: ['GET', 'POST'])]
-    public function creer(Request $request, EtablissementRepository $etablissements): Response
-    {
+    public function creer(
+        Request $request,
+        EtablissementRepository $etablissements,
+        PeriodeRepository $periodes,
+        #[MapQueryParameter] ?string $date = null,
+        #[MapQueryParameter] ?int $periode = null,
+        #[MapQueryParameter] ?int $etablissement = null,
+    ): Response {
         $saisie = new SaisieRepas();
-        // Un seul établissement actif : il est coché d'office.
-        $actifs = $etablissements->requeteActifs()->setMaxResults(2)->getQuery()->getResult();
-        if (1 === \count($actifs)) {
-            $saisie->etablissements = $actifs;
+        $jour = null === $date ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (false !== $jour && $jour->format('Y-m-d') === $date) {
+            $saisie->date = $jour;
+        }
+        $choisie = null === $periode ? null : $periodes->find($periode);
+        if (true === $choisie?->isActif()) {
+            $saisie->periode = $choisie;
+        }
+        $servi = null === $etablissement ? null : $etablissements->find($etablissement);
+        if (true === $servi?->isActif()) {
+            $saisie->etablissements = [$servi];
+        } else {
+            // Un seul établissement actif : il est coché d'office.
+            $actifs = $etablissements->requeteActifs()->setMaxResults(2)->getQuery()->getResult();
+            if (1 === \count($actifs)) {
+                $saisie->etablissements = $actifs;
+            }
         }
 
         $formulaire = $this->createForm(RepasType::class, $saisie)->handleRequest($request);
@@ -162,6 +165,7 @@ final class RepasController extends AbstractController
     public function supprimer(#[MapEntity(id: 'id')] Repas $repas, Request $request): Response
     {
         $this->verifierJeton($request);
+        $semaine = self::semaineDuRepas($repas);
         try {
             $this->gestion->supprimer($repas);
         } catch (RepasNonSupprimableException $refus) {
@@ -171,7 +175,47 @@ final class RepasController extends AbstractController
         }
         $this->addFlash('ok', $this->traducteur->trans('repas.suppression.supprime'));
 
-        return $this->redirectToRoute('gestion_repas_liste');
+        return $this->redirectToRoute('gestion_planning_semaine', $semaine);
+    }
+
+    /**
+     * F3.8 : copie du repas vers une date et une période (RG-12), depuis le panneau « Dupliquer » de la fiche ; revient à
+     * la fiche de la copie. Saisie invalide ou refus (établissement déjà servi…) : fiche réaffichée en 422.
+     */
+    #[Route('/gestion/repas/{id<\d+>}/dupliquer', name: 'gestion_repas_dupliquer', methods: ['POST'])]
+    public function dupliquer(int $id, Request $request, DuplicationRepas $duplication, MessagesDuplication $messages): Response
+    {
+        $repas = $this->charger($id);
+        $saisie = new SaisieDuplicationRepas();
+        $formulaire = $this->formulaireDuplication($repas, $saisie)->handleRequest($request);
+
+        if ($formulaire->isSubmitted() && $formulaire->isValid() && null !== $saisie->date && null !== $saisie->periode) {
+            try {
+                $bilan = $duplication->dupliquer($repas, $saisie->date, $saisie->periode);
+                $this->addFlash('ok', $this->traducteur->trans('repas.duplication.cree'));
+                foreach ($messages->avertissements($bilan) as $avertissement) {
+                    $this->addFlash('info', $avertissement);
+                }
+
+                return $this->redirectToRoute('gestion_repas', ['id' => $bilan->copies[0]->getId()]);
+            } catch (DuplicationImpossibleException $refus) {
+                $formulaire->addError(new FormError($this->traducteur->trans($refus->cleMessage, $refus->parametres)));
+            }
+        }
+
+        return $this->afficherFiche($repas, $this->formulaireDateLimite($repas), Response::HTTP_UNPROCESSABLE_ENTITY, $formulaire);
+    }
+
+    /**
+     * Semaine ISO d'un repas, pour revenir au planning (F3.8).
+     *
+     * @return array{annee: int, semaine: int}
+     */
+    public static function semaineDuRepas(Repas $repas): array
+    {
+        $date = $repas->getDate() ?? throw new \LogicException('Repas sans date.');
+
+        return ['annee' => (int) $date->format('o'), 'semaine' => (int) $date->format('W')];
     }
 
     #[Route('/gestion/repas/{id<\d+>}/date-limite', name: 'gestion_repas_date_limite', methods: ['POST'])]
@@ -230,7 +274,7 @@ final class RepasController extends AbstractController
         return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
     }
 
-    /** « Publier la semaine » (F3.6) depuis la liste, en attendant le planning de F3.8 : semaine ISO (lundi au dimanche). */
+    /** « Publier la semaine » (F3.6) depuis le planning (F3.8) : semaine ISO (lundi au dimanche) ; revient au planning. */
     #[Route('/gestion/repas/semaine/{annee<\d{4}>}-S{semaine<\d{1,2}>}/publier', name: 'gestion_repas_publier_semaine', methods: ['POST'])]
     public function publierSemaine(int $annee, int $semaine, Request $request): Response
     {
@@ -252,7 +296,7 @@ final class RepasController extends AbstractController
             ]));
         }
 
-        return $this->redirectToRoute('gestion_repas_liste');
+        return $this->redirectToRoute('gestion_planning_semaine', ['annee' => $annee, 'semaine' => $semaine]);
     }
 
     /**
@@ -359,13 +403,26 @@ final class RepasController extends AbstractController
         ]);
     }
 
-    /** @param FormInterface<SaisieDateLimite> $dateLimite */
-    private function afficherFiche(Repas $repas, FormInterface $dateLimite, int $statut = Response::HTTP_OK): Response
+    /** @return FormInterface<SaisieDuplicationRepas> */
+    private function formulaireDuplication(Repas $repas, ?SaisieDuplicationRepas $saisie = null): FormInterface
+    {
+        return $this->createForm(DuplicationRepasType::class, $saisie ?? SaisieDuplicationRepas::depuisRepas($repas), [
+            'action' => $this->generateUrl('gestion_repas_dupliquer', ['id' => $repas->getId()]),
+        ]);
+    }
+
+    /**
+     * @param FormInterface<SaisieDateLimite>            $dateLimite
+     * @param FormInterface<SaisieDuplicationRepas>|null $duplication
+     */
+    private function afficherFiche(Repas $repas, FormInterface $dateLimite, int $statut = Response::HTTP_OK, ?FormInterface $duplication = null): Response
     {
         return $this->render('gestion/repas/fiche.html.twig', [
             'repas' => $repas,
+            'semaine' => self::semaineDuRepas($repas),
             'composition' => $this->gestion->composition($repas),
             'dateLimite' => $dateLimite,
+            'duplication' => $duplication ?? $this->formulaireDuplication($repas),
             'calculee' => $this->gestion->dateLimiteCalculee($repas),
             'commandes' => $this->gestion->compterCommandes($repas),
             'clos' => $repas->isDateLimiteAtteinte($this->horloge->now()),

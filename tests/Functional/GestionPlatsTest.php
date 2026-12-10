@@ -284,7 +284,9 @@ final class GestionPlatsTest extends WebTestCase
         self::assertSame(json_encode(Plat::COULEURS_PAR_DEFAUT), $page->filter('select[name="plat[forme]"]')->attr('data-couleurs'));
         self::assertSame('illustration', $page->filter('form[name="plat"]')->attr('data-controller'));
         self::assertSame('/gestion/plats/illustration', $page->filter('form[name="plat"]')->attr('data-illustration-url-value'));
-        self::assertSame('change->illustration#proposer', $page->filter('input[name="plat[libelle]"]')->attr('data-action'));
+        self::assertSame('change->illustration#proposer blur->illustration#proposer', $page->filter('input[name="plat[libelle]"]')->attr('data-action'));
+        self::assertSame('true', $page->filter('form[name="plat"]')->attr('data-illustration-nouvelle-value'), 'Création : un intitulé pré-rempli est proposé en quittant le champ.');
+        self::assertSelectorExists('input[name="plat[libelle]"][autofocus]', 'Création : le curseur est dans l\'intitulé (F3.8).');
         self::assertCount(3, $page->filter('input[type="color"][data-illustration-target="couleur"]'));
 
         $cas = ['Velouté de potiron' => 'soupe', 'Carottes râpées' => 'rapee', 'POULET basquaise' => 'volaille', 'Steak haché' => 'viande', 'Plat mystère' => null, '' => null];
@@ -451,6 +453,8 @@ final class GestionPlatsTest extends WebTestCase
         PlatFactory::createOne(['libelle' => 'Velouté', 'categorie' => $entree]);
         $page = $this->pageFiche($plat);
 
+        self::assertSame('false', $page->filter('form[name="plat"]')->attr('data-illustration-nouvelle-value'));
+        self::assertSelectorNotExists('input[name="plat[libelle]"][autofocus]', 'Fiche existante : pas de focus imposé.');
         self::assertSelectorTextContains('.g-head', 'Goûter · catégorie suspendue');
         self::assertSame([(string) $entree->getId(), (string) $goûter->getId()], array_values(array_filter($page->filter('select[name="plat[categorie]"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value')))), 'RG-19 : catégories actives, plus celle, désactivée, du plat.');
         self::assertInputValueSame('plat[libelle]', 'Crêpe');

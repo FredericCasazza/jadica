@@ -58,7 +58,7 @@ final class PlatType extends AbstractType
                     'placeholder' => 'plat.fiche.libelle_exemple',
                     // En quittant le champ, une forme d'illustration est proposée d'après l'intitulé.
                     'data-illustration-target' => 'libelle',
-                    'data-action' => 'change->illustration#proposer',
+                    'data-action' => 'change->illustration#proposer blur->illustration#proposer',
                 ],
             ])
             ->add('categorie', EntityType::class, [

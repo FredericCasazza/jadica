@@ -1,5 +1,6 @@
 {#
-    Nouveau repas (F3.5) : date, période, établissements. La composition se fait ensuite sur la fiche du repas.
+    Nouveau repas (F3.5) : date, période, établissements, pré-remplis depuis une case du planning (F3.8). La composition
+    se fait ensuite sur la fiche du repas.
     Variable : formulaire.
 #}
 {% extends 'espaces/gestion.html.twig' %}
@@ -9,7 +10,8 @@
 {% block title %}{{ 'repas.nouveau'|trans }} · {{ 'repas.titre'|trans }} · {{ parent() }}{% endblock %}
 
 {% block contenu %}
-    <p class="retour"><twig:Lien href="{{ path('gestion_repas_liste') }}" icone="left">{{ 'repas.retour_liste'|trans }}</twig:Lien></p>
+    {% set jour = formulaire.vars.value.date %}
+    <p class="retour"><twig:Lien href="{{ jour ? path('gestion_planning_semaine', {annee: jour|date('o'), semaine: jour|date('W') * 1}) : path('gestion_planning') }}" icone="left">{{ 'repas.retour_planning'|trans }}</twig:Lien></p>
     <div class="g-head">
         <div>
             <h1>{{ 'repas.nouveau'|trans }}</h1>

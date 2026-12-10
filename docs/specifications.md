@@ -953,6 +953,14 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-10 · Revue de F3.2 Périodes · Claude
+
+- **Conforme** : le critère est rempli et testé (changer le délai ou l'heure ne change pas la date limite d'un repas existant) ; chaque élément de la description et chaque décision de l'analyse est réalisé (liste dans l'ordre d'affichage, panneau de création avec position proposée, fiche, suspension et réactivation confirmées, libellé unique sans tenir compte des majuscules ni des accents, délai de 0 à 336 h, aide sur la fiche) ; RG-19 préparée (`requeteActives()`) ; contrôleur fin, logique dans `GestionPeriodes`, accès par `GestionVoter::CATALOGUE`, saisie sur `SaisiePeriode`, jetons CSRF, textes traduits. Rien hors périmètre.
+- **Vérifié dans le navigateur** (compte et périodes de test supprimés ensuite) : liste vide, panneau (focus sur le libellé), création, fiche, thème sombre.
+- **Défaut trouvé et corrigé** (gravité moyenne, erreur 500) : une position supérieure au plus grand entier de la colonne (par exemple 3 000 000 000) passait la validation et finissait en erreur 500 à l'enregistrement (« Out of range value for column 'position' »). La position est désormais bornée par `Periode::POSITION_MAXIMUM` (2 147 483 647, limite technique de la colonne, sans nouvelle règle métier), dans `SaisiePeriode`, l'entité et l'attribut `max` du champ.
+- **Tests ajoutés** : position trop grande refusée (422, panneau rouvert), position maximale acceptée.
+- **Point d'attention** : F3.3 (catégories) a aussi une position ; reprendre la même borne.
+
 ### 2026-12-10 · F3.2 Périodes · Claude
 
 - **Réalisé** :

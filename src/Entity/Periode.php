@@ -24,6 +24,9 @@ class Periode
     /** Délai de réservation maximal, en heures (14 jours ; décision de F3.2, contre les fautes de frappe). */
     public const int DELAI_MAXIMUM = 336;
 
+    /** Ordre d'affichage maximal : plus grand entier de la colonne (INT MySQL), au-delà duquel l'enregistrement échoue. */
+    public const int POSITION_MAXIMUM = 2_147_483_647;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -47,6 +50,7 @@ class Periode
     /** Ordre d'affichage. */
     #[ORM\Column]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(self::POSITION_MAXIMUM)]
     private int $position = 0;
 
     #[ORM\Column]

@@ -33,6 +33,7 @@ final class SaisiePeriode
 
     #[Assert\NotNull(message: 'periode.position_obligatoire')]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(Periode::POSITION_MAXIMUM)]
     public ?int $position = null;
 
     /** Nouvelle période : placée après les autres. */

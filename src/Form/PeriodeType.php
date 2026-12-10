@@ -45,7 +45,7 @@ final class PeriodeType extends AbstractType
                 'label' => 'periode.fiche.position',
                 'help' => 'periode.fiche.position_aide',
                 'invalid_message' => 'periode.nombre_invalide',
-                'attr' => ['min' => 0, 'inputmode' => 'numeric'],
+                'attr' => ['min' => 0, 'max' => Periode::POSITION_MAXIMUM, 'inputmode' => 'numeric'],
             ]);
     }
 

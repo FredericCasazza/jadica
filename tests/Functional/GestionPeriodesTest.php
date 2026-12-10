@@ -157,6 +157,8 @@ final class GestionPeriodesTest extends WebTestCase
             'délai non numérique' => [['periode[delaiReservation]' => 'deux'], 'Saisissez un nombre entier.'],
             'position vide' => [['periode[position]' => ''], 'Saisissez l\'ordre d\'affichage.'],
             'position négative' => [['periode[position]' => '-1'], 'Cette valeur doit être supérieure ou égale à zéro.'],
+            // Revue de F3.2 : au-delà de l'entier de la colonne, l'enregistrement finissait en erreur 500.
+            'position trop grande' => [['periode[position]' => '2147483648'], 'Cette valeur doit être inférieure ou égale à 2147483647.'],
         ];
         foreach ($cas as $nom => [$valeurs, $message]) {
             $page = $this->navigateur->submit($formulaire, array_merge($valide, $valeurs));
@@ -174,6 +176,8 @@ final class GestionPeriodesTest extends WebTestCase
         self::assertResponseRedirects(message: 'Délai maximal accepté.');
         $this->navigateur->submit($formulaire, array_merge($valide, ['periode[libelle]' => 'Goûter', 'periode[delaiReservation]' => '0', 'periode[position]' => '0']));
         self::assertResponseRedirects(message: 'Délai et position à zéro acceptés.');
+        $this->navigateur->submit($formulaire, array_merge($valide, ['periode[libelle]' => 'Souper', 'periode[position]' => '2147483647']));
+        self::assertResponseRedirects(message: 'Position maximale acceptée.');
     }
 
     public function testModifierUnePeriode(): void

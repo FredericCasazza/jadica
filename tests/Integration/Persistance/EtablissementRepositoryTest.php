@@ -62,6 +62,18 @@ final class EtablissementRepositoryTest extends KernelTestCase
         self::assertSame(['B ouvert', 'C ouvert', 'A fermé'], array_map(static fn (Etablissement $etablissement): string => $etablissement->getLibelle(), $this->depot()->trouverTous()));
     }
 
+    /** F3.7 : les établissements qui servent déjà un repas modifié restent proposés, même désactivés (RG-19 pour les autres). */
+    public function testLesEtablissementsActifsEtCeuxDuRepas(): void
+    {
+        $ferme = EtablissementFactory::new()->inactif()->create(['libelle' => 'A fermé']);
+        EtablissementFactory::new()->inactif()->create(['libelle' => 'D fermé']);
+        EtablissementFactory::createOne(['libelle' => 'B ouvert']);
+
+        $libelles = static fn (array $etablissements): array => array_map(static fn (Etablissement $e): string => $e->getLibelle(), $etablissements);
+        self::assertSame(['A fermé', 'B ouvert'], $libelles($this->depot()->requeteActifsOu([$ferme])->getQuery()->getResult()));
+        self::assertSame(['B ouvert'], $libelles($this->depot()->requeteActifsOu([])->getQuery()->getResult()));
+    }
+
     private function filtre(?string $recherche = null, ?string $statut = null): FiltreEtablissements
     {
         $filtre = new FiltreEtablissements();

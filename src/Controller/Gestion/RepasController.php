@@ -10,7 +10,10 @@ use App\Entity\PlatRepas;
 use App\Entity\Repas;
 use App\Exception\DepublicationNonConfirmeeException;
 use App\Exception\PlatNonProposableException;
+use App\Exception\PlatNonRetirableException;
+use App\Exception\RepasNonModifiableException;
 use App\Exception\RepasNonPubliableException;
+use App\Exception\RepasNonSupprimableException;
 use App\Form\DateLimiteType;
 use App\Form\Donnees\SaisieDateLimite;
 use App\Form\Donnees\SaisieRepas;
@@ -24,6 +27,7 @@ use App\Service\GestionRepas;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +39,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Repas (F3.5), réservés aux administrateurs : liste des repas à venir (en attendant le planning de F3.8), création
  * (date, période, établissements), fiche de composition (plats proposés par catégorie, ordre, plat du jour, suggestion
- * du chef, date limite) ; publication et dépublication d'un repas, publication d'une semaine (F3.6).
+ * du chef, date limite) ; publication et dépublication d'un repas, publication d'une semaine (F3.6) ; modification de
+ * la date, de la période et des établissements, suppression, retrait d'un plat gardé par RG-13 (F3.7).
  *
  * Chaque action de la fiche est un petit formulaire POST qui revient à la fiche : Turbo la rafraîchit en place
  * (morphing, défilement conservé), sans ancre ni JavaScript propre.
@@ -117,6 +122,56 @@ final class RepasController extends AbstractController
         $repas = $this->charger($id);
 
         return $this->afficherFiche($repas, $this->formulaireDateLimite($repas));
+    }
+
+    /**
+     * F3.7 : date, période et établissements d'un repas (D-6). Un repas passé n'est plus modifiable : retour à la fiche
+     * avec un message. Les refus du service (commandes validées) sont affichés en tête du formulaire.
+     */
+    #[Route('/gestion/repas/{id<\d+>}/modifier', name: 'gestion_repas_modifier', methods: ['GET', 'POST'])]
+    public function modifier(#[MapEntity(id: 'id')] Repas $repas, Request $request): Response
+    {
+        if ($repas->isPasse($this->horloge->now())) {
+            $this->addFlash('err', $this->traducteur->trans('repas.modification.passe'));
+
+            return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+        }
+
+        $saisie = SaisieRepas::depuisRepas($repas);
+        $formulaire = $this->createForm(RepasType::class, $saisie, ['csrf_token_id' => 'repas_modifier'])->handleRequest($request);
+        if ($formulaire->isSubmitted() && $formulaire->isValid()) {
+            try {
+                $this->gestion->modifier($repas, $saisie);
+                $this->addFlash('ok', $this->traducteur->trans('repas.modification.enregistree'));
+
+                return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+            } catch (RepasNonModifiableException $refus) {
+                $formulaire->addError(new FormError($this->traducteur->trans($refus->cleMessage, $refus->parametres)));
+            }
+        }
+
+        return $this->render('gestion/repas/modifier.html.twig', [
+            'repas' => $repas,
+            'formulaire' => $formulaire,
+            'validees' => $this->gestion->compterCommandes($repas)['validees'],
+        ], new Response(status: $formulaire->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /** F3.7 : suppression d'un repas sans commande validée (RG-13), confirmée par le dialogue de la fiche. */
+    #[Route('/gestion/repas/{id<\d+>}/supprimer', name: 'gestion_repas_supprimer', methods: ['POST'])]
+    public function supprimer(#[MapEntity(id: 'id')] Repas $repas, Request $request): Response
+    {
+        $this->verifierJeton($request);
+        try {
+            $this->gestion->supprimer($repas);
+        } catch (RepasNonSupprimableException $refus) {
+            $this->addFlash('err', $this->traducteur->trans('repas.suppression.refusee', ['%count%' => $refus->validees]));
+
+            return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+        }
+        $this->addFlash('ok', $this->traducteur->trans('repas.suppression.supprime'));
+
+        return $this->redirectToRoute('gestion_repas_liste');
     }
 
     #[Route('/gestion/repas/{id<\d+>}/date-limite', name: 'gestion_repas_date_limite', methods: ['POST'])]
@@ -257,12 +312,21 @@ final class RepasController extends AbstractController
             throw $this->createNotFoundException('Ce plat n\'est pas proposé dans ce repas.');
         }
 
-        match ($action) {
-            'retirer' => $this->gestion->retirer($repas, $platPropose),
-            'monter', 'descendre' => $this->gestion->deplacer($repas, $platPropose, 'monter' === $action),
-            'plat-du-jour' => $this->gestion->basculerPlatDuJour($repas, $platPropose),
-            default => $this->gestion->basculerSuggestion($repas, $platPropose),
-        };
+        try {
+            match ($action) {
+                'retirer' => $this->gestion->retirer($repas, $platPropose),
+                'monter', 'descendre' => $this->gestion->deplacer($repas, $platPropose, 'monter' === $action),
+                'plat-du-jour' => $this->gestion->basculerPlatDuJour($repas, $platPropose),
+                default => $this->gestion->basculerSuggestion($repas, $platPropose),
+            };
+        } catch (PlatNonRetirableException $refus) {
+            $this->addFlash('err', $this->traducteur->trans('repas.composition.non_retirable', [
+                '%libelle%' => $platPropose->getPlat()->getLibelle(),
+                '%count%' => $refus->validees,
+            ]));
+
+            return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+        }
         $cle = match ($action) {
             'retirer' => 'repas.composition.retire',
             'monter', 'descendre' => 'repas.composition.deplace',
@@ -303,8 +367,10 @@ final class RepasController extends AbstractController
             'composition' => $this->gestion->composition($repas),
             'dateLimite' => $dateLimite,
             'calculee' => $this->gestion->dateLimiteCalculee($repas),
-            'commandes' => $this->gestion->compterCommandesEnCours($repas),
+            'commandes' => $this->gestion->compterCommandes($repas),
             'clos' => $repas->isDateLimiteAtteinte($this->horloge->now()),
+            'passe' => $repas->isPasse($this->horloge->now()),
+            'platsChoisis' => $this->gestion->platsChoisisDansDesCommandesValidees($repas),
         ], new Response(status: $statut));
     }
 }

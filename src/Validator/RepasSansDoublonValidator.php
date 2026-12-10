@@ -30,7 +30,7 @@ final class RepasSansDoublonValidator extends ConstraintValidator
             return;
         }
 
-        $enConflit = $this->repas->trouverEtablissementsEnConflit($value->date, $value->periode, $value->etablissements);
+        $enConflit = $this->repas->trouverEtablissementsEnConflit($value->date, $value->periode, $value->etablissements, $value->repas);
         if ([] !== $enConflit) {
             $this->context->buildViolation($constraint->message)
                 ->setParameter('%etablissements%', implode(', ', array_map(static fn (Etablissement $e): string => $e->getLibelle(), $enConflit)))

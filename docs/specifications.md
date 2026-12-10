@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F3.6** : Publication |
-| Fonctionnalité suivante, **à réaliser** | **F3.7** : Modification et suppression d'un repas |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.7** : Modification et suppression d'un repas |
+| Fonctionnalité suivante, **à réaliser** | **F3.8** : Planning de la semaine et duplication |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -760,11 +760,14 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F3.6) : (1) « Publier la semaine » depuis la liste `/gestion/repas`, groupée par semaine, en attendant le planning ; F3.8 reprendra `GestionRepas::publierSemaine()` ; (2) une date limite passée n'empêche pas de publier (le menu s'affiche, clos ; la fiche le signale) ; (3) dépublier conserve les commandes, sans e-mail ni notification aux convives ; republier les rend de nouveau modifiables.
 - **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GestionVoter::CATALOGUE`) ; boutons « Publier » et « Dépublier » dans le panneau « Publication » de la fiche, « Publier » désactivé avec la raison s'il n'y a pas de plat (refus aussi côté serveur : `RepasNonPubliableException`) ; « Publier la semaine » publie les repas non publiés du lundi (ou d'aujourd'hui pour la semaine en cours : revue de F3.6) au dimanche qui ont des plats, laisse les autres en brouillon et les nomme dans un message ; le bouton n'apparaît que sur une semaine qui a un brouillon ; semaine ISO dans l'adresse (`/gestion/repas/semaine/{annee}-S{semaine}/publier`, semaine inexistante : 404) ; pas de « dépublier la semaine ».
 
-#### F3.7 ⬜ Modification et suppression d'un repas
+#### F3.7 ✅ Modification et suppression d'un repas
 
 - **Dépend de** : F3.6
+- **URL** : `/gestion/repas/{id}/modifier`, `/gestion/repas/{id}/supprimer`
 - **Description** : modifier date, période, établissements (D-6) avec recalcul de la date limite (RG-1) ; ajouter ou retirer des plats proposés (RG-13) ; supprimer (RG-13).
-- **Critères** : [ ] retirer un établissement qui a des commandes validées est refusé avec un message explicite.
+- **Critères** : [x] retirer un établissement qui a des commandes validées est refusé avec un message explicite (qui le nomme, avec son nombre de commandes validées : `RepasNonModifiableException`, contrôle sur l'établissement de la commande, RG-6).
+- **Décisions** (responsable du projet, analyse de F3.7) : (1) la date et la période ne changent plus dès qu'une commande est validée (message : dépublier puis créer un autre repas) ; sans commande validée, elles changent ; (2) retirer un établissement qui n'a que des brouillons est permis : ses brouillons sont supprimés, sans avis ; (3) retirer un plat choisi seulement dans des brouillons est permis : il disparaît de ces brouillons, sans avis ; (4) supprimer un repas sans commande validée supprime aussi ses brouillons et commandes annulées (nombre annoncé dans le dialogue), sans avis ; (5) un repas passé (date antérieure à aujourd'hui, heure de Paris : `Repas::isPasse()`) n'est plus modifiable (date, période, établissements) ; sa suppression reste possible sans commande validée.
+- **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GestionVoter::CATALOGUE`) ; lien « Modifier » dans l'en-tête de la fiche vers une page qui reprend le formulaire de création, pré-rempli (`SaisieRepas::depuisRepas()`), unicité contrôlée sans le repas modifié, nouvelle date aujourd'hui ou plus tard ; période et établissements désactivés du repas toujours proposés (RG-19 pour les autres : `PeriodeRepository::requeteActivesEt()`, `EtablissementRepository::requeteActifsOu()`) ; date limite recalculée si la date ou la période changent, même saisie à la main ; le repas garde sa publication et sa composition ; bouton « Retirer » désactivé, avec la raison, pour un plat choisi dans une commande validée (refus aussi côté serveur : `PlatNonRetirableException`) ; panneau « Suppression » de la fiche : dialogue de confirmation, ou explication « dépubliez-le » si des commandes sont validées (refus aussi côté serveur : `RepasNonSupprimableException`) ; modification et suppression dans une transaction ; pas de migration. Écart assumé avec la maquette, qui annulait les commandes en supprimant un menu : RG-13 fait foi.
 
 #### F3.8 ⬜ Planning de la semaine et duplication
 
@@ -963,6 +966,24 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-10 · F3.7 Modification et suppression d'un repas · Claude
+
+- **Réalisé** :
+  - `GestionRepas` : `modifier(repas, saisie)` (repas passé, date ou période avec commandes validées, établissement retiré qui en a : `RepasNonModifiableException` avec clé et paramètres de message ; brouillons des établissements retirés supprimés ; date limite recalculée si la date ou la période changent ; transaction), garde RG-13 dans `retirer()` (`PlatNonRetirableException`), `supprimer()` (`RepasNonSupprimableException` ; commandes non validées supprimées puis repas, transaction), `platsChoisisDansDesCommandesValidees()` ; `compterCommandesEnCours()` devient `compterCommandes()` (validées, brouillons, annulées).
+  - `CommandeRepository` : `compterDuRepasParStatut()` (remplace `compterEnCoursDuRepas()`, annulées en plus), `compterValideesParEtablissement()`, `compterValideesParPlatPropose()`, `supprimerBrouillonsDesEtablissements()`, `supprimerDuRepas()` (une requête chacune ; les plats choisis suivent par ON DELETE CASCADE).
+  - `Repas::isPasse()` ; `SaisieRepas` : repas exclu et `depuisRepas()`, repris par `RepasSansDoublonValidator` ; `RepasType` propose la période et les établissements actuels du repas, même désactivés.
+  - `RepasController` : `GET|POST /gestion/repas/{id}/modifier` (repas passé : retour à la fiche ; refus du service en tête du formulaire, 422), `POST /gestion/repas/{id}/supprimer` (jeton CSRF `repas`) ; gabarit `gestion/repas/modifier.html.twig` ; fiche : lien « Modifier », « Retirer » désactivé avec la raison, panneau « Suppression » ; traductions, styles `.modification-aide`.
+- **Revue de F3.6** : voir l'entrée « Revue de F3.6 » ci-dessous (commit 826c60a).
+- **Critère** : rempli et testé. Pas de migration.
+- **Tests** : unitaire (`isPasse()`, bornes à l'heure de Paris) ; dépôts (comptages par statut, par établissement, par plat proposé ; suppressions ciblées avec leurs plats choisis ; période et établissements désactivés proposés) ; service (modification et RG-1, date limite manuelle conservée ou remplacée, publication et composition gardées, refus sur commandes validées et repas passé, critère et suppression des brouillons, retrait d'un plat refusé ou permis, suppression refusée ou complète) ; fonctionnels (`ModificationRepasTest` : accès anonyme et 403 pour utilisateur, client et chef, modification complète, doublon, date passée, sans établissement, CSRF, critère et message, date figée, choix désactivés, repas passé, retrait gardé et requête forgée, suppression avec dialogue et refus, 404).
+- **Vérifié dans le navigateur** (compte, établissement, repas et commande de test supprimés ensuite) : fiche avec « Modifier » et « Retirer » désactivé, refus du critère (« … Caserne Magnan (1). »), modification de la date et retrait d'un établissement (brouillon supprimé), en thème clair sur ordinateur ; fiche, dialogue de suppression et suppression sur mobile en thème sombre.
+- **Défaut ancien corrigé en passant** (gravité faible, thème de formulaire de F0.4) : les cases d'un choix développé (`choice_widget_expanded`) passaient leur libellé au traducteur même avec `choice_translation_domain: false` (libellés d'établissements signalés « manquants » par la barre de Symfony, à la création d'un repas comme à la modification) ; le libellé est désormais affiché tel quel.
+- **Décisions prises** : voir F3.7 au §12.
+- **Points d'attention pour la suite** :
+  - F3.8 : la duplication (RG-12) peut reprendre `SaisieRepas`, `RepasSansDoublon` et `GestionRepas::creer()` ; `Repas::isPasse()` sert à griser les cases passées du planning.
+  - Le contrôle « établissement retiré » repose sur l'établissement enregistré dans la commande (RG-6), pas sur celui de l'utilisateur aujourd'hui.
+  - Les commandes annulées d'un établissement retiré sont conservées (historique) ; leur reprise (transition `reprendre`, F4.6) sera refusée puisque le repas n'est plus proposé à cet établissement (RG-3).
 
 ### 2026-12-10 · Revue de F3.6 Publication · Claude
 

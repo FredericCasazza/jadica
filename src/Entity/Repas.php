@@ -149,6 +149,17 @@ class Repas
         return $maintenant >= $dateLimite;
     }
 
+    /**
+     * F3.7 : le repas est d'un jour déjà passé (heure de Paris) ; sa date, sa période et ses établissements ne sont
+     * plus modifiables (historique, décision de F3.7).
+     */
+    public function isPasse(\DateTimeImmutable $maintenant): bool
+    {
+        $date = $this->date ?? throw new \LogicException('Le repas n\'a pas de date.');
+
+        return $date->format('Y-m-d') < $maintenant->setTimezone(new \DateTimeZone(Kernel::FUSEAU))->format('Y-m-d');
+    }
+
     public function isPublie(): bool
     {
         return $this->publie;

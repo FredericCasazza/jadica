@@ -37,6 +37,9 @@
         </div>
         <div class="statut-fiche">
             <span class="chip {{ repas.publie ? 'green' : 'ochre' }}">{{ (repas.publie ? 'repas.publie' : 'repas.brouillon')|trans }}</span>
+            {% if not passe %}
+                <twig:Lien href="{{ path('gestion_repas_modifier', {id: repas.id}) }}" variante="ghost" taille="sm" icone="edit">{{ 'repas.modification.modifier'|trans }}</twig:Lien>
+            {% endif %}
         </div>
     </div>
 
@@ -84,7 +87,12 @@
                                         {{ _self.action(repas, propose, 'descendre', 'down', 'repas.composition.descendre'|trans({'%libelle%': plat.libelle}), jeton, null, loop.last) }}
                                         {{ _self.action(repas, propose, 'plat-du-jour', 'star', 'repas.composition.designer_plat_du_jour'|trans({'%libelle%': plat.libelle}), jeton, propose.platDuJour) }}
                                         {{ _self.action(repas, propose, 'suggestion', 'check', 'repas.composition.designer_suggestion'|trans({'%libelle%': plat.libelle}), jeton, propose.suggestionChef) }}
-                                        {{ _self.action(repas, propose, 'retirer', 'x', 'repas.composition.retirer'|trans({'%libelle%': plat.libelle}), jeton) }}
+                                        {% set choisi = platsChoisis[propose.id] ?? 0 %}
+                                        {% if choisi > 0 %}
+                                            {{ _self.action(repas, propose, 'retirer', 'x', 'repas.composition.retrait_impossible'|trans({'%libelle%': plat.libelle, '%count%': choisi}), jeton, null, true) }}
+                                        {% else %}
+                                            {{ _self.action(repas, propose, 'retirer', 'x', 'repas.composition.retirer'|trans({'%libelle%': plat.libelle}), jeton) }}
+                                        {% endif %}
                                     </span>
                                 </li>
                             {% endfor %}
@@ -166,6 +174,29 @@
                 {% else %}
                     <p class="muted" id="publication-impossible">{{ 'repas.publication.sans_plat'|trans }}</p>
                     <twig:Bouton type="button" icone="eye" disabled aria-describedby="publication-impossible">{{ 'repas.publication.publier'|trans }}</twig:Bouton>
+                {% endif %}
+            </section>
+
+            <section class="panel" aria-labelledby="titre-suppression">
+                <h2 id="titre-suppression">{{ 'repas.suppression.titre'|trans }}</h2>
+                {% if commandes.validees > 0 %}
+                    <p class="small muted" id="suppression-impossible">{{ 'repas.suppression.impossible'|trans({'%count%': commandes.validees}) }}</p>
+                {% else %}
+                    <twig:DialogueConfirmation
+                        id="supprimer-repas"
+                        titre="{{ 'repas.suppression.confirmer_titre'|trans }}"
+                        action="{{ path('gestion_repas_supprimer', {id: repas.id}) }}"
+                        jeton="{{ jeton }}"
+                        libelleConfirmer="{{ 'repas.suppression.confirmer'|trans }}"
+                        :danger="true"
+                    >
+                        <twig:block name="declencheur"><twig:Bouton variante="ghost" icone="trash">{{ 'repas.suppression.supprimer'|trans }}</twig:Bouton></twig:block>
+                        {% if commandes.brouillons + commandes.annulees > 0 %}
+                            <p>{{ 'repas.suppression.avec_commandes'|trans({'%brouillons%': commandes.brouillons, '%annulees%': commandes.annulees}) }}</p>
+                        {% else %}
+                            <p>{{ 'repas.suppression.sans_commande'|trans }}</p>
+                        {% endif %}
+                    </twig:DialogueConfirmation>
                 {% endif %}
             </section>
 

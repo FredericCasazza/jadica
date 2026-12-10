@@ -62,7 +62,7 @@
         {%- for child in form %}
             <label class="{{ multiple ? 'check' : 'radio' }}" for="{{ child.vars.id }}">
                 {{- form_widget(child) -}}
-                <span>{{ child.vars.label|trans(child.vars.label_translation_parameters, choice_translation_domain) }}</span>
+                <span>{{ choice_translation_domain is same as(false) ? child.vars.label : child.vars.label|trans(child.vars.label_translation_parameters, choice_translation_domain) }}</span>
             </label>
         {% endfor -%}
     </div>

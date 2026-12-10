@@ -36,9 +36,21 @@ class EtablissementRepository extends ServiceEntityRepository
      */
     public function requeteActifsEt(?Etablissement $actuel): QueryBuilder
     {
-        $requete = $this->requeteActifs();
+        return $this->requeteActifsOu(null === $actuel ? [] : [$actuel]);
+    }
 
-        return null === $actuel ? $requete : $requete->orWhere('etablissement = :actuel')->setParameter('actuel', $actuel);
+    /**
+     * RG-19, plus ces établissements même désactivés (modification d'un repas, F3.7 : ceux qui le servent déjà restent
+     * cochables, pour ne pas les retirer sans le vouloir).
+     *
+     * @param iterable<Etablissement> $actuels
+     */
+    public function requeteActifsOu(iterable $actuels): QueryBuilder
+    {
+        $requete = $this->requeteActifs();
+        $actuels = [...$actuels];
+
+        return [] === $actuels ? $requete : $requete->orWhere('etablissement IN (:actuels)')->setParameter('actuels', $actuels);
     }
 
     /**

@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\CategoriePlat;
+use App\Entity\Etablissement;
 use App\Entity\Plat;
 use App\Entity\PlatRepas;
 use App\Entity\Repas;
 use App\Exception\DepublicationNonConfirmeeException;
 use App\Exception\PlatNonProposableException;
+use App\Exception\PlatNonRetirableException;
+use App\Exception\RepasNonModifiableException;
 use App\Exception\RepasNonPubliableException;
+use App\Exception\RepasNonSupprimableException;
 use App\Form\Donnees\SaisieRepas;
 use App\Kernel;
 use App\Repository\CategoriePlatRepository;
@@ -24,8 +28,8 @@ use Symfony\Component\Clock\ClockInterface;
  * leur ordre dans chaque catégorie, plat du jour (RG-21) et suggestion du chef (un plat par catégorie au plus) ; date
  * limite calculée (RG-1) ou saisie à la main.
  *
- * Le repas est créé non publié (RG-2) ; publication et dépublication d'un repas ou d'une semaine (F3.6) ; la
- * modification de la date, de la période et des établissements et la suppression avec F3.7 (RG-13).
+ * Le repas est créé non publié (RG-2) ; publication et dépublication d'un repas ou d'une semaine (F3.6) ; modification
+ * de la date, de la période et des établissements, retrait d'un plat et suppression gardés par RG-13 (F3.7).
  */
 final readonly class GestionRepas
 {
@@ -80,10 +84,82 @@ final readonly class GestionRepas
         return $platPropose;
     }
 
+    /**
+     * F3.7 : change la date, la période et les établissements d'un repas (D-6). Si la date ou la période changent, la
+     * date limite est recalculée (RG-1), même saisie à la main. Le repas reste publié s'il l'était. Les brouillons des
+     * établissements retirés sont supprimés, sans avis (décision de F3.7).
+     *
+     * @throws RepasNonModifiableException si le repas est passé, si la date ou la période changent alors que des commandes
+     *                                     sont validées, ou si un établissement retiré a des commandes validées
+     */
+    public function modifier(Repas $repas, SaisieRepas $saisie): void
+    {
+        if (null === $saisie->date || null === $saisie->periode) {
+            throw new \LogicException('Saisie de repas incomplète : elle doit être validée avant d\'être appliquée.');
+        }
+        if ($repas->isPasse($this->horloge->now())) {
+            throw new RepasNonModifiableException('repas.modification.passe');
+        }
+
+        $validees = $this->commandes->compterValideesParEtablissement($repas);
+        $dateOuPeriodeChangent = $saisie->date->format('Y-m-d') !== $repas->getDate()?->format('Y-m-d') || $saisie->periode !== $repas->getPeriode();
+        if ($dateOuPeriodeChangent && [] !== $validees) {
+            throw new RepasNonModifiableException('repas.modification.date_avec_commandes', ['%count%' => array_sum($validees)]);
+        }
+
+        $retires = array_values(array_filter(
+            $repas->getEtablissements()->toArray(),
+            static fn (Etablissement $etablissement): bool => !\in_array($etablissement, $saisie->etablissements, true),
+        ));
+        $bloquants = array_values(array_filter($retires, static fn (Etablissement $e): bool => isset($validees[(int) $e->getId()])));
+        if ([] !== $bloquants) {
+            throw new RepasNonModifiableException('repas.modification.etablissements_avec_commandes', ['%etablissements%' => implode(', ', array_map(static fn (Etablissement $e): string => \sprintf('%s (%d)', $e->getLibelle(), $validees[(int) $e->getId()] ?? 0), $bloquants)), '%count%' => \count($bloquants)]);
+        }
+
+        $this->entityManager->wrapInTransaction(function () use ($repas, $saisie, $retires, $dateOuPeriodeChangent): void {
+            $this->commandes->supprimerBrouillonsDesEtablissements($repas, $retires);
+            $repas->setDate($saisie->date)->setPeriode($saisie->periode)->setEtablissements($saisie->etablissements);
+            if ($dateOuPeriodeChangent) {
+                $repas->setDateLimite($this->dateLimiteCalculee($repas));
+            }
+            $this->entityManager->flush();
+        });
+    }
+
+    /**
+     * Retire un plat proposé ; il disparaît des brouillons qui l'avaient choisi, sans avis (décision de F3.7).
+     *
+     * @throws PlatNonRetirableException si le plat est choisi dans une commande validée (RG-13)
+     */
     public function retirer(Repas $repas, PlatRepas $platPropose): void
     {
+        $validees = $this->commandes->compterValideesParPlatPropose($repas)[$platPropose->getId()] ?? 0;
+        if ($validees > 0) {
+            throw new PlatNonRetirableException($validees);
+        }
+
         $repas->retirerPlatPropose($platPropose);
         $this->entityManager->flush();
+    }
+
+    /**
+     * F3.7 : supprime un repas, avec ses plats proposés et ses commandes non validées (brouillons et annulées, sans avis :
+     * décision de F3.7), en une transaction.
+     *
+     * @throws RepasNonSupprimableException si le repas a des commandes validées (RG-13 : on le dépublie)
+     */
+    public function supprimer(Repas $repas): void
+    {
+        $validees = $this->compterCommandes($repas)['validees'];
+        if ($validees > 0) {
+            throw new RepasNonSupprimableException($validees);
+        }
+
+        $this->entityManager->wrapInTransaction(function () use ($repas): void {
+            $this->commandes->supprimerDuRepas($repas);
+            $this->entityManager->remove($repas);
+            $this->entityManager->flush();
+        });
     }
 
     public function deplacer(Repas $repas, PlatRepas $platPropose, bool $monter): void
@@ -125,7 +201,8 @@ final readonly class GestionRepas
      */
     public function depublier(Repas $repas, bool $confirme): void
     {
-        $commandes = array_sum($this->compterCommandesEnCours($repas));
+        $compte = $this->compterCommandes($repas);
+        $commandes = $compte['validees'] + $compte['brouillons'];
         if ($commandes > 0 && !$confirme) {
             throw new DepublicationNonConfirmeeException($commandes);
         }
@@ -164,13 +241,24 @@ final readonly class GestionRepas
     }
 
     /**
-     * F3.6 : commandes en cours du repas, annoncées avant de le dépublier.
+     * Commandes du repas par statut, annoncées avant de le dépublier (F3.6 : validées et brouillons) ou de le supprimer
+     * (F3.7).
      *
-     * @return array{validees: int, brouillons: int}
+     * @return array{validees: int, brouillons: int, annulees: int}
      */
-    public function compterCommandesEnCours(Repas $repas): array
+    public function compterCommandes(Repas $repas): array
     {
-        return $this->commandes->compterEnCoursDuRepas($repas);
+        return $this->commandes->compterDuRepasParStatut($repas);
+    }
+
+    /**
+     * RG-13 (F3.7) : plats proposés choisis dans des commandes validées, que la fiche ne permet pas de retirer.
+     *
+     * @return array<int, int> nombre de commandes validées, par identifiant de plat proposé
+     */
+    public function platsChoisisDansDesCommandesValidees(Repas $repas): array
+    {
+        return $this->commandes->compterValideesParPlatPropose($repas);
     }
 
     /** RG-1 : date limite modifiée à la main (bornée par SaisieDateLimite). */

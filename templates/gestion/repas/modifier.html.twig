@@ -1,0 +1,49 @@
+{#
+    Modification d'un repas (F3.7, D-6) : date, période et établissements, avec recalcul de la date limite (RG-1). Les
+    refus du service (commandes validées, RG-13) s'affichent en tête du formulaire.
+    Variables : repas, formulaire, validees (nombre de commandes validées du repas).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'repas' %}
+{% set titre = repas.date|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize ~ ' · ' ~ repas.periode.libelle %}
+
+{% block title %}{{ 'repas.modification.titre'|trans }} · {{ titre }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_repas', {id: repas.id}) }}" icone="left">{{ 'repas.retour_fiche'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ 'repas.modification.titre'|trans }}</h1>
+            <p class="muted">{{ titre }}</p>
+        </div>
+    </div>
+
+    <section class="panel fiche-plat-seule" aria-label="{{ 'repas.modification.titre'|trans }}">
+        <div class="modification-aide">
+            <p class="small muted">{{ 'repas.modification.aide'|trans }} {{ 'repas.modification.aide_brouillons'|trans }}</p>
+            {% if validees > 0 %}
+                <p class="small" id="commandes-validees"><twig:Icone nom="alert" taille="16" /> {{ 'repas.modification.commandes_validees'|trans({'%count%': validees}) }}</p>
+            {% endif %}
+        </div>
+        {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+            {% for erreur in formulaire.vars.errors %}
+                <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+            {% endfor %}
+            <div class="form-grid">
+                {{ form_row(formulaire.date) }}
+                {{ form_row(formulaire.periode) }}
+            </div>
+            <fieldset class="field">
+                <legend>{{ 'repas.champ.etablissements'|trans }} <span class="req" aria-hidden="true">*</span></legend>
+                {{ form_widget(formulaire.etablissements, {attr: {class: 'checks'}}) }}
+                {{ form_errors(formulaire.etablissements) }}
+            </fieldset>
+            {{ form_rest(formulaire) }}
+            <div class="form-foot">
+                <twig:Lien href="{{ path('gestion_repas', {id: repas.id}) }}" variante="ghost">{{ 'commun.annuler'|trans }}</twig:Lien>
+                <twig:Bouton type="submit" icone="check">{{ 'repas.modification.enregistrer'|trans }}</twig:Bouton>
+            </div>
+        {{ form_end(formulaire, {render_rest: false}) }}
+    </section>
+{% endblock %}

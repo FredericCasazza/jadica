@@ -276,6 +276,21 @@ final class RepasTest extends TestCase
         (new Repas())->setDate(new \DateTimeImmutable('2026-07-14'))->getDebut();
     }
 
+    /** F3.7 : un repas est passé dès le lendemain de sa date, à l'heure de Paris ; le jour même, il ne l'est pas. */
+    public function testUnRepasEstPasseDesLeLendemainALHeureDeParis(): void
+    {
+        $repas = (new Repas())->setDate(new \DateTimeImmutable('2026-12-10'));
+
+        self::assertFalse($repas->isPasse(new \DateTimeImmutable('2026-12-09 23:59', new \DateTimeZone('Europe/Paris'))));
+        self::assertFalse($repas->isPasse(new \DateTimeImmutable('2026-12-10 23:59', new \DateTimeZone('Europe/Paris'))));
+        self::assertTrue($repas->isPasse(new \DateTimeImmutable('2026-12-11 00:00', new \DateTimeZone('Europe/Paris'))));
+        self::assertTrue($repas->isPasse(new \DateTimeImmutable('2026-12-10 23:30', new \DateTimeZone('UTC'))), '0 h 30 le 11 à Paris.');
+        self::assertFalse($repas->isPasse(new \DateTimeImmutable('2026-12-10 22:30', new \DateTimeZone('UTC'))), '23 h 30 le 10 à Paris.');
+
+        $this->expectException(\LogicException::class);
+        (new Repas())->isPasse(new \DateTimeImmutable());
+    }
+
     private function plat(CategoriePlat $categorie): Plat
     {
         return (new Plat())->setLibelle('Plat')->setCategorie($categorie);

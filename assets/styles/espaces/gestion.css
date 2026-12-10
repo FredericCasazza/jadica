@@ -399,6 +399,16 @@ dialog.modal.drawer {
 
 .fiche-plat-seule { max-width: 860px; }
 
+/* Modification d'un repas (F3.7) : aide et avertissement au-dessus du formulaire. */
+.modification-aide {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 16px;
+
+    & p { margin: 0; }
+    & .ic { vertical-align: -3px; }
+}
+
 .fiche-plat-form > .field { margin-top: 8px; }
 
 .apercu-plat {

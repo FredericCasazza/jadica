@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Service;
 
 use App\Entity\CategoriePlat;
+use App\Entity\Commande;
+use App\Entity\Etablissement;
+use App\Entity\Periode;
 use App\Entity\Repas;
 use App\Exception\DepublicationNonConfirmeeException;
 use App\Exception\PlatNonProposableException;
+use App\Exception\PlatNonRetirableException;
+use App\Exception\RepasNonModifiableException;
 use App\Exception\RepasNonPubliableException;
+use App\Exception\RepasNonSupprimableException;
 use App\Form\Donnees\SaisieRepas;
 use App\Service\GestionRepas;
 use App\Tests\Factory\CategoriePlatFactory;
@@ -17,6 +23,7 @@ use App\Tests\Factory\EtablissementFactory;
 use App\Tests\Factory\PeriodeFactory;
 use App\Tests\Factory\PlatFactory;
 use App\Tests\Factory\RepasFactory;
+use App\Tests\Factory\UtilisateurFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -190,8 +197,8 @@ final class GestionRepasTest extends KernelTestCase
         CommandeFactory::createOne(['repas' => $commande]);
         CommandeFactory::new()->annulee()->create(['repas' => $commande]);
 
-        self::assertSame(['validees' => 2, 'brouillons' => 1], $this->service()->compterCommandesEnCours($commande));
-        self::assertSame(['validees' => 0, 'brouillons' => 0], $this->service()->compterCommandesEnCours($sansCommande));
+        self::assertSame(['validees' => 2, 'brouillons' => 1, 'annulees' => 1], $this->service()->compterCommandes($commande));
+        self::assertSame(['validees' => 0, 'brouillons' => 0, 'annulees' => 0], $this->service()->compterCommandes($sansCommande));
 
         $this->service()->depublier($sansCommande, false);
         $this->service()->depublier($avecAnnulee, false);
@@ -269,6 +276,176 @@ final class GestionRepasTest extends KernelTestCase
         foreach ([$lundi, $mardi, $semainePassee] as $brouillon) {
             self::assertFalse($this->relire($brouillon)->isPublie());
         }
+    }
+
+    /**
+     * F3.7 (D-6) : changer la date ou la période recalcule la date limite (RG-1), même saisie à la main ; changer les
+     * établissements seulement la laisse. Le repas garde sa publication et sa composition.
+     */
+    public function testModifierLaDateLaPeriodeEtLesEtablissements(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-10 09:00', new \DateTimeZone('Europe/Paris')));
+        $magnan = EtablissementFactory::createOne();
+        $nice = EtablissementFactory::createOne();
+        $dejeuner = PeriodeFactory::new()->dejeuner()->create(['delaiReservation' => 24]);
+        $diner = PeriodeFactory::new()->diner()->create(['delaiReservation' => 2]);
+        $repas = RepasFactory::new()->publie()->pour($magnan)->avecPlats(PlatFactory::createOne())->create([
+            'date' => new \DateTimeImmutable('2026-12-15'),
+            'periode' => $dejeuner,
+            'dateLimite' => new \DateTimeImmutable('2026-12-13 18:00'),
+        ]);
+
+        $this->service()->modifier($repas, $this->saisie($repas, etablissements: [$magnan, $nice]));
+        self::assertSame('2026-12-13 18:00', $repas->getDateLimite()?->format('Y-m-d H:i'), 'Établissements seuls : date limite saisie à la main conservée.');
+
+        $this->service()->modifier($repas, $this->saisie($repas, date: '2026-12-17', periode: $diner, etablissements: [$nice]));
+        $this->entityManager()->clear();
+        $relu = $this->relire($repas);
+        self::assertSame('2026-12-17', $relu->getDate()?->format('Y-m-d'));
+        self::assertSame('Dîner', $relu->getPeriode()?->getLibelle());
+        self::assertSame([$nice->getId()], $relu->getEtablissements()->map(static fn ($e) => $e->getId())->getValues());
+        self::assertSame('2026-12-17 17:00', $relu->getDateLimite()?->format('Y-m-d H:i'), 'RG-1 : recalculée (19 h moins 2 h).');
+        self::assertTrue($relu->isPublie(), 'Le repas reste publié.');
+        self::assertCount(1, $relu->getPlatsProposes(), 'La composition est conservée.');
+
+        $relu->setDateLimite(new \DateTimeImmutable('2026-12-16 10:00'));
+        $this->service()->modifier($relu, $this->saisie($relu, periode: PeriodeFactory::new()->create(['libelle' => 'Souper', 'heureDebut' => new \DateTimeImmutable('20:00'), 'delaiReservation' => 0])));
+        self::assertSame('2026-12-17 20:00', $relu->getDateLimite()?->format('Y-m-d H:i'), 'RG-1 : la date limite saisie à la main est remplacée.');
+    }
+
+    /**
+     * Décision de F3.7 : la date et la période ne changent plus quand des commandes sont validées ; les brouillons ne
+     * l'empêchent pas. Un repas passé n'est plus modifiable du tout.
+     */
+    public function testLaDateEtLaPeriodeNeChangentPlusAvecDesCommandesValidees(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-10 09:00', new \DateTimeZone('Europe/Paris')));
+        $repas = RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-15')]);
+        CommandeFactory::createOne(['repas' => $repas]);
+        $this->service()->modifier($repas, $this->saisie($repas, date: '2026-12-16'));
+        self::assertSame('2026-12-16', $repas->getDate()?->format('Y-m-d'), 'Brouillon seulement : permis.');
+
+        CommandeFactory::new()->validee()->many(2)->create(['repas' => $repas]);
+        foreach (['date' => $this->saisie($repas, date: '2026-12-17'), 'période' => $this->saisie($repas, periode: PeriodeFactory::new()->diner()->create())] as $cas => $saisie) {
+            try {
+                $this->service()->modifier($repas, $saisie);
+                self::fail('Refus attendu : '.$cas);
+            } catch (RepasNonModifiableException $refus) {
+                self::assertSame('repas.modification.date_avec_commandes', $refus->cleMessage);
+                self::assertSame(['%count%' => 2], $refus->parametres);
+            }
+        }
+        $this->entityManager()->clear();
+        self::assertSame('2026-12-16', $this->relire($repas)->getDate()?->format('Y-m-d'));
+
+        $passe = RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-09')]);
+        try {
+            $this->service()->modifier($passe, $this->saisie($passe, date: '2026-12-20'));
+            self::fail('Repas passé : refus attendu.');
+        } catch (RepasNonModifiableException $refus) {
+            self::assertSame('repas.modification.passe', $refus->cleMessage);
+        }
+    }
+
+    /**
+     * Critère de F3.7 : retirer un établissement qui a des commandes validées est refusé, avec un message qui le nomme.
+     * Décision : retirer un établissement qui n'a que des brouillons les supprime (pas ses commandes annulées).
+     */
+    public function testRetirerUnEtablissementQuiADesCommandesValideesEstRefuse(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-10 09:00', new \DateTimeZone('Europe/Paris')));
+        $magnan = EtablissementFactory::createOne(['libelle' => 'Magnan']);
+        $nice = EtablissementFactory::createOne(['libelle' => 'Nice']);
+        $cannes = EtablissementFactory::createOne(['libelle' => 'Cannes']);
+        $repas = RepasFactory::new()->pour($magnan, $nice, $cannes)->create(['date' => new \DateTimeImmutable('2026-12-15')]);
+        CommandeFactory::new()->validee()->many(2)->create(['repas' => $repas, 'utilisateur' => UtilisateurFactory::new()->client($magnan)]);
+        $brouillonNice = CommandeFactory::createOne(['repas' => $repas, 'utilisateur' => UtilisateurFactory::new()->client($nice)]);
+        $annuleeNice = CommandeFactory::new()->annulee()->create(['repas' => $repas, 'utilisateur' => UtilisateurFactory::new()->client($nice)]);
+        $brouillonCannes = CommandeFactory::createOne(['repas' => $repas, 'utilisateur' => UtilisateurFactory::new()->client($cannes)]);
+
+        try {
+            $this->service()->modifier($repas, $this->saisie($repas, etablissements: [$cannes]));
+            self::fail('Refus attendu.');
+        } catch (RepasNonModifiableException $refus) {
+            self::assertSame('repas.modification.etablissements_avec_commandes', $refus->cleMessage);
+            self::assertSame(['%etablissements%' => 'Magnan (2)', '%count%' => 1], $refus->parametres);
+        }
+        $this->entityManager()->clear();
+        $repas = $this->relire($repas);
+        self::assertCount(3, $repas->getEtablissements(), 'Rien n\'est changé.');
+        self::assertSame(['validees' => 2, 'brouillons' => 2, 'annulees' => 1], $this->service()->compterCommandes($repas));
+
+        $magnan = $this->entityManager()->find(Etablissement::class, $magnan->getId());
+        $cannes = $this->entityManager()->find(Etablissement::class, $cannes->getId());
+        self::assertNotNull($magnan);
+        self::assertNotNull($cannes);
+        $this->service()->modifier($repas, $this->saisie($repas, etablissements: [$magnan, $cannes]));
+        $this->entityManager()->clear();
+        self::assertNull($this->entityManager()->find(Commande::class, $brouillonNice->getId()), 'Brouillon de Nice supprimé.');
+        self::assertNotNull($this->entityManager()->find(Commande::class, $annuleeNice->getId()), 'Commande annulée conservée.');
+        self::assertNotNull($this->entityManager()->find(Commande::class, $brouillonCannes->getId()));
+        self::assertCount(2, $this->relire($repas)->getEtablissements());
+    }
+
+    /** RG-13 : un plat choisi dans une commande validée ne peut pas être retiré ; choisi dans un brouillon, si. */
+    public function testRetirerUnPlatChoisiDansUneCommandeValideeEstRefuse(): void
+    {
+        $repas = RepasFactory::new()->avecPlats(PlatFactory::createOne(), PlatFactory::createOne())->create();
+        [$choisi, $enBrouillon] = $repas->getPlatsProposes()->toArray();
+        CommandeFactory::new()->validee()->avecPlats($choisi)->create(['repas' => $repas]);
+        $brouillon = CommandeFactory::new()->avecPlats($choisi, $enBrouillon)->create(['repas' => $repas]);
+
+        self::assertSame([(int) $choisi->getId() => 1], $this->service()->platsChoisisDansDesCommandesValidees($repas));
+        try {
+            $this->service()->retirer($repas, $choisi);
+            self::fail('Refus attendu.');
+        } catch (PlatNonRetirableException $refus) {
+            self::assertSame(1, $refus->validees);
+        }
+
+        $this->service()->retirer($repas, $enBrouillon);
+        $this->entityManager()->clear();
+        self::assertCount(1, $this->relire($repas)->getPlatsProposes());
+        $brouillon = $this->entityManager()->find(Commande::class, $brouillon->getId());
+        self::assertNotNull($brouillon);
+        self::assertSame([$choisi->getId()], $brouillon->getPlatsChoisis()->map(static fn ($p) => $p->getId())->getValues(), 'Le plat retiré disparaît du brouillon.');
+    }
+
+    /** RG-13 : un repas qui a des commandes validées ne peut pas être supprimé ; sinon, il part avec ses autres commandes. */
+    public function testSupprimerUnRepas(): void
+    {
+        $avecValidee = RepasFactory::new()->avecPlats(PlatFactory::createOne())->create();
+        CommandeFactory::new()->validee()->create(['repas' => $avecValidee]);
+        try {
+            $this->service()->supprimer($avecValidee);
+            self::fail('Refus attendu.');
+        } catch (RepasNonSupprimableException $refus) {
+            self::assertSame(1, $refus->validees);
+        }
+
+        $repas = RepasFactory::new()->avecPlats(PlatFactory::createOne())->create();
+        $propose = $repas->getPlatsProposes()->first() ?: throw new \LogicException('Plat attendu.');
+        CommandeFactory::new()->avecPlats($propose)->create(['repas' => $repas]);
+        CommandeFactory::new()->annulee()->create(['repas' => $repas]);
+        $identifiant = $repas->getId();
+
+        $this->service()->supprimer($repas);
+        $this->entityManager()->clear();
+        self::assertNull($this->entityManager()->find(Repas::class, $identifiant));
+        self::assertSame(0, CommandeFactory::count(['repas' => $identifiant]));
+        self::assertSame(1, RepasFactory::count(['id' => $avecValidee->getId()]), 'Le repas refusé est toujours là.');
+        self::assertSame(1, CommandeFactory::count(['repas' => $avecValidee->getId()]));
+    }
+
+    /** @param list<Etablissement>|null $etablissements */
+    private function saisie(Repas $repas, ?string $date = null, ?Periode $periode = null, ?array $etablissements = null): SaisieRepas
+    {
+        $saisie = SaisieRepas::depuisRepas($repas);
+        $saisie->date = null === $date ? $saisie->date : new \DateTimeImmutable($date);
+        $saisie->periode = $periode ?? $saisie->periode;
+        $saisie->etablissements = $etablissements ?? $saisie->etablissements;
+
+        return $saisie;
     }
 
     private function relire(Repas $repas): Repas

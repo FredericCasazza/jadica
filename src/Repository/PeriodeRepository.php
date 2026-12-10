@@ -30,6 +30,14 @@ class PeriodeRepository extends ServiceEntityRepository
             ->addOrderBy($alias.'.libelle');
     }
 
+    /** RG-19, plus la période actuelle d'un repas même désactivée (modification d'un repas, F3.7). */
+    public function requeteActivesEt(?Periode $actuelle, string $alias = 'periode'): QueryBuilder
+    {
+        $requete = $this->requeteActives($alias);
+
+        return null === $actuelle ? $requete : $requete->orWhere($alias.' = :actuelle')->setParameter('actuelle', $actuelle);
+    }
+
     /**
      * Liste de la gestion des périodes (F3.2) : toutes, actives ou non, dans l'ordre d'affichage.
      *

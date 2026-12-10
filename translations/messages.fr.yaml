@@ -629,6 +629,8 @@ repas:
         plus_suggere: '%libelle% ne fait plus partie de la suggestion du chef.'
         plat_non_proposable: '%libelle% ne peut pas être proposé : sa fiche ou sa catégorie est suspendue.'
         plat_deja_propose: '%libelle% est déjà proposé dans ce repas.'
+        non_retirable: '{1} %libelle% est choisi dans une commande validée : il ne peut pas être retiré du repas.|]1,Inf[ %libelle% est choisi dans %count% commandes validées : il ne peut pas être retiré du repas.'
+        retrait_impossible: '{1} Choisi dans une commande validée : %libelle% ne peut pas être retiré.|]1,Inf[ Choisi dans %count% commandes validées : %libelle% ne peut pas être retiré.'
     date_limite:
         titre: Date limite
         enregistrer: Enregistrer la date limite
@@ -657,6 +659,27 @@ repas:
     allergenes:
         titre: Allergènes présents dans ce menu
         aucun: Aucun
+    modification:
+        modifier: Modifier
+        titre: Modifier le repas
+        aide: Changer la date ou la période recalcule la date limite (RG-1), même saisie à la main. Le repas garde sa composition et sa publication.
+        aide_brouillons: Les brouillons d'un établissement retiré sont supprimés, sans avis à leurs convives.
+        commandes_validees: '{1} Ce repas a une commande validée : sa date et sa période ne peuvent plus changer, et un établissement qui a des commandes validées ne peut pas être retiré.|]1,Inf[ Ce repas a %count% commandes validées : sa date et sa période ne peuvent plus changer, et un établissement qui a des commandes validées ne peut pas être retiré.'
+        enregistrer: Enregistrer les modifications
+        enregistree: Le repas est modifié.
+        passe: 'Ce repas est passé : sa date, sa période et ses établissements ne sont plus modifiables.'
+        date_avec_commandes: '{1} Ce repas a une commande validée : sa date et sa période ne peuvent plus changer. Dépubliez-le et créez un autre repas.|]1,Inf[ Ce repas a %count% commandes validées : sa date et sa période ne peuvent plus changer. Dépubliez-le et créez un autre repas.'
+        etablissements_avec_commandes: '{1} Cet établissement a des commandes validées sur ce repas et ne peut pas être retiré : %etablissements%.|]1,Inf[ Ces établissements ont des commandes validées sur ce repas et ne peuvent pas être retirés : %etablissements%.'
+    suppression:
+        titre: Suppression
+        supprimer: Supprimer le repas
+        confirmer_titre: Supprimer ce repas ?
+        confirmer: Supprimer
+        sans_commande: Le repas et sa composition sont supprimés définitivement.
+        avec_commandes: 'Le repas, sa composition et ses commandes non validées (brouillons : %brouillons%, annulées : %annulees%) sont supprimés définitivement, sans avis aux convives.'
+        impossible: '{1} Ce repas a une commande validée : il ne peut pas être supprimé. Dépubliez-le pour le retirer des menus.|]1,Inf[ Ce repas a %count% commandes validées : il ne peut pas être supprimé. Dépubliez-le pour le retirer des menus.'
+        refusee: '{1} Ce repas a une commande validée : il ne peut pas être supprimé.|]1,Inf[ Ce repas a %count% commandes validées : il ne peut pas être supprimé.'
+        supprime: Le repas est supprimé.
 
 plat:
     titre: Fiches plats

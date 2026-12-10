@@ -38,6 +38,22 @@ final class PeriodeRepositoryTest extends KernelTestCase
         self::assertSame(['Déjeuner', 'Dîner'], $this->libelles($actives));
     }
 
+    /** F3.7 : la période actuelle d'un repas modifié reste proposée, même désactivée (RG-19 pour les autres). */
+    public function testLesPeriodesActivesEtLaPeriodeActuelle(): void
+    {
+        PeriodeFactory::new()->dejeuner()->create(['position' => 1]);
+        $gouter = PeriodeFactory::new()->inactive()->create(['libelle' => 'Goûter', 'position' => 0]);
+        PeriodeFactory::new()->inactive()->create(['libelle' => 'Souper', 'position' => 3]);
+
+        /** @var list<Periode> $avecActuelle */
+        $avecActuelle = $this->depot()->requeteActivesEt($gouter)->getQuery()->getResult();
+        /** @var list<Periode> $sansActuelle */
+        $sansActuelle = $this->depot()->requeteActivesEt(null)->getQuery()->getResult();
+
+        self::assertSame(['Goûter', 'Déjeuner'], $this->libelles($avecActuelle));
+        self::assertSame(['Déjeuner'], $this->libelles($sansActuelle));
+    }
+
     public function testLaPositionSuivanteSuitLaDerniere(): void
     {
         self::assertSame(1, $this->depot()->positionSuivante(), 'Aucune période.');

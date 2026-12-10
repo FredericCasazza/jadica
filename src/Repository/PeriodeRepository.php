@@ -45,12 +45,15 @@ class PeriodeRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /** Position proposée pour une nouvelle période : après la dernière (1 s'il n'y en a aucune). */
+    /**
+     * Position proposée pour une nouvelle période : après la dernière (1 s'il n'y en a aucune), sans dépasser
+     * Periode::POSITION_MAXIMUM (la valeur proposée doit rester acceptée).
+     */
     public function positionSuivante(): int
     {
-        return 1 + (int) $this->createQueryBuilder('periode')
+        return min(Periode::POSITION_MAXIMUM, 1 + (int) $this->createQueryBuilder('periode')
             ->select('MAX(periode.position)')
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleScalarResult());
     }
 }

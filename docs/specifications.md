@@ -956,6 +956,15 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-10 · Revue de F3.3 Catégories de plats · Claude
+
+- **Conforme** : le critère est rempli et testé (l'ordre choisi est celui de `requeteActives()` en SQL et de `comparerOrdre()` en PHP, position puis ordre de création) ; chaque élément de la description et chaque décision de l'analyse est réalisé (liste ordonnée, glisser-déposer Stimulus maison, boutons « Monter » / « Descendre » avec retour du focus, ordre complet renuméroté et ordre périmé ou forgé refusé, panneau de création avec position proposée, fiche, suspension et réactivation confirmées, libellé unique sans tenir compte des majuscules ni des accents, limite de 0 à 10) ; RG-19 préparée ; contrôleur fin, logique dans `GestionCategories` (une écriture pour l'ordre), accès par `GestionVoter::CATALOGUE`, saisie sur `SaisieCategorie`, jetons CSRF, textes traduits. Tests complets (accès par rôle, bornes, CSRF, ordres forgés, 404). Rien hors périmètre.
+- **Vérifié dans le navigateur** (compte et catégorie de test supprimés ensuite) : création par le panneau, « Monter » et « Descendre » au clavier (focus rendu au bouton encore actif), liste en cartes et fiche sur mobile en thème clair, liste sur ordinateur en thème sombre ; glisser-déposer par événements simulés.
+- **Défauts trouvés et corrigés** :
+  - (gravité faible) un glisser-déposer abandonné (Échap, ou ligne lâchée hors du tableau) enregistrait quand même l'ordre affiché pendant le glissement. La ligne reprend désormais sa place et rien n'est envoyé ; le dépôt est noté par l'événement `drop` (la ligne glissée, passée sous le pointeur, l'accepte aussi).
+  - (gravité faible, aussi dans F3.2) derrière une catégorie ou une période à la position maximale, la position proposée à la création (maximum + 1) était refusée par la validation : `positionSuivante()` est plafonnée à `POSITION_MAXIMUM`.
+- **Tests ajoutés** : position suivante plafonnée (catégories et périodes) ; le glisser-déposer n'a pas de test automatisé (pas de test JavaScript dans le projet), vérifié à la main.
+
 ### 2026-12-10 · F3.3 Catégories de plats · Claude
 
 - **Réalisé** :

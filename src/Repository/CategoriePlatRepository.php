@@ -41,13 +41,16 @@ class CategoriePlatRepository extends ServiceEntityRepository
         return $this->ordonner($this->createQueryBuilder('categorie'), 'categorie')->getQuery()->getResult();
     }
 
-    /** Position proposée pour une nouvelle catégorie : après la dernière (1 s'il n'y en a aucune). */
+    /**
+     * Position proposée pour une nouvelle catégorie : après la dernière (1 s'il n'y en a aucune), sans dépasser
+     * CategoriePlat::POSITION_MAXIMUM (la valeur proposée doit rester acceptée).
+     */
     public function positionSuivante(): int
     {
-        return 1 + (int) $this->createQueryBuilder('categorie')
+        return min(CategoriePlat::POSITION_MAXIMUM, 1 + (int) $this->createQueryBuilder('categorie')
             ->select('MAX(categorie.position)')
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleScalarResult());
     }
 
     private function ordonner(QueryBuilder $requete, string $alias): QueryBuilder

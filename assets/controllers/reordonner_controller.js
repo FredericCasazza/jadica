@@ -27,35 +27,55 @@ export default class extends Controller {
     ligneTargetConnected(ligne) {
         ligne.addEventListener('dragstart', (evenement) => this.commencer(evenement, ligne));
         ligne.addEventListener('dragover', (evenement) => this.survoler(evenement, ligne));
-        ligne.addEventListener('drop', (evenement) => evenement.preventDefault());
+        ligne.addEventListener('drop', (evenement) => this.deposer(evenement));
         ligne.addEventListener('dragend', () => this.terminer());
     }
 
     commencer(evenement, ligne) {
         this.ligneGlissee = ligne;
+        this.depose = false;
         this.ordreInitial = this.ordre();
+        this.suivantInitial = ligne.nextElementSibling;
         evenement.dataTransfer.effectAllowed = 'move';
         evenement.dataTransfer.setData('text/plain', '');
         ligne.classList.add('glissee');
     }
 
+    /* Toute ligne, la ligne glissée comprise (elle passe sous le pointeur), accepte le dépôt. */
     survoler(evenement, ligne) {
-        if (!this.ligneGlissee || ligne === this.ligneGlissee) {
+        if (!this.ligneGlissee) {
             return;
         }
         evenement.preventDefault();
+        if (ligne === this.ligneGlissee) {
+            return;
+        }
         const zone = ligne.getBoundingClientRect();
         const apres = evenement.clientY > zone.top + zone.height / 2;
         ligne.parentNode.insertBefore(this.ligneGlissee, apres ? ligne.nextSibling : ligne);
     }
 
+    deposer(evenement) {
+        evenement.preventDefault();
+        this.depose = true;
+    }
+
+    /*
+     * Glissement abandonné (Échap, ou lâché hors des lignes) : la ligne reprend sa place et rien n'est envoyé. Le dépôt
+     * est noté par l'événement « drop » plutôt que lu dans dataTransfer.dropEffect, inégal selon les navigateurs.
+     */
     terminer() {
-        if (!this.ligneGlissee) {
+        const ligne = this.ligneGlissee;
+        if (!ligne) {
             return;
         }
-        this.ligneGlissee.classList.remove('glissee');
-        this.ligneGlissee.draggable = false;
+        ligne.classList.remove('glissee');
+        ligne.draggable = false;
         this.ligneGlissee = null;
+        if (!this.depose) {
+            ligne.parentNode.insertBefore(ligne, this.suivantInitial);
+            return;
+        }
         if (this.ordre() !== this.ordreInitial) {
             this.element.requestSubmit();
         }

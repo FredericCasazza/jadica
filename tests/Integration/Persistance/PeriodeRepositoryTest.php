@@ -48,6 +48,14 @@ final class PeriodeRepositoryTest extends KernelTestCase
         self::assertSame(6, $this->depot()->positionSuivante(), 'Inactives comprises.');
     }
 
+    /** Revue de F3.3 : derrière une position maximale, la position proposée reste une valeur acceptée. */
+    public function testLaPositionSuivanteNeDepassePasLeMaximum(): void
+    {
+        PeriodeFactory::createOne(['position' => Periode::POSITION_MAXIMUM]);
+
+        self::assertSame(Periode::POSITION_MAXIMUM, $this->depot()->positionSuivante());
+    }
+
     /**
      * @param list<Periode> $periodes
      *

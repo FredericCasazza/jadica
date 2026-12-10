@@ -67,6 +67,14 @@ final class CategoriePlatRepositoryTest extends KernelTestCase
         self::assertSame(6, $this->depot()->positionSuivante(), 'Inactives comprises.');
     }
 
+    /** Revue de F3.3 : derrière une position maximale, la position proposée reste une valeur acceptée. */
+    public function testLaPositionSuivanteNeDepassePasLeMaximum(): void
+    {
+        CategoriePlatFactory::createOne(['position' => CategoriePlat::POSITION_MAXIMUM]);
+
+        self::assertSame(CategoriePlat::POSITION_MAXIMUM, $this->depot()->positionSuivante());
+    }
+
     /** @return list<CategoriePlat> */
     private function actives(): array
     {

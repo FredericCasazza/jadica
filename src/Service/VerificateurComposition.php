@@ -42,7 +42,7 @@ final class VerificateurComposition
         return $manquements;
     }
 
-    /** @return list<CategoriePlat> les catégories des plats proposés dans le repas, par position */
+    /** @return list<CategoriePlat> les catégories des plats proposés dans le repas, dans l'ordre de la composition (CategoriePlat::comparerOrdre()) */
     private function categoriesDuRepas(Commande $commande): array
     {
         $categories = [];
@@ -52,7 +52,7 @@ final class VerificateurComposition
                 $categories[] = $categorie;
             }
         }
-        usort($categories, static fn (CategoriePlat $a, CategoriePlat $b): int => $a->getPosition() <=> $b->getPosition());
+        usort($categories, CategoriePlat::comparerOrdre(...));
 
         return $categories;
     }

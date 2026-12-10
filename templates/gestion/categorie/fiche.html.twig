@@ -1,0 +1,57 @@
+{#
+    Fiche d'une catégorie de plats (F3.3) : libellé, limite de choix, obligatoire, position ; suspension ou réactivation.
+    Variables : categorie, formulaire.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'categories' %}
+
+{% block title %}{{ categorie.libelle }} · {{ 'categorie.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_categories') }}" icone="left">{{ 'categorie.retour_liste'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ categorie.libelle }}</h1>
+            <p class="muted">{{ (categorie.obligatoire ? 'categorie.obligatoire' : 'categorie.facultative')|trans }} · {{ 'categorie.limite'|trans({'%count%': categorie.limiteChoix})|lower }} {{ 'categorie.par_commande'|trans }}</p>
+        </div>
+        <div class="statut-fiche">
+            <span class="chip {{ categorie.actif ? 'green' : 'muted' }}">{{ (categorie.actif ? 'categorie.active' : 'categorie.inactive')|trans }}</span>
+            {% set suspendre = categorie.actif %}
+            <twig:DialogueConfirmation
+                id="statut-categorie"
+                titre="{{ (suspendre ? 'categorie.suspension.titre' : 'categorie.reactivation.titre')|trans }}"
+                action="{{ path(suspendre ? 'gestion_categorie_suspendre' : 'gestion_categorie_reactiver', {id: categorie.id}) }}"
+                jeton="{{ csrf_token('categories') }}"
+                libelleConfirmer="{{ (suspendre ? 'categorie.suspension.confirmer' : 'categorie.reactivation.confirmer')|trans }}"
+                :danger="suspendre"
+            >
+                <twig:block name="declencheur"><twig:Bouton variante="ghost">{{ (suspendre ? 'categorie.suspension.bouton' : 'categorie.reactivation.bouton')|trans }}</twig:Bouton></twig:block>
+                <p>{{ (suspendre ? 'categorie.suspension.texte' : 'categorie.reactivation.texte')|trans({'%libelle%': categorie.libelle}) }}</p>
+            </twig:DialogueConfirmation>
+        </div>
+    </div>
+
+    <div class="fiche-reduite">
+        <section class="panel" aria-labelledby="titre-fiche">
+            <h2 id="titre-fiche">{{ 'categorie.fiche.titre'|trans }}</h2>
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+                {{ form_row(formulaire.libelle) }}
+                {{ include('gestion/categorie/_champs.html.twig') }}
+                {{ form_rest(formulaire) }}
+                <div class="form-foot">
+                    <twig:Bouton type="submit" icone="check">{{ 'categorie.fiche.enregistrer'|trans }}</twig:Bouton>
+                </div>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+
+        <section class="panel" aria-labelledby="titre-commandes">
+            <h2 id="titre-commandes">{{ 'categorie.commandes.titre'|trans }}</h2>
+            <p>{{ 'categorie.commandes.texte'|trans }}</p>
+            <p class="muted">{{ (categorie.actif ? 'categorie.commandes.texte_active' : 'categorie.commandes.texte_inactive')|trans }}</p>
+        </section>
+    </div>
+{% endblock %}

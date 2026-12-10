@@ -103,6 +103,7 @@ gestion:
         tableau_de_bord: Tableau de bord
         etablissements: Établissements
         periodes: Périodes
+        categories: Catégories
         utilisateurs: Utilisateurs
         demandes: Demandes
 
@@ -467,6 +468,66 @@ periode:
         bouton: Réactiver
         titre: Réactiver cette période ?
         texte: '%libelle% sera de nouveau proposée à la création des repas.'
+        confirmer: Réactiver
+
+categorie:
+    titre: Catégories de plats
+    actives: '{0} Aucune catégorie active|{1} 1 catégorie active|]1,Inf[ %count% catégories actives'
+    sous_titre: dans l'ordre de la composition d'un repas
+    limite: '{0} Illimité|{1} 1 plat|]1,Inf[ %count% plats'
+    par_commande: par commande
+    obligatoire: Obligatoire
+    facultative: Facultative
+    nouvelle: Nouvelle catégorie
+    nouvelle_aide: La nouvelle catégorie est active tout de suite et proposée dans les fiches plats.
+    creer: Créer la catégorie
+    creee: 'La catégorie %libelle% est créée.'
+    enregistree: 'La catégorie %libelle% est enregistrée.'
+    suspendue: 'La catégorie %libelle% est suspendue.'
+    reactivee: 'La catégorie %libelle% est réactivée.'
+    retour_liste: Toutes les catégories
+    active: Active
+    inactive: Inactive
+    vide_titre: Aucune catégorie
+    vide_texte: Créez la première catégorie (par exemple « Entrée ») avec le bouton « Nouvelle catégorie ».
+    colonne:
+        deplacer: Déplacer
+        libelle: Catégorie
+        limite: Choix par commande
+        obligatoire: Obligation
+        statut: Statut
+    ordre:
+        aide: Les catégories s'affichent dans cet ordre dans les fiches plats et dans la composition des commandes. Faites glisser une ligne par sa poignée, ou utilisez les flèches.
+        glisser: Faire glisser pour déplacer
+        monter: 'Monter %libelle%'
+        descendre: 'Descendre %libelle%'
+        enregistre: L'ordre des catégories est enregistré.
+        perime: La liste des catégories a changé entre-temps ; l'ordre n'est pas enregistré. Recommencez.
+    fiche:
+        titre: Fiche
+        libelle: Libellé
+        libelle_exemple: Ex. Entrée
+        limite: Limite de choix
+        limite_aide: 'Nombre de plats de cette catégorie au plus par commande, de 0 à %max% ; 0 = illimité.'
+        obligatoire: Obligatoire
+        obligatoire_aide: Une commande doit contenir au moins un plat de cette catégorie pour être validée, si le repas en propose.
+        position: Ordre d'affichage
+        position_aide: Les catégories s'affichent de la plus petite valeur à la plus grande ; la liste permet aussi de les déplacer.
+        enregistrer: Enregistrer
+    commandes:
+        titre: Commandes
+        texte: La limite de choix et l'obligation valent pour les prochaines validations et modifications de commandes ; les commandes déjà validées ne sont pas reprises.
+        texte_active: Cette catégorie est proposée dans les fiches plats et dans la composition des commandes.
+        texte_inactive: Catégorie suspendue ; elle n'est plus proposée dans les fiches plats ni dans la composition des commandes. Ses plats la gardent.
+    suspension:
+        bouton: Suspendre
+        titre: Suspendre cette catégorie ?
+        texte: '%libelle% ne sera plus proposée dans les fiches plats ni dans la composition des commandes. Ses plats et les commandes existantes sont conservés.'
+        confirmer: Suspendre
+    reactivation:
+        bouton: Réactiver
+        titre: Réactiver cette catégorie ?
+        texte: '%libelle% sera de nouveau proposée dans les fiches plats et dans la composition des commandes.'
         confirmer: Réactiver
 
 utilisateur:

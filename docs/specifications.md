@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F3.2** : Périodes |
-| Fonctionnalité suivante, **à réaliser** | **F3.3** : Catégories de plats |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.3** : Catégories de plats |
+| Fonctionnalité suivante, **à réaliser** | **F3.4** : Fiches plats |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -722,12 +722,14 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F3.2) : libellé unique, sans tenir compte des majuscules ni des accents (index unique, migration) ; changer l'heure de début ne recalcule pas non plus la date limite des repas existants (une aide le dit sur la fiche) ; délai de réservation de 0 à 336 h (`Periode::DELAI_MAXIMUM`, 14 jours).
 - **Fait aussi** (validé à l'analyse) : pas d'écran dans la maquette, présentation reprise de F3.1 ; administrateurs seulement (`GESTION_CATALOGUE`), entrée « Périodes » après « Établissements » ; liste dans l'ordre d'affichage (position, puis libellé), sans recherche ni pagination ; création dans un panneau latéral, position proposée après la dernière ; fiche `/gestion/periodes/{id}` ; suspension et réactivation après confirmation ; pas de suppression ; désactiver ne touche pas les repas existants.
 
-#### F3.3 ⬜ Catégories de plats
+#### F3.3 ✅ Catégories de plats
 
 - **Dépend de** : F3.2
 - **URL** : `/gestion/categories`
 - **Description** : liste ordonnée, création, modification (libellé, position, limite de choix, obligatoire), activation et désactivation ; réordonnancement par glisser-déposer (Stimulus).
-- **Critères** : [ ] l'ordre est celui de la composition côté client.
+- **Critères** : [x] l'ordre est celui de la composition côté client (position, puis ordre de création à position égale : `CategoriePlatRepository::requeteActives()` en SQL, `CategoriePlat::comparerOrdre()` en PHP ; F3.4 et F4.3 doivent les utiliser).
+- **Décisions** (responsable du projet, analyse de F3.3) : libellé unique, sans tenir compte des majuscules ni des accents (index unique, migration) ; limite de choix de 0 à 10 (`CategoriePlat::LIMITE_MAXIMUM`) ; glisser-déposer par un contrôleur Stimulus maison (HTML natif, à la souris), avec des boutons « Monter » / « Descendre » pour le clavier et le mobile, sans dépendance.
+- **Fait aussi** (validé à l'analyse) : pas d'écran dans la maquette, présentation reprise de F3.2 ; administrateurs seulement (`GESTION_CATALOGUE`), entrée « Catégories » après « Périodes » ; liste sans recherche ni pagination ; chaque déplacement envoie l'ordre complet, renuméroté de 1 à n (un ordre périmé ou forgé est refusé avec un message) ; création dans un panneau latéral, position proposée après la dernière ; fiche `/gestion/categories/{id}` (position modifiable aussi) ; suspension et réactivation après confirmation ; pas de suppression ; changer la limite ou l'obligation vaut pour les prochaines validations et modifications, sans reprendre les commandes validées.
 
 #### F3.4 ⬜ Fiches plats
 
@@ -932,6 +934,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
+| F6.4 | Le libellé des catégories de plats est unique depuis F3.3 (sans tenir compte des majuscules ni des accents) et leur limite de choix va de 0 à 10 : vérifier que l'ancienne table `dish_category` n'a ni doublon de libellé ni `dish_limit` supérieur à 10, sinon décider comment les reprendre à l'import. |
 | F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) durée d'inactivité arrondie à la minute supérieure, lue dans la ligne `env = 'prod'` de `configuration` (une ligne par environnement) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
 | F6.5 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
 | F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires). |
@@ -952,6 +955,28 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-10 · F3.3 Catégories de plats · Claude
+
+- **Réalisé** :
+  - `CategoriePlatController` (`GestionVoter::CATALOGUE`) : liste `/gestion/categories` (GET), création `/gestion/categories/nouvelle` (POST ; saisie refusée = liste réaffichée en 422, panneau rouvert), ordre `/gestion/categories/ordre` (POST : `ordre[]` donne toutes les catégories dans l'ordre, `deplacer` = « id:monter » ou « id:descendre » en déplace une d'une place), fiche `/gestion/categories/{id}` (GET, POST), `/suspendre` et `/reactiver` (POST). Jeton CSRF `categories` pour l'ordre et le statut.
+  - `GestionCategories` (service) : `creer()`, `modifier()`, `changerStatut()`, `reordonner()` (positions renumérotées de 1 à n en une écriture ; `OrdreCategoriesPerimeException` si la liste ne contient pas exactement toutes les catégories), `deplacer()`. Saisie sur `Form/Donnees/SaisieCategorie`, jamais sur l'entité ; `CategoriePlatType` (obligatoire en interrupteur, aide reliée par `aria-describedby`).
+  - `CategoriePlat` : libellé unique (migration `Version20261210093901`), `LIMITE_MAXIMUM` (10), `POSITION_MAXIMUM`, `comparerOrdre()` ; `VerificateurComposition` l'utilise.
+  - `CategoriePlatRepository` : `requeteActives()` (RG-19, pour F3.4 et F4.3), `trouverToutes()`, `positionSuivante()`.
+  - Contrôleur Stimulus `reordonner` : glisser-déposer HTML natif par la poignée de la ligne, soumission du formulaire au dépôt ; après « Monter » / « Descendre », le focus revient au bouton utilisé (ou à l'autre en bout de liste), retenu dans `sessionStorage`.
+  - Gabarits `gestion/categorie/liste.html.twig` (tableau dans le formulaire d'ordre, panneau `dialog.modal.drawer`), `fiche.html.twig`, `_champs.html.twig` (champs communs) ; styles `.ordonnable` (poignée masquée sur écran tactile, carte empilée sur mobile avec les flèches en bas) ; barre latérale.
+  - `CategoriePlatFactory` : libellé par défaut unique (« Catégorie N »).
+- **Revue de F3.2** : voir l'entrée « Revue de F3.2 » ci-dessous (commit 0d767c3).
+- **Critère** : l'ordre choisi est celui des catégories actives proposées (SQL) et de la vérification d'une commande (PHP), testé après un réordonnancement. L'écran client (F4.3) n'existe pas encore : il devra prendre `requeteActives()`. `composer qualite` vert (546 tests) ; migration descendue et remontée.
+- **Tests** : fonctionnels (accès anonyme et 403 pour utilisateur, client et chef sur chaque route, barre latérale, liste et ordre, boutons inactifs en bout de liste, liste vide, création, dix saisies invalides dont libellé en double, limite hors bornes et position trop grande, bornes 0, 10 et maximum acceptées, CSRF partout, glisser-déposer, monter et descendre, cinq ordres périmés ou forgés, modification, suspension et réactivation, 404) ; dépôt (ordre, actives, position suivante, même ordre en SQL et en PHP) ; service (création, modification, saisie incomplète, renumérotation inactives comprises, ordres refusés, déplacement, suspension) ; unitaire (`comparerOrdre()`).
+- **Vérifié dans le navigateur** (compte et catégories de test supprimés ensuite) : glisser-déposer (par événements simulés : le navigateur de vérification se déclare tactile), « Monter » au clavier avec retour du focus, liste et panneau sur mobile en thème clair, fiche sur ordinateur en thème sombre.
+- **Défaut évité en cours de route** : une redirection vers la liste avec une ancre (`#deplacer-…`) n'était pas réaffichée par Turbo (même adresse à l'ancre près) : l'écran gardait l'ancien ordre et le clic suivant envoyait un ordre périmé. D'où le focus retenu côté navigateur.
+- **Décisions prises** : voir F3.3 au §12 ; un point ouvert ajouté pour F6.4 (doublons et limites de l'ancienne table `dish_category`).
+- **Points d'attention pour la suite** :
+  - F3.4 proposera les catégories par `CategoriePlatRepository::requeteActives()` et devra garder la catégorie, désactivée, d'un plat existant.
+  - Sur un écran tactile, pas de glisser-déposer (le HTML natif ne le gère pas) : les flèches le remplacent.
+  - `composer qualite` dépasse la limite de 300 s de Composer (tests d'environ 3 min) : lancer avec `-e COMPOSER_PROCESS_TIMEOUT=0`, ou ajouter `"process-timeout": 0` à `composer.json` si le responsable du projet le souhaite.
+  - Deux créations simultanées du même libellé finiraient, pour la seconde, en erreur 500 sur l'index unique (même cas rare que les périodes).
 
 ### 2026-12-10 · Revue de F3.2 Périodes · Claude
 

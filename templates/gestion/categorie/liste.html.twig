@@ -1,0 +1,92 @@
+{#
+    Catégories de plats (F3.3). Pas d'écran dans la maquette : liste au style de #gestion-etablissements, dans l'ordre
+    de la composition. Le tableau est un formulaire d'ordre : « ordre[] » suit les lignes (glisser-déposer, contrôleur
+    Stimulus « reordonner ») et les boutons « Monter » / « Descendre » le soumettent avec « deplacer », sans JavaScript
+    au besoin. Variables : categories (toutes, dans l'ordre), creation (formulaire du panneau « Nouvelle catégorie »).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'categories' %}
+
+{% block title %}{{ 'categorie.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'categorie.titre'|trans }}</h1>
+            <p class="muted">{{ 'categorie.actives'|trans({'%count%': categories|filter(c => c.actif)|length}) }} · {{ 'categorie.sous_titre'|trans }}</p>
+        </div>
+        <div data-controller="dialogue" data-dialogue-ouvert-value="{{ creation.vars.submitted ? 'true' : 'false' }}" class="dialogue">
+            <span data-action="click->dialogue#ouvrir">
+                <twig:Bouton variante="primary" icone="plus">{{ 'categorie.nouvelle'|trans }}</twig:Bouton>
+            </span>
+            <dialog class="modal drawer" id="nouvelle-categorie" data-dialogue-target="dialogue" aria-labelledby="nouvelle-categorie-titre">
+                {{ form_start(creation, {attr: {novalidate: 'novalidate'}}) }}
+                    <div class="m-head">
+                        <h2 id="nouvelle-categorie-titre">{{ 'categorie.nouvelle'|trans }}</h2>
+                        <button type="button" class="x" data-action="dialogue#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+                    </div>
+                    <div class="m-body">
+                        {% for erreur in creation.vars.errors %}
+                            <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                        {% endfor %}
+                        {# autofocus : à l'ouverture du panneau (et à sa réouverture sur une erreur), le focus va au libellé. #}
+                        {{ form_row(creation.libelle, {attr: creation.libelle.vars.attr|merge({autofocus: 'autofocus'})}) }}
+                        {{ include('gestion/categorie/_champs.html.twig', {formulaire: creation}) }}
+                        <p class="small muted">{{ 'categorie.nouvelle_aide'|trans }}</p>
+                        {{ form_rest(creation) }}
+                    </div>
+                    <div class="m-foot">
+                        <button type="button" class="btn ghost" data-action="dialogue#fermer">{{ 'commun.annuler'|trans }}</button>
+                        <twig:Bouton type="submit" icone="check">{{ 'categorie.creer'|trans }}</twig:Bouton>
+                    </div>
+                {{ form_end(creation, {render_rest: false}) }}
+            </dialog>
+        </div>
+    </div>
+
+    {% if categories is empty %}
+        <div class="panel">
+            <twig:EtatVide icone="list" titre="{{ 'categorie.vide_titre'|trans }}" texte="{{ 'categorie.vide_texte'|trans }}" niveau="2" />
+        </div>
+    {% else %}
+        <p class="small muted aide-ordre" id="aide-ordre">{{ 'categorie.ordre.aide'|trans }}</p>
+        <form method="post" action="{{ path('gestion_categories_ordonner') }}" class="panel flush scroll" data-controller="reordonner" data-action="submit->reordonner#memoriser" aria-describedby="aide-ordre">
+            <input type="hidden" name="_token" value="{{ csrf_token('categories') }}">
+            <table class="tbl dense stack ordonnable">
+                <caption class="sr-only">{{ 'categorie.titre'|trans }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="sr-only">{{ 'categorie.colonne.deplacer'|trans }}</span></th>
+                        <th scope="col">{{ 'categorie.colonne.libelle'|trans }}</th>
+                        <th scope="col">{{ 'categorie.colonne.limite'|trans }}</th>
+                        <th scope="col">{{ 'categorie.colonne.obligatoire'|trans }}</th>
+                        <th scope="col">{{ 'categorie.colonne.statut'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for categorie in categories %}
+                        <tr data-reordonner-target="ligne">
+                            <td class="deplacer">
+                                <input type="hidden" name="ordre[]" value="{{ categorie.id }}">
+                                <span class="poignee" data-action="mousedown->reordonner#saisir" title="{{ 'categorie.ordre.glisser'|trans }}"><twig:Icone nom="menu" taille="18" /></span>
+                                <button type="submit" class="icon-btn sm" name="deplacer" value="{{ categorie.id }}:monter" id="deplacer-{{ categorie.id }}-monter"{% if loop.first %} disabled{% endif %}>
+                                    <twig:Icone nom="up" taille="16" /><span class="sr-only">{{ 'categorie.ordre.monter'|trans({'%libelle%': categorie.libelle}) }}</span>
+                                </button>
+                                <button type="submit" class="icon-btn sm" name="deplacer" value="{{ categorie.id }}:descendre" id="deplacer-{{ categorie.id }}-descendre"{% if loop.last %} disabled{% endif %}>
+                                    <twig:Icone nom="down" taille="16" /><span class="sr-only">{{ 'categorie.ordre.descendre'|trans({'%libelle%': categorie.libelle}) }}</span>
+                                </button>
+                            </td>
+                            <td><a href="{{ path('gestion_categorie', {id: categorie.id}) }}"><b>{{ categorie.libelle }}</b></a></td>
+                            <td data-l="{{ 'categorie.colonne.limite'|trans }}">{{ 'categorie.limite'|trans({'%count%': categorie.limiteChoix}) }}</td>
+                            <td data-l="{{ 'categorie.colonne.obligatoire'|trans }}">{{ (categorie.obligatoire ? 'categorie.obligatoire' : 'categorie.facultative')|trans }}</td>
+                            <td data-l="{{ 'categorie.colonne.statut'|trans }}">
+                                <span class="chip {{ categorie.actif ? 'green' : 'muted' }}">{{ (categorie.actif ? 'categorie.active' : 'categorie.inactive')|trans }}</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </form>
+    {% endif %}
+{% endblock %}

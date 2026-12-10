@@ -339,3 +339,44 @@ dialog.modal.drawer {
 @media (min-width: 1180px) {
     .fiche-reduite { grid-template-columns: minmax(0, 1fr) 360px; }
 }
+
+/* Catégories de plats (F3.3) : poignée de glisser-déposer et boutons « Monter » / « Descendre » en tête de ligne. */
+.aide-ordre { margin-bottom: 12px; }
+
+.ordonnable {
+    & .deplacer {
+        width: 1%;
+        white-space: nowrap;
+
+        & .icon-btn { vertical-align: middle; }
+    }
+
+    & .poignee {
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 32px;
+        vertical-align: middle;
+        color: var(--muted);
+        cursor: grab;
+
+        &:hover { color: var(--ink); }
+    }
+
+    & tr.glissee { opacity: .45; background: var(--paper2); }
+}
+
+/* Écran tactile : pas de glisser-déposer natif, les boutons suffisent. */
+@media (hover: none) {
+    .ordonnable .poignee { display: none; }
+}
+
+/* Tableau empilé (mobile) : libellé en tête de carte, flèches en bas à droite. */
+@media (max-width: 600px) {
+    .ordonnable {
+        & .deplacer { order: 1; width: auto; justify-content: flex-end; gap: 4px; }
+        & .deplacer .icon-btn { width: 40px; height: 40px; }
+        & td:nth-child(2) { text-align: left; }
+        & td:nth-child(2)::before { content: none; }
+    }
+}

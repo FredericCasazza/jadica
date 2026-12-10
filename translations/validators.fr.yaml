@@ -21,6 +21,14 @@ periode:
     position_obligatoire: Saisissez l'ordre d'affichage.
     nombre_invalide: Saisissez un nombre entier.
 
+categorie:
+    libelle_deja_utilise: Une catégorie porte déjà ce libellé.
+    libelle_obligatoire: Saisissez le libellé de la catégorie.
+    limite_obligatoire: Saisissez la limite de choix (0 pour illimité).
+    limite_hors_limites: 'La limite de choix doit être comprise entre {{ min }} et {{ max }}.'
+    position_obligatoire: Saisissez l'ordre d'affichage.
+    nombre_invalide: Saisissez un nombre entier.
+
 repas:
     etablissements_obligatoires: Choisissez au moins un établissement.
     un_seul_plat_du_jour: Un repas ne peut avoir qu'un seul plat du jour.

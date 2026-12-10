@@ -8,7 +8,7 @@ use App\Entity\CategoriePlat;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
- * Crée des catégories de plats pour les tests. Par défaut : facultative, sans limite de choix.
+ * Crée des catégories de plats pour les tests. Par défaut : au libellé unique, facultative, sans limite de choix.
  *
  * @extends PersistentObjectFactory<CategoriePlat>
  */
@@ -38,7 +38,8 @@ final class CategoriePlatFactory extends PersistentObjectFactory
     protected function defaults(): array
     {
         return [
-            'libelle' => self::faker()->randomElement(['Entrée', 'Plat', 'Accompagnement', 'Fromage', 'Dessert']),
+            // Libellé unique (F3.3) : chaque plat d'une fabrique crée sa catégorie.
+            'libelle' => 'Catégorie '.self::faker()->unique()->numberBetween(1, 999999),
             'position' => self::faker()->numberBetween(1, 10),
             'limiteChoix' => CategoriePlat::SANS_LIMITE,
             'obligatoire' => false,

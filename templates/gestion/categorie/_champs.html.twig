@@ -1,0 +1,15 @@
+{#
+    Champs d'une catégorie après le libellé (F3.3), communs au panneau de création et à la fiche : limite de choix,
+    obligatoire (interrupteur), position. Variable : formulaire.
+#}
+{{ form_row(formulaire.limiteChoix) }}
+<div class="field">
+    <label class="switch" for="{{ formulaire.obligatoire.vars.id }}">
+        {{ form_widget(formulaire.obligatoire, {attr: {role: 'switch', 'aria-describedby': formulaire.obligatoire.vars.id ~ '_help'}}) }}
+        <span class="sw" aria-hidden="true"></span>
+        <span>{{ formulaire.obligatoire.vars.label|trans }}</span>
+    </label>
+    <small id="{{ formulaire.obligatoire.vars.id }}_help">{{ formulaire.obligatoire.vars.help|trans }}</small>
+    {{ form_errors(formulaire.obligatoire) }}
+</div>
+{{ form_row(formulaire.position) }}

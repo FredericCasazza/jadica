@@ -65,4 +65,26 @@ final class ReferentielsTest extends TestCase
         self::assertFalse($categorie->isActif());
         self::assertFalse((new Etablissement())->setActif(false)->isActif());
     }
+
+    /** RG-19 (F3.3) : l'ordre de la composition suit la position, puis l'ordre de création à position égale. */
+    public function testLOrdreDesCategoriesSuitLaPositionPuisLaCreation(): void
+    {
+        $dessert = $this->categorie(1, 'Dessert', 3);
+        $entree = $this->categorie(2, 'Entrée', 1);
+        $plat = $this->categorie(3, 'Plat', 2);
+        $fromage = $this->categorie(4, 'Fromage', 2);
+        $categories = [$fromage, $dessert, $plat, $entree];
+
+        usort($categories, CategoriePlat::comparerOrdre(...));
+
+        self::assertSame(['Entrée', 'Plat', 'Fromage', 'Dessert'], array_map(static fn (CategoriePlat $c): string => $c->getLibelle(), $categories));
+    }
+
+    private function categorie(int $id, string $libelle, int $position): CategoriePlat
+    {
+        $categorie = (new CategoriePlat())->setLibelle($libelle)->setPosition($position);
+        new \ReflectionProperty(CategoriePlat::class, 'id')->setValue($categorie, $id);
+
+        return $categorie;
+    }
 }

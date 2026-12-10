@@ -13,6 +13,7 @@
     {% set referentiels = referentiels|merge([
         {cle: 'etablissements', route: 'gestion_etablissements', icone: 'building'},
         {cle: 'periodes', route: 'gestion_periodes', icone: 'clock'},
+        {cle: 'categories', route: 'gestion_categories', icone: 'list'},
     ]) %}
 {% endif %}
 {% if is_granted('GESTION_UTILISATEURS') %}

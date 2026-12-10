@@ -156,7 +156,7 @@ final readonly class GestionRepas
         }
 
         $this->entityManager->wrapInTransaction(function () use ($repas): void {
-            $this->commandes->supprimerDuRepas($repas);
+            $this->commandes->supprimerNonValideesDuRepas($repas);
             $this->entityManager->remove($repas);
             $this->entityManager->flush();
         });

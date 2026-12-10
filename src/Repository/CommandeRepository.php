@@ -121,18 +121,22 @@ class CommandeRepository extends ServiceEntityRepository
     }
 
     /**
-     * Supprime toutes les commandes d'un repas, en une requête (F3.7 : suppression d'un repas sans commande validée,
-     * RG-13 ; la clé étrangère commande.repas_id l'empêche sinon). Les plats choisis suivent par ON DELETE CASCADE.
+     * Supprime les commandes non validées d'un repas (brouillons et annulées), en une requête (F3.7 : suppression d'un
+     * repas sans commande validée, RG-13). Une commande validée n'est jamais supprimée ici : si l'une l'est devenue après
+     * le contrôle, la clé étrangère commande.repas_id empêche de supprimer le repas (revue de F3.7). Les plats choisis
+     * suivent par ON DELETE CASCADE.
      *
      * @return int nombre de commandes supprimées
      */
-    public function supprimerDuRepas(Repas $repas): int
+    public function supprimerNonValideesDuRepas(Repas $repas): int
     {
         /** @var int $nombre */
         $nombre = $this->createQueryBuilder('commande')
             ->delete()
             ->where('commande.repas = :repas')
+            ->andWhere('commande.statut <> :validee')
             ->setParameter('repas', $repas)
+            ->setParameter('validee', StatutCommande::Validee)
             ->getQuery()
             ->execute();
 

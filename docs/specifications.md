@@ -967,6 +967,15 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-10 · Revue de F3.7 Modification et suppression d'un repas · Claude
+
+- **Conforme** : le critère est rempli et testé (retrait d'un établissement qui a des commandes validées refusé, avec son nom et son nombre de commandes) ; les cinq décisions de l'analyse sont réalisées (date et période figées par des commandes validées, brouillons d'un établissement retiré supprimés, plat retiré enlevé des brouillons, suppression avec les commandes non validées annoncées dans le dialogue, repas passé non modifiable) ; RG-1 (recalcul), RG-13 et RG-19 respectées ; contrôleur fin, logique dans `GestionRepas`, refus portés par des exceptions dédiées, accès par `GestionVoter::CATALOGUE`, jetons CSRF, comptages et suppressions en une requête chacun, transactions, textes traduits. Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (compte, repas et commande de test supprimés ensuite) : modification de la date et date limite recalculée, refus d'un changement de date avec une commande validée (422, message en tête du formulaire), en thème sombre sur ordinateur ; panneau « Suppression » qui invite à dépublier, puis dialogue de suppression et suppression sur mobile en thème clair.
+- **Défaut trouvé et corrigé** (gravité faible) : l'aide de la page de modification citait une référence interne (« (RG-1) ») aux administrateurs ; elle est retirée du texte (`repas.modification.aide`).
+- **Tests ajoutés** (`ModificationRepasTest`) : ajouter un établissement reste permis quand le repas a des commandes validées ; un repas passé refuse aussi la modification en POST et se supprime encore sans commande validée (décision 5).
+- **Défaut trouvé et corrigé** (gravité moyenne, perte de données possible) : `CommandeRepository::supprimerDuRepas()` supprimait toutes les commandes du repas, validées comprises, en se fiant au contrôle fait juste avant, hors transaction et sans verrou ; une commande validée entre le contrôle et la suppression (possible à partir de F4.4) aurait disparu sans trace. Elle devient `supprimerNonValideesDuRepas()` (statut différent de « validée ») : dans ce cas, la clé étrangère `commande.repas_id` fait échouer la suppression du repas et la transaction est annulée, sans perte.
+- **Remarque, sans correction** : les contrôles « commandes validées » de `modifier()` et `retirer()` restent faits sans verrou ; une validation simultanée pourrait laisser une commande validée sur un établissement retiré ou sans le plat retiré (les suppressions ciblées ne touchent que les brouillons). Cas rare, à reprendre avec F4.4 (verrou ou contrôle à la validation) si le responsable du projet le juge utile.
+
 ### 2026-12-10 · F3.7 Modification et suppression d'un repas · Claude
 
 - **Réalisé** :

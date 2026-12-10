@@ -93,17 +93,21 @@ final class CommandeRepositoryTest extends KernelTestCase
         self::assertSame(0, $this->platsChoisisDe((int) $retire->getId()), 'Plats choisis supprimés avec le brouillon.');
     }
 
-    /** F3.7 : toutes les commandes du repas sont supprimées, avec leurs plats choisis ; celles des autres repas restent. */
-    public function testLesCommandesDUnRepasSontSupprimees(): void
+    /**
+     * F3.7 : les commandes non validées du repas sont supprimées, avec leurs plats choisis ; ses commandes validées
+     * (revue de F3.7 : jamais supprimées ici) et celles des autres repas restent.
+     */
+    public function testLesCommandesNonValideesDUnRepasSontSupprimees(): void
     {
         $repas = RepasFactory::new()->avecPlats(PlatFactory::createOne())->create();
         $propose = $repas->getPlatsProposes()->first() ?: throw new \LogicException('Plat attendu.');
         $brouillon = CommandeFactory::new()->avecPlats($propose)->create(['repas' => $repas]);
         CommandeFactory::new()->annulee()->create(['repas' => $repas]);
+        $validee = CommandeFactory::new()->validee()->create(['repas' => $repas]);
         $autre = CommandeFactory::createOne();
 
-        self::assertSame(2, $this->depot()->supprimerDuRepas($repas));
-        self::assertSame([$autre->getId()], $this->identifiantsRestants());
+        self::assertSame(2, $this->depot()->supprimerNonValideesDuRepas($repas));
+        self::assertSame([$validee->getId(), $autre->getId()], $this->identifiantsRestants());
         self::assertSame(0, $this->platsChoisisDe((int) $brouillon->getId()));
     }
 

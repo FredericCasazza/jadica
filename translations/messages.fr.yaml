@@ -662,7 +662,7 @@ repas:
     modification:
         modifier: Modifier
         titre: Modifier le repas
-        aide: Changer la date ou la période recalcule la date limite (RG-1), même saisie à la main. Le repas garde sa composition et sa publication.
+        aide: Changer la date ou la période recalcule la date limite, même saisie à la main. Le repas garde sa composition et sa publication.
         aide_brouillons: Les brouillons d'un établissement retiré sont supprimés, sans avis à leurs convives.
         commandes_validees: '{1} Ce repas a une commande validée : sa date et sa période ne peuvent plus changer, et un établissement qui a des commandes validées ne peut pas être retiré.|]1,Inf[ Ce repas a %count% commandes validées : sa date et sa période ne peuvent plus changer, et un établissement qui a des commandes validées ne peut pas être retiré.'
         enregistrer: Enregistrer les modifications

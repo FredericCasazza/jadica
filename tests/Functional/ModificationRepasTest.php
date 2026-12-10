@@ -169,6 +169,14 @@ final class ModificationRepasTest extends WebTestCase
         self::assertCount(1, $this->relire($repas)->getEtablissements());
         self::assertSame(0, CommandeFactory::count(['id' => $brouillon->getId()]), 'Brouillon de Nice supprimé.');
         self::assertSame(2, CommandeFactory::count(['repas' => $repas->getId()]));
+
+        // Revue de F3.7 : ajouter un établissement reste permis, même avec des commandes validées.
+        $formulaire = $this->pageModification($repas)->selectButton('Enregistrer les modifications')->form();
+        $this->cocher($formulaire, $magnan->getId(), $nice->getId());
+        $this->navigateur->submit($formulaire);
+        self::assertResponseRedirects($this->fiche($repas));
+        self::assertCount(2, $this->relire($repas)->getEtablissements());
+        self::assertSame(2, CommandeFactory::count(['repas' => $repas->getId()]));
     }
 
     /** RG-19 : un établissement ou une période désactivés qui servent déjà le repas restent proposés, et cochés. */
@@ -198,6 +206,14 @@ final class ModificationRepasTest extends WebTestCase
         self::assertResponseRedirects($this->fiche($repas));
         $this->navigateur->followRedirect();
         self::assertSelectorTextContains('.toasts', 'Ce repas est passé');
+
+        // Revue de F3.7 (décision 5) : sans commande validée, un repas passé se supprime encore.
+        $this->navigateur->request('POST', $this->fiche($repas).'/modifier');
+        self::assertResponseRedirects($this->fiche($repas));
+        $page = $this->pageFiche($repas);
+        $this->navigateur->submit($page->filter('#supprimer-repas form')->form());
+        self::assertResponseRedirects(self::PAGE);
+        self::assertSame(0, RepasFactory::count(['id' => $repas->getId()]));
     }
 
     /** RG-13 : le bouton « Retirer » d'un plat choisi dans une commande validée est désactivé ; une requête forgée est refusée. */

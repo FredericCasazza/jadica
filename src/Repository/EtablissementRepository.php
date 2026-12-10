@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Etablissement;
+use App\Entity\Utilisateur;
+use App\Form\Donnees\FiltreEtablissements;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -39,12 +42,72 @@ class EtablissementRepository extends ServiceEntityRepository
     }
 
     /**
-     * RG-19 : établissements actifs, par ordre alphabétique (filtres de listes).
+     * Tous les établissements, actifs puis désactivés, chacun par ordre alphabétique (filtre de la liste des
+     * utilisateurs : c'est une consultation, pas un choix de rattachement, RG-19 ne s'y applique pas).
      *
      * @return list<Etablissement>
      */
-    public function trouverActifs(): array
+    public function trouverTous(): array
     {
-        return $this->requeteActifs()->getQuery()->getResult();
+        return $this->createQueryBuilder('etablissement')
+            ->orderBy('etablissement.actif', 'DESC')
+            ->addOrderBy('etablissement.libelle')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Liste de la gestion des établissements (F3.1), par libellé, avec le nombre de comptes rattachés (désactivés
+     * compris), en une requête.
+     *
+     * @return list<array{etablissement: Etablissement, utilisateurs: int}>
+     */
+    public function rechercher(FiltreEtablissements $filtre, int $limite, int $decalage = 0): array
+    {
+        /** @var list<array{0: Etablissement, utilisateurs: int|string}> $lignes */
+        $lignes = $this->requeteFiltree($filtre)
+            ->leftJoin(Utilisateur::class, 'utilisateur', Join::WITH, 'utilisateur.etablissement = etablissement')
+            ->addSelect('COUNT(utilisateur.id) AS utilisateurs')
+            ->groupBy('etablissement.id')
+            ->orderBy('etablissement.libelle')
+            ->addOrderBy('etablissement.id')
+            ->setMaxResults($limite)
+            ->setFirstResult($decalage)
+            ->getQuery()
+            ->getResult();
+
+        return array_map(static fn (array $ligne): array => ['etablissement' => $ligne[0], 'utilisateurs' => (int) $ligne['utilisateurs']], $lignes);
+    }
+
+    public function compterRecherche(FiltreEtablissements $filtre): int
+    {
+        return (int) $this->requeteFiltree($filtre)
+            ->select('COUNT(etablissement.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function compterActifs(): int
+    {
+        return (int) $this->createQueryBuilder('etablissement')
+            ->select('COUNT(etablissement.id)')
+            ->where('etablissement.actif = true')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    private function requeteFiltree(FiltreEtablissements $filtre): QueryBuilder
+    {
+        $requete = $this->createQueryBuilder('etablissement');
+
+        $texte = $filtre->getTexteRecherche();
+        if (null !== $texte) {
+            $requete->andWhere('etablissement.libelle LIKE :texte')->setParameter('texte', '%'.addcslashes($texte, '%_\\').'%');
+        }
+        if (null !== $filtre->statut) {
+            $requete->andWhere('etablissement.actif = :actif')->setParameter('actif', FiltreEtablissements::ACTIFS === $filtre->statut);
+        }
+
+        return $requete;
     }
 }

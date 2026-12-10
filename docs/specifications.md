@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F2.8** : Gestion des utilisateurs |
-| Fonctionnalité suivante, **à réaliser** | **F3.1** : Établissements |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.1** : Établissements |
+| Fonctionnalité suivante, **à réaliser** | **F3.2** : Périodes |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -703,13 +703,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 ### Lot L3 : catalogue et menus
 
-#### F3.1 ⬜ Établissements
+#### F3.1 ✅ Établissements
 
 - **Dépend de** : F2.1
 - **URL** : `/gestion/etablissements`
 - **Écran maquette** : `#gestion-etablissements` (sans contrat, contact ni horaires)
 - **Description** : liste filtrable (libellé, actif), création, modification du libellé, activation et désactivation. Affiche le nombre d'utilisateurs rattachés.
-- **Critères** : [ ] libellé unique ; [ ] un établissement désactivé disparaît du choix à l'inscription.
+- **Critères** : [x] libellé unique (sans tenir compte des majuscules ni des accents : classement `utf8mb4_0900_ai_ci`) ; [x] un établissement désactivé disparaît du choix à l'inscription.
+- **Décisions** (validées à l'analyse) : création dans un panneau latéral (« Nouvel établissement », libellé seul), modification sur une fiche réduite `/gestion/etablissements/{id}` (libellé, statut, comptes rattachés) au lieu de la fiche à onglets de la maquette ; suspension et réactivation après confirmation, avec le nombre de comptes concernés ; le filtre d'établissement de la liste des utilisateurs (F2.8) propose aussi les établissements désactivés, signalés « (désactivé) » (consultation, pas rattachement : RG-19 ne s'y applique pas).
+- **Fait aussi** : administrateurs seulement (`GESTION_CATALOGUE`), entrée « Établissements » en tête du groupe « Référentiels » ; en-tête « N établissements actifs · M convives inscrits » (convives : comptes actifs avec un rôle client ou plus et un établissement actif) ; filtres dans l'URL (recherche, statut Tous / Actifs / Inactifs), pagination par 20 ; nombre de comptes rattachés (désactivés compris) en lien vers la liste des utilisateurs filtrée ; désactiver ne supprime rien (rattachements, demandes, repas conservés) ; pas de suppression d'établissement.
 
 #### F3.2 ⬜ Périodes
 
@@ -947,6 +949,25 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-10 · F3.1 Établissements · Claude
+
+- **Réalisé** :
+  - `EtablissementController` (`GestionVoter::CATALOGUE`) : liste `/gestion/etablissements` (GET), création `/gestion/etablissements/nouveau` (POST ; saisie refusée = liste réaffichée en 422, panneau rouvert par la valeur `ouvert` du contrôleur Stimulus `dialogue`), fiche `/gestion/etablissements/{id}` (GET, POST du libellé), `/suspendre` et `/reactiver` (POST, jeton CSRF `etablissements`).
+  - `GestionEtablissements` (service) : `creer()`, `modifier()`, `changerStatut()`. Saisie sur `Form/Donnees/SaisieEtablissement` (`UniqueEntity` avec `entityClass` et `identifierFieldNames`), jamais sur l'entité : une saisie refusée ne touche pas l'établissement affiché.
+  - `EtablissementRepository` : `rechercher()` (comptes rattachés par `LEFT JOIN … GROUP BY`, une seule requête), `compterRecherche()`, `compterActifs()`, `trouverTous()` (actifs puis désactivés, pour le filtre des utilisateurs) ; `trouverActifs()` retiré (plus utilisé). `UtilisateurRepository::compterConvives()`.
+  - Filtres : `FiltreEtablissementsType` sur `Form/Donnees/FiltreEtablissements` (GET sans préfixe, valeurs inconnues ignorées) ; statut en liens `.seg` (maquette), recherche qui garde le statut, pagination qui garde les deux.
+  - Gabarits `gestion/etablissement/liste.html.twig` (panneau `dialog.modal.drawer`) et `fiche.html.twig` ; styles `.seg`, `.drawer`, `.fiche-etablissement` dans `espaces/gestion.css` ; barre latérale : groupe « Référentiels » construit selon les droits.
+  - `FiltreUtilisateursType` (F2.8) : tous les établissements, désactivés signalés.
+- **Revue de F2.8** : voir l'entrée « Revue de F2.8 » ci-dessous (commit fbf847f).
+- **Critères** : libellé unique (« csp cesar » refusé face à « CSP César », à la création comme à la modification ; son propre libellé accepté) ; établissement suspendu absent de l'inscription, puis de retour une fois réactivé. `composer qualite` vert (504 tests).
+- **Tests** : fonctionnels (accès anonyme et 403 pour utilisateur, client et chef sur chaque route, barre latérale, liste et comptages, filtres et pagination, filtres inconnus, liste vide, création, libellé en double, vide ou trop long, CSRF, modification, suspension et réactivation, 404) ; dépôt (comptages en une requête, filtres, jokers échappés, tri) ; service ; convives ; filtre des utilisateurs sur un établissement désactivé.
+- **Vérifié dans le navigateur** (compte et établissements de test supprimés ensuite) : liste, panneau rouvert sur un libellé en double, renommage, suspension par la fenêtre de confirmation, lien vers les utilisateurs d'un établissement suspendu ; ordinateur en thème sombre, mobile en thème clair.
+- **Décisions prises** (validées à l'analyse) : voir F3.1 au §12.
+- **Points d'attention pour la suite** :
+  - Deux créations simultanées du même libellé finiraient, pour la seconde, en erreur 500 sur l'index unique (même cas rare que les adresses e-mail).
+  - Après une création refusée, l'adresse affichée est `/gestion/etablissements/nouveau` : recharger la page renvoie le formulaire (comme les autres formulaires réaffichés en 422).
+  - F3.5 (repas) devra proposer les établissements actifs (`requeteActifs()`, RG-19) et garder ceux, désactivés, déjà liés à un repas modifié (`requeteActifsEt()` ne prend qu'un établissement : à généraliser).
 
 ### 2026-12-10 · Revue de F2.8 Gestion des utilisateurs · Claude
 

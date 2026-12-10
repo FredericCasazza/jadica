@@ -1,0 +1,104 @@
+{#
+    Établissements (F3.1). Maquette : #gestion-etablissements, sans type, ville, services, délai, tarif ni contrat
+    (hors périmètre). Variables : filtres (formulaire GET), filtre (valeurs choisies), creation (formulaire du panneau
+    « Nouvel établissement »), lignes (page courante : etablissement, utilisateurs), actifs, convives, page, pages, total.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'etablissements' %}
+{% set parametres = filtre.versParametres %}
+
+{% block title %}{{ 'etablissement.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'etablissement.titre'|trans }}</h1>
+            <p class="muted">{{ 'etablissement.actifs'|trans({'%count%': actifs}) }} · {{ 'etablissement.convives'|trans({'%count%': convives}) }}</p>
+        </div>
+        <div data-controller="dialogue" data-dialogue-ouvert-value="{{ creation.vars.submitted ? 'true' : 'false' }}" class="dialogue">
+            <span data-action="click->dialogue#ouvrir">
+                <twig:Bouton variante="primary" icone="plus">{{ 'etablissement.nouveau'|trans }}</twig:Bouton>
+            </span>
+            <dialog class="modal drawer" id="nouvel-etablissement" data-dialogue-target="dialogue" aria-labelledby="nouvel-etablissement-titre">
+                {{ form_start(creation, {attr: {novalidate: 'novalidate'}}) }}
+                    <div class="m-head">
+                        <h2 id="nouvel-etablissement-titre">{{ 'etablissement.nouveau'|trans }}</h2>
+                        <button type="button" class="x" data-action="dialogue#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+                    </div>
+                    <div class="m-body">
+                        {% for erreur in creation.vars.errors %}
+                            <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                        {% endfor %}
+                        {{ form_row(creation.libelle) }}
+                        <p class="small muted">{{ 'etablissement.nouveau_aide'|trans }}</p>
+                        {{ form_rest(creation) }}
+                    </div>
+                    <div class="m-foot">
+                        <button type="button" class="btn ghost" data-action="dialogue#fermer">{{ 'commun.annuler'|trans }}</button>
+                        <twig:Bouton type="submit" icone="check">{{ 'etablissement.creer'|trans }}</twig:Bouton>
+                    </div>
+                {{ form_end(creation, {render_rest: false}) }}
+            </dialog>
+        </div>
+    </div>
+
+    <div class="filters">
+        {{ form_start(filtres, {attr: {class: 'filters-recherche', role: 'search', 'aria-label': 'etablissement.filtre.titre'|trans}}) }}
+            <label class="search" for="{{ filtres.q.vars.id }}">
+                <twig:Icone nom="search" taille="16" />
+                <span class="sr-only">{{ 'etablissement.filtre.recherche'|trans }}</span>
+                {{ form_widget(filtres.q) }}
+            </label>
+            {% if filtre.statut %}<input type="hidden" name="statut" value="{{ filtre.statut }}">{% endif %}
+            <twig:Bouton type="submit" variante="ghost" icone="search">{{ 'etablissement.filtre.appliquer'|trans }}</twig:Bouton>
+        {{ form_end(filtres, {render_rest: false}) }}
+        <nav class="seg" aria-label="{{ 'etablissement.filtre.statut'|trans }}">
+            {% for valeur, libelle in {'': 'etablissement.filtre.tous', actifs: 'etablissement.filtre.actifs', inactifs: 'etablissement.filtre.inactifs'} %}
+                {% set choisi = (filtre.statut ?? '') == valeur %}
+                <a href="{{ path('gestion_etablissements', parametres|filter((v, k) => k != 'statut')|merge(valeur ? {statut: valeur} : {})) }}" class="{{ choisi ? 'on' : '' }}"{% if choisi %} aria-current="true"{% endif %}>{{ libelle|trans }}</a>
+            {% endfor %}
+        </nav>
+        {% if parametres is not empty %}
+            <twig:Lien href="{{ path('gestion_etablissements') }}">{{ 'etablissement.filtre.effacer'|trans }}</twig:Lien>
+        {% endif %}
+    </div>
+
+    {% if lignes is empty %}
+        <div class="panel">
+            <twig:EtatVide icone="search" titre="{{ 'etablissement.vide_titre'|trans }}" texte="{{ (parametres is empty ? 'etablissement.vide_texte_aucun' : 'etablissement.vide_texte')|trans }}" niveau="2" />
+        </div>
+    {% else %}
+        <div class="panel flush scroll">
+            <table class="tbl dense stack">
+                <caption class="sr-only">{{ 'etablissement.titre'|trans }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'etablissement.colonne.libelle'|trans }}</th>
+                        <th scope="col" class="num">{{ 'etablissement.colonne.utilisateurs'|trans }}</th>
+                        <th scope="col">{{ 'etablissement.colonne.statut'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ligne in lignes %}
+                        {% set etablissement = ligne.etablissement %}
+                        <tr>
+                            <td><a href="{{ path('gestion_etablissement', {id: etablissement.id}) }}"><b>{{ etablissement.libelle }}</b></a></td>
+                            <td data-l="{{ 'etablissement.colonne.utilisateurs'|trans }}" class="num">
+                                {% if ligne.utilisateurs > 0 %}
+                                    <a href="{{ path('gestion_utilisateurs', {etablissement: etablissement.id}) }}">{{ 'etablissement.utilisateurs'|trans({'%count%': ligne.utilisateurs}) }}</a>
+                                {% else %}
+                                    <span class="muted">{{ 'etablissement.utilisateurs'|trans({'%count%': 0}) }}</span>
+                                {% endif %}
+                            </td>
+                            <td data-l="{{ 'etablissement.colonne.statut'|trans }}">
+                                <span class="chip {{ etablissement.actif ? 'green' : 'muted' }}">{{ (etablissement.actif ? 'etablissement.actif' : 'etablissement.inactif')|trans }}</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <twig:Pagination route="gestion_etablissements" :parametres="parametres" :page="page" :pages="pages" :total="total" />
+    {% endif %}
+{% endblock %}

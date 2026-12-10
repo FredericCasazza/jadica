@@ -1,0 +1,61 @@
+{#
+    Fiche réduite d'un établissement (F3.1), à la place de la fiche à onglets de la maquette (#gestion-etablissement :
+    contrat, contact et fonctionnement sont hors périmètre) : libellé, comptes rattachés, suspension ou réactivation.
+    Variables : etablissement, formulaire (libellé), utilisateurs (nombre de comptes rattachés).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'etablissements' %}
+
+{% block title %}{{ etablissement.libelle }} · {{ 'etablissement.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_etablissements') }}" icone="left">{{ 'etablissement.retour_liste'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ etablissement.libelle }}</h1>
+            <p class="muted">{{ 'etablissement.utilisateurs'|trans({'%count%': utilisateurs}) }}</p>
+        </div>
+        <div class="statut-etablissement">
+            <span class="chip {{ etablissement.actif ? 'green' : 'muted' }}">{{ (etablissement.actif ? 'etablissement.actif' : 'etablissement.inactif')|trans }}</span>
+            {% set suspendre = etablissement.actif %}
+            <twig:DialogueConfirmation
+                id="statut-etablissement"
+                titre="{{ (suspendre ? 'etablissement.suspension.titre' : 'etablissement.reactivation.titre')|trans }}"
+                action="{{ path(suspendre ? 'gestion_etablissement_suspendre' : 'gestion_etablissement_reactiver', {id: etablissement.id}) }}"
+                jeton="{{ csrf_token('etablissements') }}"
+                libelleConfirmer="{{ (suspendre ? 'etablissement.suspension.confirmer' : 'etablissement.reactivation.confirmer')|trans }}"
+                :danger="suspendre"
+            >
+                <twig:block name="declencheur"><twig:Bouton variante="ghost">{{ (suspendre ? 'etablissement.suspension.bouton' : 'etablissement.reactivation.bouton')|trans }}</twig:Bouton></twig:block>
+                <p>{{ (suspendre ? 'etablissement.suspension.texte' : 'etablissement.reactivation.texte')|trans({'%libelle%': etablissement.libelle, '%count%': utilisateurs}) }}</p>
+            </twig:DialogueConfirmation>
+        </div>
+    </div>
+
+    <div class="fiche-etablissement">
+        <section class="panel" aria-labelledby="titre-fiche">
+            <h2 id="titre-fiche">{{ 'etablissement.fiche.titre'|trans }}</h2>
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+                {{ form_row(formulaire.libelle) }}
+                {{ form_rest(formulaire) }}
+                <div class="form-foot">
+                    <twig:Bouton type="submit" icone="check">{{ 'etablissement.fiche.enregistrer'|trans }}</twig:Bouton>
+                </div>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+
+        <section class="panel" aria-labelledby="titre-utilisateurs">
+            <h2 id="titre-utilisateurs">{{ 'etablissement.rattaches.titre'|trans }}</h2>
+            <p class="muted">{{ (etablissement.actif ? 'etablissement.rattaches.texte_actif' : 'etablissement.rattaches.texte_inactif')|trans }}</p>
+            {% if utilisateurs > 0 %}
+                <twig:Lien href="{{ path('gestion_utilisateurs', {etablissement: etablissement.id}) }}" iconeApres="right">{{ 'etablissement.rattaches.voir'|trans({'%count%': utilisateurs}) }}</twig:Lien>
+            {% else %}
+                <p>{{ 'etablissement.rattaches.aucun'|trans }}</p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

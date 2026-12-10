@@ -92,6 +92,21 @@ final class UtilisateurRepositoryTest extends KernelTestCase
         self::assertSame(1, $this->depot()->compterRecherche($this->filtre([...$deBellerive, 'statut' => FiltreUtilisateurs::ACTIFS])));
     }
 
+    /** En-tête des établissements (F3.1) : comptes actifs avec accès aux menus (rôle client ou plus, établissement actif). */
+    public function testLesConvivesSontLesComptesQuiOntAccesAuxMenus(): void
+    {
+        $ouvert = EtablissementFactory::createOne();
+        $ferme = EtablissementFactory::new()->inactif()->create();
+        UtilisateurFactory::new()->client($ouvert)->many(2)->create();
+        UtilisateurFactory::new()->admin()->create(['etablissement' => $ouvert]);
+        UtilisateurFactory::new()->client($ouvert)->inactif()->create();
+        UtilisateurFactory::new()->client($ferme)->create();
+        UtilisateurFactory::createOne(['etablissement' => $ouvert]);
+        UtilisateurFactory::new()->chef()->create();
+
+        self::assertSame(3, $this->depot()->compterConvives());
+    }
+
     /**
      * @param array<string, mixed> $valeurs
      *

@@ -32,9 +32,12 @@ final class FiltreUtilisateursType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $etablissements = [];
-        // RG-19 : établissements actifs.
-        foreach ($this->etablissements->trouverActifs() as $etablissement) {
-            $etablissements[$etablissement->getLibelle()] = (string) $etablissement->getId();
+        // Tous les établissements, désactivés compris et signalés (décision de F3.1 : consultation, pas rattachement).
+        foreach ($this->etablissements->trouverTous() as $etablissement) {
+            $libelle = $etablissement->isActif()
+                ? $etablissement->getLibelle()
+                : $this->traducteur->trans('utilisateur.fiche.etablissement_desactive', ['%libelle%' => $etablissement->getLibelle()]);
+            $etablissements[$libelle] = (string) $etablissement->getId();
         }
 
         $builder

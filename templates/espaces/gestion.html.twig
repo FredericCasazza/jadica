@@ -8,13 +8,20 @@
 {% set groupes = [
     {cle: 'pilotage', entrees: [{cle: 'tableau_de_bord', route: 'gestion_accueil', icone: 'chart'}]},
 ] %}
+{% set referentiels = [] %}
+{% if is_granted('GESTION_CATALOGUE') %}
+    {% set referentiels = referentiels|merge([{cle: 'etablissements', route: 'gestion_etablissements', icone: 'building'}]) %}
+{% endif %}
 {% if is_granted('GESTION_UTILISATEURS') %}
     {# « Utilisateurs » (F2.8) mène à la liste des utilisateurs, et de là aux invitations (F2.5) ; « Demandes » (F2.6)
        porte le nombre de demandes en attente. #}
-    {% set groupes = groupes|merge([{cle: 'referentiels', entrees: [
+    {% set referentiels = referentiels|merge([
         {cle: 'utilisateurs', route: 'gestion_utilisateurs', icone: 'users'},
         {cle: 'demandes', route: 'gestion_demandes', icone: 'user', badge: demandes_en_attente()},
-    ]}]) %}
+    ]) %}
+{% endif %}
+{% if referentiels is not empty %}
+    {% set groupes = groupes|merge([{cle: 'referentiels', entrees: referentiels}]) %}
 {% endif %}
 
 {% block classe_body %}is-gestion{% endblock %}

@@ -74,6 +74,24 @@ class UtilisateurRepository extends ServiceEntityRepository implements PasswordU
     }
 
     /**
+     * Nombre de convives inscrits (en-tête des établissements, F3.1) : comptes actifs qui ont accès aux menus, c'est-à-dire
+     * un rôle client ou plus et un établissement actif (RG-3).
+     */
+    public function compterConvives(): int
+    {
+        $requete = $this->createQueryBuilder('utilisateur')
+            ->select('COUNT(utilisateur.id)')
+            ->innerJoin('utilisateur.etablissement', 'etablissement')
+            ->where('utilisateur.actif = true')
+            ->andWhere('etablissement.actif = true');
+
+        return (int) $requete
+            ->andWhere($requete->expr()->not($this->conditionRole($requete, RoleUtilisateur::SansAcces, 'convive_')))
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
      * Liste de la gestion des utilisateurs (F2.8), par nom puis prénom ; l'établissement est chargé avec chaque compte
      * (pas de requête par ligne).
      *

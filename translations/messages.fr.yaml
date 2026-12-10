@@ -4,6 +4,7 @@ application:
 commun:
     aller_au_contenu: Aller au contenu
     fermer: Fermer
+    annuler: Annuler
     retour: Retour
     chargement: Chargement…
 
@@ -100,6 +101,7 @@ gestion:
         referentiels: Référentiels
     rubrique:
         tableau_de_bord: Tableau de bord
+        etablissements: Établissements
         utilisateurs: Utilisateurs
         demandes: Demandes
 
@@ -361,6 +363,60 @@ notification:
         nouvelle_demande: '%utilisateur% demande à rejoindre %etablissement%'
         commande_validee: '%utilisateur% a validé sa commande du %date% %periode%'
         commande_annulee: '%utilisateur% a annulé sa commande du %date% %periode%'
+
+etablissement:
+    titre: Établissements
+    actifs: '{0} Aucun établissement actif|{1} 1 établissement actif|]1,Inf[ %count% établissements actifs'
+    convives: '{0} aucun convive inscrit|{1} 1 convive inscrit|]1,Inf[ %count% convives inscrits'
+    utilisateurs: '{0} Aucun utilisateur|{1} 1 utilisateur|]1,Inf[ %count% utilisateurs'
+    nouveau: Nouvel établissement
+    nouveau_aide: Le nouvel établissement est actif tout de suite et proposé à l'inscription.
+    creer: Créer l'établissement
+    cree: 'L''établissement %libelle% est créé.'
+    enregistre: 'L''établissement %libelle% est enregistré.'
+    suspendu: 'L''établissement %libelle% est suspendu.'
+    reactive: 'L''établissement %libelle% est réactivé.'
+    retour_liste: Tous les établissements
+    actif: Actif
+    inactif: Inactif
+    vide_titre: Aucun établissement ne correspond
+    vide_texte: Modifiez la recherche ou les filtres.
+    vide_texte_aucun: Créez le premier établissement avec le bouton « Nouvel établissement ».
+    filtre:
+        titre: Rechercher un établissement
+        recherche: Nom de l'établissement
+        recherche_exemple: Nom de l'établissement…
+        appliquer: Rechercher
+        statut: Statut
+        tous: Tous
+        actifs: Actifs
+        inactifs: Inactifs
+        effacer: Effacer les filtres
+    colonne:
+        libelle: Établissement
+        utilisateurs: Utilisateurs
+        statut: Statut
+    fiche:
+        titre: Fiche
+        libelle: Nom de l'établissement
+        libelle_exemple: Ex. CSP Nice Magnan
+        enregistrer: Enregistrer
+    rattaches:
+        titre: Utilisateurs rattachés
+        texte_actif: Ses clients consultent ses menus et commandent leurs repas.
+        texte_inactif: Établissement suspendu ; ses clients ne peuvent plus commander et il n'est plus proposé à l'inscription.
+        voir: '{1} Voir l''utilisateur rattaché|]1,Inf[ Voir les %count% utilisateurs rattachés'
+        aucun: Aucun compte n'est rattaché à cet établissement.
+    suspension:
+        bouton: Suspendre
+        titre: Suspendre cet établissement ?
+        texte: '{0} %libelle% ne sera plus proposé à l''inscription ni dans les formulaires. Rien n''est supprimé.|]0,Inf[ Les comptes rattachés à %libelle% (%count%) ne pourront plus commander, et il ne sera plus proposé à l''inscription. Leurs commandes et leur rattachement sont conservés.'
+        confirmer: Suspendre
+    reactivation:
+        bouton: Réactiver
+        titre: Réactiver cet établissement ?
+        texte: '{0} %libelle% sera de nouveau proposé à l''inscription et dans les formulaires.|]0,Inf[ Les comptes rattachés à %libelle% (%count%) pourront de nouveau commander dès la publication des menus.'
+        confirmer: Réactiver
 
 utilisateur:
     titre: Utilisateurs

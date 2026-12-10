@@ -135,6 +135,23 @@ final class GestionUtilisateursTest extends WebTestCase
         self::assertSelectorExists('.filters a[href="'.self::PAGE.'"]', 'Lien pour effacer les filtres.');
     }
 
+    /** Décision de F3.1 : le filtre propose aussi les établissements désactivés, signalés, pour retrouver leurs comptes. */
+    public function testLeFiltreProposeLesEtablissementsDesactives(): void
+    {
+        $ferme = EtablissementFactory::new()->inactif()->create(['libelle' => 'CSP Ancien']);
+        EtablissementFactory::createOne(['libelle' => 'CSP Bellerive']);
+        UtilisateurFactory::new()->client($ferme)->create(['prenom' => 'Camille', 'nom' => 'Martin']);
+
+        $page = $this->page();
+        self::assertSame(
+            ['Tous les établissements', 'Sans établissement', 'CSP Bellerive', 'CSP Ancien (désactivé)'],
+            $page->filter('select[name="etablissement"] option')->each(static fn (Crawler $option): string => $option->text()),
+        );
+
+        $page = $this->navigateur->request('GET', self::PAGE.'?etablissement='.$ferme->getId());
+        self::assertSame(['Camille Martin'], $page->filter('table.stack tbody td:first-child a')->each(static fn (Crawler $cellule): string => $cellule->text()));
+    }
+
     public function testDesFiltresInconnusSontIgnoresEtUneListeVideLeDit(): void
     {
         $this->navigateur->loginUser($this->administrateur, 'principal');

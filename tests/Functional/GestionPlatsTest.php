@@ -32,7 +32,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
  * Critères : l'illustration générée s'affiche sans photo ; un plat désactivé reste affiché dans les repas existants
  * (voir aussi PlatRepositoryTest et GestionPlatsTest).
  * Décisions : intitulé unique dans sa catégorie ; « Aucun allergène majeur » à cocher faute d'allergène ; photo JPEG ou
- * PNG de 2 Mo au plus.
+ * PNG de 2 Mo et 24 mégapixels au plus.
  */
 final class GestionPlatsTest extends WebTestCase
 {
@@ -254,7 +254,7 @@ final class GestionPlatsTest extends WebTestCase
         self::assertNull($plat->getCouleurs(), 'Couleurs par défaut non enregistrées.');
     }
 
-    /** Décisions : intitulé unique dans sa catégorie ; allergènes déclarés ; photo JPEG ou PNG de 2 Mo au plus. */
+    /** Décisions : intitulé unique dans sa catégorie ; allergènes déclarés ; photo JPEG ou PNG de 2 Mo et 24 mégapixels au plus. */
     public function testUneSaisieInvalideEstRefusee(): void
     {
         $entree = CategoriePlatFactory::createOne(['libelle' => 'Entrée']);
@@ -312,6 +312,16 @@ final class GestionPlatsTest extends WebTestCase
         $this->navigateur->submit($formulaire, $valide);
         self::assertResponseStatusCodeSame(422, 'Photo de plus de 2 Mo.');
         self::assertSelectorTextContains('form[name="plat"]', 'La photo est trop lourde');
+
+        // Revue de F3.4 : légère mais de plus de 24 mégapixels, elle épuisait la mémoire de PHP (erreur 500).
+        $immense = imagecreate(6000, 4001);
+        self::assertNotFalse($immense);
+        imagecolorallocate($immense, 200, 120, 60);
+        imagepng($immense, $this->sources.'/immense.png', 9);
+        $this->photo($formulaire)->upload($this->sources.'/immense.png');
+        $this->navigateur->submit($formulaire, $valide);
+        self::assertResponseStatusCodeSame(422, 'Photo de plus de 24 mégapixels.');
+        self::assertSelectorTextContains('form[name="plat"]', 'La photo est trop grande en pixels : 24 mégapixels au plus');
 
         $this->navigateur->request('POST', self::PAGE.'/nouveau', ['plat' => ['libelle' => 'Pirate', 'categorie' => (string) $entree->getId(), 'aucunAllergene' => '1', '_token' => 'faux']]);
         self::assertResponseStatusCodeSame(422, 'Jeton CSRF faux.');

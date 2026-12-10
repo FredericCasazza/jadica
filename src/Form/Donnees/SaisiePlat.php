@@ -9,6 +9,7 @@ use App\Entity\CategoriePlat;
 use App\Entity\Plat;
 use App\Enum\FormeAssiette;
 use App\Enum\LabelPlat;
+use App\Service\PhotoPlat;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -22,7 +23,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[UniqueEntity(fields: ['libelle', 'categorie'], message: 'plat.libelle_deja_utilise', entityClass: Plat::class, errorPath: 'libelle', identifierFieldNames: ['id'])]
 final class SaisiePlat
 {
-    /** Photo envoyée : JPEG ou PNG, 2 Mo au plus (elle est ensuite redimensionnée, PhotoPlat). */
+    /** Photo envoyée : JPEG ou PNG, 2 Mo et 24 mégapixels au plus (elle est ensuite redimensionnée, PhotoPlat). */
     public const string TAILLE_PHOTO_MAXIMUM = '2M';
 
     /** Identifiant du plat modifié ; nul à la création. */
@@ -88,8 +89,10 @@ final class SaisiePlat
     #[Assert\Image(
         maxSize: self::TAILLE_PHOTO_MAXIMUM,
         mimeTypes: ['image/jpeg', 'image/png'],
+        maxPixels: PhotoPlat::PIXELS_MAXIMUM,
         maxSizeMessage: 'plat.photo_trop_lourde',
         mimeTypesMessage: 'plat.photo_format',
+        maxPixelsMessage: 'plat.photo_trop_grande',
     )]
     public ?UploadedFile $photo = null;
 

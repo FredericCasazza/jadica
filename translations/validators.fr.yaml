@@ -39,6 +39,7 @@ plat:
     sel_hors_limites: Le sel doit être compris entre 0 et 99,99 g par portion.
     photo_trop_lourde: 'La photo est trop lourde ({{ size }} {{ suffix }}) : {{ limit }} {{ suffix }} au plus.'
     photo_format: La photo doit être au format JPEG ou PNG.
+    photo_trop_grande: 'La photo est trop grande en pixels : 24 mégapixels au plus (par exemple 6 000 × 4 000).'
     photo_illisible: La photo ne peut pas être lue ; essayez avec un autre fichier.
 
 repas:

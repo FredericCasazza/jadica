@@ -633,7 +633,7 @@ plat:
         visuel: Visuel
         visuel_aide: La photo s'affiche si elle existe ; sinon, une assiette illustrée est dessinée avec la forme et les couleurs choisies.
         photo: Photo
-        photo_aide: JPEG ou PNG, 2 Mo au plus ; elle est redimensionnée à l'enregistrement.
+        photo_aide: JPEG ou PNG, 2 Mo et 24 mégapixels au plus ; elle est redimensionnée à l'enregistrement.
         photo_actuelle: Photo actuelle.
         retirer_photo: Retirer la photo (l'assiette illustrée la remplace)
         forme: Forme de l'illustration

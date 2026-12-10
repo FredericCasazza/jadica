@@ -97,6 +97,25 @@ final class PhotoPlatTest extends TestCase
         }
     }
 
+    /**
+     * Revue de F3.4 : une image légère mais immense épuisait la mémoire de PHP au décodage. Au-delà de PIXELS_MAXIMUM,
+     * elle est refusée sans être décodée ; à la borne, elle est acceptée.
+     */
+    public function testUneImageDeTropDePixelsEstRefuseeSansEtreDecodee(): void
+    {
+        try {
+            $this->service()->enregistrer($this->imagePalette('immense.png', 6000, 4001));
+            self::fail('Une image de plus de 24 mégapixels est refusée.');
+        } catch (PhotoIllisibleException) {
+            self::assertDirectoryDoesNotExist($this->dossier, 'Rien n\'est écrit.');
+        }
+
+        $nom = $this->service()->enregistrer($this->imagePalette('borne.png', 6000, 4000));
+        $infos = getimagesize($this->dossier.'/'.$nom);
+        self::assertIsArray($infos);
+        self::assertSame([800, 533], [$infos[0], $infos[1]]);
+    }
+
     public function testSeulesLesPhotosDuServiceSontSupprimees(): void
     {
         $service = $this->service();
@@ -132,6 +151,23 @@ final class PhotoPlatTest extends TestCase
         imagefill($image, 0, 0, (int) imagecolorallocate($image, 200, 120, 60));
         $chemin = $this->sources.'/'.$nom;
         'png' === $format ? imagepng($image, $chemin) : imagejpeg($image, $chemin);
+
+        return new File($chemin);
+    }
+
+    /**
+     * Grande image unie à palette (un octet par pixel en mémoire) : légère à fabriquer et à envoyer.
+     *
+     * @param positive-int $largeur
+     * @param positive-int $hauteur
+     */
+    private function imagePalette(string $nom, int $largeur, int $hauteur): File
+    {
+        $image = imagecreate($largeur, $hauteur);
+        self::assertNotFalse($image);
+        imagecolorallocate($image, 200, 120, 60);
+        $chemin = $this->sources.'/'.$nom;
+        imagepng($image, $chemin, 9);
 
         return new File($chemin);
     }

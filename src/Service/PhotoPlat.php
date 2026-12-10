@@ -27,6 +27,13 @@ final readonly class PhotoPlat
     /** Qualité JPEG (0 à 100) des photos enregistrées (décision de F3.4). */
     public const int QUALITE = 82;
 
+    /**
+     * Plus grande image acceptée, en pixels (24 mégapixels, par exemple 6 000 × 4 000) : GD la décode en entier, à
+     * environ 4 octets par pixel. Au-delà, une image légère (un PNG uni de 12 000 × 12 000 pèse 400 Ko) épuiserait la
+     * mémoire de PHP. Limite technique, sans règle métier (revue de F3.4).
+     */
+    public const int PIXELS_MAXIMUM = 24_000_000;
+
     /** Nom d'un fichier enregistré par ce service : 32 caractères hexadécimaux, extension .jpg. */
     private const string MOTIF_NOM = '/^[0-9a-f]{32}\.jpg$/';
 
@@ -40,10 +47,16 @@ final readonly class PhotoPlat
     /**
      * Enregistre la photo et rend le nom du fichier créé.
      *
-     * @throws PhotoIllisibleException si GD ne sait pas lire l'image
+     * @throws PhotoIllisibleException si GD ne sait pas lire l'image, ou si elle dépasse PIXELS_MAXIMUM (SaisiePlat
+     *                                 l'a normalement refusée avant : l'image n'est alors pas décodée)
      */
     public function enregistrer(File $fichier): string
     {
+        $dimensions = @getimagesize($fichier->getPathname());
+        if (false === $dimensions || $dimensions[0] * $dimensions[1] > self::PIXELS_MAXIMUM) {
+            throw new PhotoIllisibleException();
+        }
+
         $contenu = @file_get_contents($fichier->getPathname());
         $image = false === $contenu ? false : @imagecreatefromstring($contenu);
         if (false === $image) {

@@ -153,21 +153,21 @@ class RepasRepository extends ServiceEntityRepository
     }
 
     /**
-     * Repas non publiés d'une semaine, du lundi donné au dimanche (F3.6, « Publier la semaine »), avec leurs plats
-     * proposés, en une requête.
+     * Repas non publiés entre deux dates incluses (F3.6, « Publier la semaine » : du lundi, ou d'aujourd'hui pour la
+     * semaine en cours, au dimanche), avec leurs plats proposés, en une requête.
      *
      * @return list<Repas>
      */
-    public function trouverNonPubliesDeLaSemaine(\DateTimeImmutable $lundi): array
+    public function trouverNonPubliesEntre(\DateTimeImmutable $du, \DateTimeImmutable $au): array
     {
         /** @var list<Repas> $repas */
         $repas = $this->createQueryBuilder('repas')
             ->addSelect('propose')
             ->leftJoin('repas.platsProposes', 'propose')
-            ->where('repas.date BETWEEN :lundi AND :dimanche')
+            ->where('repas.date BETWEEN :du AND :au')
             ->andWhere('repas.publie = false')
-            ->setParameter('lundi', $lundi, Types::DATE_IMMUTABLE)
-            ->setParameter('dimanche', $lundi->modify('+6 days'), Types::DATE_IMMUTABLE)
+            ->setParameter('du', $du, Types::DATE_IMMUTABLE)
+            ->setParameter('au', $au, Types::DATE_IMMUTABLE)
             ->orderBy('repas.date')
             ->addOrderBy('repas.id')
             ->getQuery()

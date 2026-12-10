@@ -68,7 +68,7 @@ final class RepasRepositoryTest extends KernelTestCase
         self::assertNull($this->depot()->trouverFiche((int) $repas->getId() + 100));
     }
 
-    /** F3.6 : repas non publiés du lundi au dimanche, plats proposés chargés avec eux (pas de N+1). */
+    /** F3.6 : repas non publiés entre deux dates incluses, plats proposés chargés avec eux (pas de N+1). */
     public function testLesRepasNonPubliesDUneSemaineSontTrouvesAvecLeursPlats(): void
     {
         $plat = PlatFactory::createOne();
@@ -80,7 +80,7 @@ final class RepasRepositoryTest extends KernelTestCase
         RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-21')]);
         $this->entityManager()->clear();
 
-        $trouves = $this->depot()->trouverNonPubliesDeLaSemaine(new \DateTimeImmutable('2026-12-14'));
+        $trouves = $this->depot()->trouverNonPubliesEntre(new \DateTimeImmutable('2026-12-14'), new \DateTimeImmutable('2026-12-20'));
 
         self::assertSame([$lundi->getId(), $mardi->getId(), $dimanche->getId()], array_map(static fn ($r): ?int => $r->getId(), $trouves));
         foreach ($trouves as $repas) {

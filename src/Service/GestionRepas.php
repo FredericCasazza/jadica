@@ -12,18 +12,20 @@ use App\Exception\DepublicationNonConfirmeeException;
 use App\Exception\PlatNonProposableException;
 use App\Exception\RepasNonPubliableException;
 use App\Form\Donnees\SaisieRepas;
+use App\Kernel;
 use App\Repository\CategoriePlatRepository;
 use App\Repository\CommandeRepository;
 use App\Repository\RepasRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\ClockInterface;
 
 /**
  * Création et composition d'un repas par un administrateur (F3.5) : date, période et établissements ; plats proposés,
  * leur ordre dans chaque catégorie, plat du jour (RG-21) et suggestion du chef (un plat par catégorie au plus) ; date
  * limite calculée (RG-1) ou saisie à la main.
  *
- * Le repas est créé non publié (RG-2) ; publication et dépublication d'un repas ou d'une semaine (F3.6) ; la modification de la date, de la période et
- * des établissements et la suppression avec F3.7 (RG-13).
+ * Le repas est créé non publié (RG-2) ; publication et dépublication d'un repas ou d'une semaine (F3.6) ; la
+ * modification de la date, de la période et des établissements et la suppression avec F3.7 (RG-13).
  */
 final readonly class GestionRepas
 {
@@ -33,6 +35,7 @@ final readonly class GestionRepas
         private CategoriePlatRepository $categories,
         private RepasRepository $repas,
         private CommandeRepository $commandes,
+        private ClockInterface $horloge,
     ) {
     }
 
@@ -134,7 +137,8 @@ final readonly class GestionRepas
     /**
      * F3.6 : publie, en une écriture, les repas non publiés de la semaine qui commence ce lundi ; ceux qui n'ont aucun
      * plat restent en brouillon et sont signalés. Les repas dont la date limite est passée sont publiés aussi (décision
-     * de F3.6).
+     * de F3.6). Ceux des jours déjà passés de la semaine en cours sont laissés de côté (revue de F3.6) : la liste des
+     * repas ne les montre pas, « Publier la semaine » ne publie que ce que l'administrateur voit.
      */
     public function publierSemaine(\DateTimeImmutable $lundi): PublicationSemaine
     {
@@ -142,9 +146,12 @@ final readonly class GestionRepas
             throw new \InvalidArgumentException('La semaine commence un lundi.');
         }
 
+        $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU))->format('Y-m-d');
+        $du = max($lundi->format('Y-m-d'), $aujourdhui);
+
         $publies = [];
         $sansPlat = [];
-        foreach ($this->repas->trouverNonPubliesDeLaSemaine($lundi) as $repas) {
+        foreach ($this->repas->trouverNonPubliesEntre(new \DateTimeImmutable($du), $lundi->modify('+6 days')) as $repas) {
             if ($repas->isPubliable()) {
                 $publies[] = $repas->publier();
             } else {

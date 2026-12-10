@@ -19,6 +19,7 @@ use App\Tests\Factory\PlatFactory;
 use App\Tests\Factory\RepasFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -28,6 +29,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
  */
 final class GestionRepasTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use ResetDatabase;
 
@@ -216,6 +218,7 @@ final class GestionRepasTest extends KernelTestCase
      */
     public function testPublierUneSemaine(): void
     {
+        self::mockTime(new \DateTimeImmutable('2026-12-10 09:00', new \DateTimeZone('Europe/Paris')));
         $plat = PlatFactory::createOne();
         $lundi = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-14')]);
         $dimanche = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-20')]);
@@ -240,6 +243,32 @@ final class GestionRepasTest extends KernelTestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $this->service()->publierSemaine(new \DateTimeImmutable('2026-12-15'));
+    }
+
+    /**
+     * Revue de F3.6 : dans la semaine en cours, les repas des jours déjà passés (absents de la liste) ne sont pas
+     * publiés ; ceux d'aujourd'hui le sont, même si leur date limite est passée. Une semaine passée ne publie rien.
+     */
+    public function testPublierLaSemaineEnCoursLaisseLesJoursPasses(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-16 23:30', new \DateTimeZone('Europe/Paris')));
+        $plat = PlatFactory::createOne();
+        $lundi = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-14')]);
+        $mardi = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-15')]);
+        $aujourdhui = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-16'), 'dateLimite' => new \DateTimeImmutable('2026-12-16 00:00')]);
+        $dimanche = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-20')]);
+        $semainePassee = RepasFactory::new()->avecPlats($plat)->create(['date' => new \DateTimeImmutable('2026-12-08')]);
+        $this->entityManager()->clear();
+
+        $bilan = $this->service()->publierSemaine(new \DateTimeImmutable('2026-12-14'));
+
+        self::assertEqualsCanonicalizing([$aujourdhui->getId(), $dimanche->getId()], array_map(static fn (Repas $r): ?int => $r->getId(), $bilan->publies));
+        self::assertSame([], $bilan->sansPlat);
+        self::assertSame([], $this->service()->publierSemaine(new \DateTimeImmutable('2026-12-07'))->publies);
+        $this->entityManager()->clear();
+        foreach ([$lundi, $mardi, $semainePassee] as $brouillon) {
+            self::assertFalse($this->relire($brouillon)->isPublie());
+        }
     }
 
     private function relire(Repas $repas): Repas

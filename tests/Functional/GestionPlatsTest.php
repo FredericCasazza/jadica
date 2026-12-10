@@ -70,6 +70,7 @@ final class GestionPlatsTest extends WebTestCase
             ['POST', $this->fiche($plat)],
             ['POST', $this->fiche($plat).'/suspendre'],
             ['POST', $this->fiche($plat).'/reactiver'],
+            ['GET', self::PAGE.'/illustration?libelle=Soupe'],
         ];
 
         foreach ($chemins as [$methode, $chemin]) {
@@ -196,6 +197,8 @@ final class GestionPlatsTest extends WebTestCase
         self::assertSelectorNotExists('input[name="plat[retirerPhoto]"]', 'Pas de photo à retirer.');
 
         $formulaire = $page->filter('form[name="plat"]')->form();
+        // Ce que fait le contrôleur Stimulus allergenes quand on coche un allergène.
+        $this->case($formulaire, 'plat[aucunAllergene]')->untick();
         $this->cocher($formulaire, 'plat[allergenes]', AllergeneFactory::parCodes('lait', 'celeri'));
         $this->cocher($formulaire, 'plat[labels]', ['bio', 'vegetarien']);
         $this->navigateur->submit($formulaire, [
@@ -235,12 +238,18 @@ final class GestionPlatsTest extends WebTestCase
         self::assertSame(['180 kcal', '4 g', 'Non renseigné', '0 g', '0,80 g'], $page->filter('.apercu-plat .nutri td')->each(static fn (Crawler $td): string => $td->text()));
     }
 
-    /** Décision : « Aucun allergène majeur » déclare un plat sans allergène. */
+    /**
+     * Décision : « Aucun allergène majeur » déclare un plat sans allergène ; il est coché d'office à la création
+     * (responsable du projet, revue de F3.5) et s'exclut avec les allergènes (contrôleur Stimulus allergenes).
+     */
     public function testUnPlatSansAllergeneSeDeclare(): void
     {
         $entree = CategoriePlatFactory::createOne(['libelle' => 'Entrée']);
-        $formulaire = $this->pageCreation()->filter('form[name="plat"]')->form();
-        $this->case($formulaire, 'plat[aucunAllergene]')->tick();
+        $page = $this->pageCreation();
+        self::assertCheckboxChecked('plat[aucunAllergene]', 'Coché d\'office à la création.');
+        self::assertCount(1, $page->filter('fieldset[data-controller="allergenes"] input[name="plat[aucunAllergene]"][data-allergenes-target="aucun"][data-action="allergenes#choisirAucun"]'));
+        self::assertCount(14, $page->filter('fieldset[data-controller="allergenes"] input[name="plat[allergenes][]"][data-allergenes-target="allergene"][data-action="allergenes#choisirAllergene"]'));
+        $formulaire = $page->filter('form[name="plat"]')->form();
         $this->navigateur->submit($formulaire, ['plat[libelle]' => 'Salade verte', 'plat[categorie]' => (string) $entree->getId()]);
 
         $plat = $this->platNomme('Salade verte');
@@ -252,6 +261,38 @@ final class GestionPlatsTest extends WebTestCase
         self::assertCheckboxChecked('plat[aucunAllergene]');
         self::assertNull($plat->getForme());
         self::assertNull($plat->getCouleurs(), 'Couleurs par défaut non enregistrées.');
+    }
+
+    /**
+     * Demande du responsable du projet (revue de F3.5) : formes par ordre alphabétique, assiette neutre en tête, chacune
+     * avec ses couleurs ; forme proposée d'après l'intitulé (contrôleur Stimulus illustration, SuggestionIllustration).
+     */
+    public function testLaFormeDIllustrationEstProposeeDApresLIntitule(): void
+    {
+        $page = $this->pageCreation();
+        $options = $page->filter('select[name="plat[forme]"] option');
+        $libelles = $options->each(static fn (Crawler $option): string => $option->text());
+        self::assertSame('Assiette neutre (par défaut)', $libelles[0]);
+        $formes = \array_slice($libelles, 1);
+        $triees = $formes;
+        new \Collator('fr_FR')->sort($triees);
+        self::assertSame($triees, $formes, 'Formes par ordre alphabétique.');
+        self::assertSame(['Agrume', 'Boulettes', 'Crème'], \array_slice($formes, 0, 3));
+        self::assertCount(\count(FormeAssiette::cases()), $formes);
+
+        self::assertSame(json_encode(FormeAssiette::Soupe->couleurs()), $page->filter('select[name="plat[forme]"] option[value="soupe"]')->attr('data-couleurs'));
+        self::assertSame(json_encode(Plat::COULEURS_PAR_DEFAUT), $page->filter('select[name="plat[forme]"]')->attr('data-couleurs'));
+        self::assertSame('illustration', $page->filter('form[name="plat"]')->attr('data-controller'));
+        self::assertSame('/gestion/plats/illustration', $page->filter('form[name="plat"]')->attr('data-illustration-url-value'));
+        self::assertSame('change->illustration#proposer', $page->filter('input[name="plat[libelle]"]')->attr('data-action'));
+        self::assertCount(3, $page->filter('input[type="color"][data-illustration-target="couleur"]'));
+
+        $cas = ['Velouté de potiron' => 'soupe', 'Carottes râpées' => 'rapee', 'POULET basquaise' => 'volaille', 'Steak haché' => 'viande', 'Plat mystère' => null, '' => null];
+        foreach ($cas as $libelle => $forme) {
+            $this->navigateur->request('GET', self::PAGE.'/illustration', ['libelle' => $libelle]);
+            self::assertResponseIsSuccessful();
+            self::assertSame(['forme' => $forme], json_decode((string) $this->navigateur->getResponse()->getContent(), true), $libelle);
+        }
     }
 
     /** Décisions : intitulé unique dans sa catégorie ; allergènes déclarés ; photo JPEG ou PNG de 2 Mo et 24 mégapixels au plus. */
@@ -289,6 +330,7 @@ final class GestionPlatsTest extends WebTestCase
         self::assertResponseStatusCodeSame(422, 'Catégorie désactivée.');
 
         $sansDeclaration = $this->pageCreation()->filter('form[name="plat"]')->form();
+        $this->case($sansDeclaration, 'plat[aucunAllergene]')->untick();
         $this->navigateur->submit($sansDeclaration, $valide);
         self::assertResponseStatusCodeSame(422, 'Allergènes non déclarés.');
         self::assertSelectorTextContains('form[name="plat"]', 'Déclarez les allergènes, ou cochez « Aucun allergène majeur ».');

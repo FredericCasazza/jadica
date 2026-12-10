@@ -98,7 +98,10 @@
         "style": "php-cs-fixer fix --dry-run --diff",
         "style-corriger": "php-cs-fixer fix",
         "analyse": "phpstan analyse --memory-limit=1G",
-        "tests": "phpunit",
+        "tests": [
+            "Composer\\Config::disableProcessTimeout",
+            "phpunit"
+        ],
         "qualite": [
             "@style",
             "@analyse",

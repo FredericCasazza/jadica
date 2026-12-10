@@ -2,7 +2,7 @@
     Formulaire d'une fiche plat (F3.4), commun à la création et à la fiche. Maquette : « Nouvelle fiche plat ».
     Variables : formulaire, plat (nul à la création : photo actuelle), libelle_envoyer (texte du bouton).
 #}
-{{ form_start(formulaire, {attr: {novalidate: 'novalidate', class: 'fiche-plat-form'}}) }}
+{{ form_start(formulaire, {attr: {novalidate: 'novalidate', class: 'fiche-plat-form', 'data-controller': 'illustration', 'data-illustration-url-value': path('gestion_plat_illustration')}}) }}
     {% for erreur in formulaire.vars.errors %}
         <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
     {% endfor %}
@@ -14,12 +14,12 @@
         {{ form_row(formulaire.description, {row_attr: {class: 'span2'}}) }}
     </div>
 
-    <fieldset class="field" aria-describedby="allergenes-aide">
+    <fieldset class="field" aria-describedby="allergenes-aide" data-controller="allergenes">
         <legend>{{ 'plat.fiche.allergenes'|trans }} <span class="req" aria-hidden="true">*</span></legend>
         <small id="allergenes-aide">{{ 'plat.fiche.allergenes_aide'|trans }}</small>
         {{ form_widget(formulaire.allergenes) }}
         <label class="check" for="{{ formulaire.aucunAllergene.vars.id }}">
-            {{ form_widget(formulaire.aucunAllergene, formulaire.aucunAllergene.vars.errors|length > 0 ? {attr: {'aria-invalid': 'true', 'aria-describedby': formulaire.aucunAllergene.vars.id ~ '_erreurs'}} : {}) }}
+            {{ form_widget(formulaire.aucunAllergene, formulaire.aucunAllergene.vars.errors|length > 0 ? {attr: formulaire.aucunAllergene.vars.attr|merge({'aria-invalid': 'true', 'aria-describedby': formulaire.aucunAllergene.vars.id ~ '_erreurs'})} : {}) }}
             <span><b>{{ formulaire.aucunAllergene.vars.label|trans }}</b></span>
         </label>
         {{ form_errors(formulaire.aucunAllergene) }}

@@ -165,6 +165,7 @@ final class GestionRepasTest extends WebTestCase
         $nice = EtablissementFactory::createOne(['libelle' => 'Nice']);
         $antibes = EtablissementFactory::createOne(['libelle' => 'Antibes']);
         $ferme = EtablissementFactory::new()->inactif()->create();
+        $suspendue = PeriodeFactory::new()->inactive()->create();
         RepasFactory::new()->pour($magnan, $nice)->create(['date' => new \DateTimeImmutable('2030-03-12'), 'periode' => $dejeuner]);
         $jeton = (string) $this->pageCreation()->filter('input[name="repas[_token]"]')->attr('value');
         $valide = ['date' => '2030-03-12', 'periode' => (string) $dejeuner->getId(), 'etablissements' => [(string) $antibes->getId()], '_token' => $jeton];
@@ -176,6 +177,7 @@ final class GestionRepasTest extends WebTestCase
             'sans date' => [['date' => ''], 'Saisissez la date du repas.'],
             'date invalide' => [['date' => 'demain'], 'Saisissez une date valide.'],
             'sans période' => [['periode' => ''], 'Choisissez la période du repas.'],
+            'période suspendue forgée (RG-19)' => [['periode' => (string) $suspendue->getId()], 'Choisissez la période du repas.'],
             'sans établissement' => [['etablissements' => []], 'Choisissez au moins un établissement.'],
             'établissement suspendu forgé' => [['etablissements' => [(string) $ferme->getId()]], 'Choisissez parmi les établissements proposés.'],
         ];

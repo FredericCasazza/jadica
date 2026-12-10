@@ -270,7 +270,7 @@
     .search { max-width: none; }
 }
 
-/* Établissements (F3.1) : recherche, statut en boutons, panneau de création, fiche réduite (maquette : .seg, .drawer). */
+/* Établissements (F3.1), périodes (F3.2) : recherche, statut en boutons, panneau de création, fiche réduite (maquette : .seg, .drawer). */
 .filters-recherche {
     display: flex;
     flex: 1 1 320px;
@@ -320,7 +320,7 @@ dialog.modal.drawer {
 
 @keyframes slide { from { opacity: 0; transform: translateX(40px); } }
 
-.fiche-etablissement {
+.fiche-reduite {
     display: grid;
     gap: 20px;
     align-items: start;
@@ -329,7 +329,7 @@ dialog.modal.drawer {
     & .panel > p { margin-bottom: 14px; }
 }
 
-.statut-etablissement {
+.statut-fiche {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -337,5 +337,5 @@ dialog.modal.drawer {
 }
 
 @media (min-width: 1180px) {
-    .fiche-etablissement { grid-template-columns: minmax(0, 1fr) 360px; }
+    .fiche-reduite { grid-template-columns: minmax(0, 1fr) 360px; }
 }

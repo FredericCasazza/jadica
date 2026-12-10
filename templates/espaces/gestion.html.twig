@@ -10,7 +10,10 @@
 ] %}
 {% set referentiels = [] %}
 {% if is_granted('GESTION_CATALOGUE') %}
-    {% set referentiels = referentiels|merge([{cle: 'etablissements', route: 'gestion_etablissements', icone: 'building'}]) %}
+    {% set referentiels = referentiels|merge([
+        {cle: 'etablissements', route: 'gestion_etablissements', icone: 'building'},
+        {cle: 'periodes', route: 'gestion_periodes', icone: 'clock'},
+    ]) %}
 {% endif %}
 {% if is_granted('GESTION_UTILISATEURS') %}
     {# « Utilisateurs » (F2.8) mène à la liste des utilisateurs, et de là aux invitations (F2.5) ; « Demandes » (F2.6)

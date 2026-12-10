@@ -232,7 +232,7 @@ final class GestionEtablissementsTest extends WebTestCase
         self::assertContains('CSP Bellerive', $this->etablissementsALInscription());
 
         $page = $this->pageFiche($etablissement);
-        self::assertSelectorTextContains('.fiche-etablissement', 'Voir les 2 utilisateurs rattachés');
+        self::assertSelectorTextContains('.fiche-reduite', 'Voir les 2 utilisateurs rattachés');
         self::assertSelectorTextContains('dialog#statut-etablissement', 'Les comptes rattachés à CSP Bellerive (2) ne pourront plus commander');
 
         $this->navigateur->request('POST', $this->fiche($etablissement).'/suspendre', ['_token' => 'faux']);
@@ -243,7 +243,7 @@ final class GestionEtablissementsTest extends WebTestCase
         self::assertResponseRedirects($this->fiche($etablissement));
         $page = $this->navigateur->followRedirect();
         self::assertSelectorTextContains('.toast.ok', 'L\'établissement CSP Bellerive est suspendu.');
-        self::assertSelectorTextContains('.statut-etablissement .chip', 'Inactif');
+        self::assertSelectorTextContains('.statut-fiche .chip', 'Inactif');
         self::assertSelectorTextContains('dialog#statut-etablissement', 'pourront de nouveau commander');
         self::assertFalse($this->relire($etablissement)->isActif());
         self::assertSame(2, UtilisateurFactory::repository()->count(['etablissement' => $etablissement->getId()]), 'Les comptes gardent leur rattachement.');

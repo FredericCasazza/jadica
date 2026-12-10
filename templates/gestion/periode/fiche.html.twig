@@ -1,0 +1,60 @@
+{#
+    Fiche d'une période (F3.2) : libellé, heure de début, délai de réservation, position ; suspension ou réactivation.
+    Variables : periode, formulaire.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'periodes' %}
+{% set heure = periode.heureDebut|format_datetime(pattern: "H 'h' mm", locale: 'fr', timezone: false) %}
+
+{% block title %}{{ periode.libelle }} · {{ 'periode.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_periodes') }}" icone="left">{{ 'periode.retour_liste'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ periode.libelle }}</h1>
+            <p class="muted">{{ 'periode.resume'|trans({'%heure%': heure, '%delai%': 'periode.delai'|trans({'%count%': periode.delaiReservation})|lower}) }}</p>
+        </div>
+        <div class="statut-fiche">
+            <span class="chip {{ periode.actif ? 'green' : 'muted' }}">{{ (periode.actif ? 'periode.active' : 'periode.inactive')|trans }}</span>
+            {% set suspendre = periode.actif %}
+            <twig:DialogueConfirmation
+                id="statut-periode"
+                titre="{{ (suspendre ? 'periode.suspension.titre' : 'periode.reactivation.titre')|trans }}"
+                action="{{ path(suspendre ? 'gestion_periode_suspendre' : 'gestion_periode_reactiver', {id: periode.id}) }}"
+                jeton="{{ csrf_token('periodes') }}"
+                libelleConfirmer="{{ (suspendre ? 'periode.suspension.confirmer' : 'periode.reactivation.confirmer')|trans }}"
+                :danger="suspendre"
+            >
+                <twig:block name="declencheur"><twig:Bouton variante="ghost">{{ (suspendre ? 'periode.suspension.bouton' : 'periode.reactivation.bouton')|trans }}</twig:Bouton></twig:block>
+                <p>{{ (suspendre ? 'periode.suspension.texte' : 'periode.reactivation.texte')|trans({'%libelle%': periode.libelle}) }}</p>
+            </twig:DialogueConfirmation>
+        </div>
+    </div>
+
+    <div class="fiche-reduite">
+        <section class="panel" aria-labelledby="titre-fiche">
+            <h2 id="titre-fiche">{{ 'periode.fiche.titre'|trans }}</h2>
+            {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+                {% for erreur in formulaire.vars.errors %}
+                    <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                {% endfor %}
+                {{ form_row(formulaire.libelle) }}
+                {{ form_row(formulaire.heureDebut) }}
+                {{ form_row(formulaire.delaiReservation) }}
+                {{ form_row(formulaire.position) }}
+                {{ form_rest(formulaire) }}
+                <div class="form-foot">
+                    <twig:Bouton type="submit" icone="check">{{ 'periode.fiche.enregistrer'|trans }}</twig:Bouton>
+                </div>
+            {{ form_end(formulaire, {render_rest: false}) }}
+        </section>
+
+        <section class="panel" aria-labelledby="titre-repas">
+            <h2 id="titre-repas">{{ 'periode.repas.titre'|trans }}</h2>
+            <p>{{ 'periode.repas.texte'|trans }}</p>
+            <p class="muted">{{ (periode.actif ? 'periode.repas.texte_active' : 'periode.repas.texte_inactive')|trans }}</p>
+        </section>
+    </div>
+{% endblock %}

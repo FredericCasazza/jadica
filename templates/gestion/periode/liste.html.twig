@@ -1,0 +1,82 @@
+{#
+    Périodes (F3.2). Pas d'écran dans la maquette (elle place l'heure et le délai sur chaque établissement, hors
+    périmètre) : liste au style de #gestion-etablissements. Variables : periodes (toutes, dans l'ordre d'affichage),
+    creation (formulaire du panneau « Nouvelle période »).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'periodes' %}
+
+{% block title %}{{ 'periode.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'periode.titre'|trans }}</h1>
+            <p class="muted">{{ 'periode.actives'|trans({'%count%': periodes|filter(p => p.actif)|length}) }} · {{ 'periode.sous_titre'|trans }}</p>
+        </div>
+        <div data-controller="dialogue" data-dialogue-ouvert-value="{{ creation.vars.submitted ? 'true' : 'false' }}" class="dialogue">
+            <span data-action="click->dialogue#ouvrir">
+                <twig:Bouton variante="primary" icone="plus">{{ 'periode.nouvelle'|trans }}</twig:Bouton>
+            </span>
+            <dialog class="modal drawer" id="nouvelle-periode" data-dialogue-target="dialogue" aria-labelledby="nouvelle-periode-titre">
+                {{ form_start(creation, {attr: {novalidate: 'novalidate'}}) }}
+                    <div class="m-head">
+                        <h2 id="nouvelle-periode-titre">{{ 'periode.nouvelle'|trans }}</h2>
+                        <button type="button" class="x" data-action="dialogue#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+                    </div>
+                    <div class="m-body">
+                        {% for erreur in creation.vars.errors %}
+                            <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                        {% endfor %}
+                        {# autofocus : à l'ouverture du panneau (et à sa réouverture sur une erreur), le focus va au libellé. #}
+                        {{ form_row(creation.libelle, {attr: creation.libelle.vars.attr|merge({autofocus: 'autofocus'})}) }}
+                        {{ form_row(creation.heureDebut) }}
+                        {{ form_row(creation.delaiReservation) }}
+                        {{ form_row(creation.position) }}
+                        <p class="small muted">{{ 'periode.nouvelle_aide'|trans }}</p>
+                        {{ form_rest(creation) }}
+                    </div>
+                    <div class="m-foot">
+                        <button type="button" class="btn ghost" data-action="dialogue#fermer">{{ 'commun.annuler'|trans }}</button>
+                        <twig:Bouton type="submit" icone="check">{{ 'periode.creer'|trans }}</twig:Bouton>
+                    </div>
+                {{ form_end(creation, {render_rest: false}) }}
+            </dialog>
+        </div>
+    </div>
+
+    {% if periodes is empty %}
+        <div class="panel">
+            <twig:EtatVide icone="clock" titre="{{ 'periode.vide_titre'|trans }}" texte="{{ 'periode.vide_texte'|trans }}" niveau="2" />
+        </div>
+    {% else %}
+        <div class="panel flush scroll">
+            <table class="tbl dense stack">
+                <caption class="sr-only">{{ 'periode.titre'|trans }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'periode.colonne.libelle'|trans }}</th>
+                        <th scope="col">{{ 'periode.colonne.heure_debut'|trans }}</th>
+                        <th scope="col">{{ 'periode.colonne.cloture'|trans }}</th>
+                        <th scope="col" class="num">{{ 'periode.colonne.position'|trans }}</th>
+                        <th scope="col">{{ 'periode.colonne.statut'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for periode in periodes %}
+                        <tr>
+                            <td><a href="{{ path('gestion_periode', {id: periode.id}) }}"><b>{{ periode.libelle }}</b></a></td>
+                            <td data-l="{{ 'periode.colonne.heure_debut'|trans }}">{{ periode.heureDebut|format_datetime(pattern: "H 'h' mm", locale: 'fr', timezone: false) }}</td>
+                            <td data-l="{{ 'periode.colonne.cloture'|trans }}">{{ 'periode.delai'|trans({'%count%': periode.delaiReservation}) }}</td>
+                            <td data-l="{{ 'periode.colonne.position'|trans }}" class="num">{{ periode.position }}</td>
+                            <td data-l="{{ 'periode.colonne.statut'|trans }}">
+                                <span class="chip {{ periode.actif ? 'green' : 'muted' }}">{{ (periode.actif ? 'periode.active' : 'periode.inactive')|trans }}</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

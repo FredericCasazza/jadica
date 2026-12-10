@@ -11,6 +11,16 @@ etablissement:
     libelle_deja_utilise: Un établissement porte déjà ce libellé.
     libelle_obligatoire: Saisissez le nom de l'établissement.
 
+periode:
+    libelle_deja_utilise: Une période porte déjà ce libellé.
+    libelle_obligatoire: Saisissez le libellé de la période.
+    heure_obligatoire: Saisissez l'heure de début du service.
+    heure_invalide: Saisissez une heure, par exemple 12:00.
+    delai_obligatoire: Saisissez le délai de réservation, en heures.
+    delai_hors_limites: 'Le délai doit être compris entre {{ min }} et {{ max }} heures.'
+    position_obligatoire: Saisissez l'ordre d'affichage.
+    nombre_invalide: Saisissez un nombre entier.
+
 repas:
     etablissements_obligatoires: Choisissez au moins un établissement.
     un_seul_plat_du_jour: Un repas ne peut avoir qu'un seul plat du jour.

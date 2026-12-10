@@ -102,6 +102,7 @@ gestion:
     rubrique:
         tableau_de_bord: Tableau de bord
         etablissements: Établissements
+        periodes: Périodes
         utilisateurs: Utilisateurs
         demandes: Demandes
 
@@ -416,6 +417,56 @@ etablissement:
         bouton: Réactiver
         titre: Réactiver cet établissement ?
         texte: '{0} %libelle% sera de nouveau proposé à l''inscription et dans les formulaires.|]0,Inf[ Les comptes rattachés à %libelle% (%count%) pourront de nouveau commander dès la publication des menus.'
+        confirmer: Réactiver
+
+periode:
+    titre: Périodes
+    actives: '{0} Aucune période active|{1} 1 période active|]1,Inf[ %count% périodes actives'
+    sous_titre: les moments de la journée où un repas est servi
+    delai: '{0} À l''heure du service|]0,Inf[ %count% h avant'
+    resume: 'Service à %heure%, commandes closes %delai%.'
+    nouvelle: Nouvelle période
+    nouvelle_aide: La nouvelle période est active tout de suite et proposée à la création des repas.
+    creer: Créer la période
+    creee: 'La période %libelle% est créée.'
+    enregistree: 'La période %libelle% est enregistrée.'
+    suspendue: 'La période %libelle% est suspendue.'
+    reactivee: 'La période %libelle% est réactivée.'
+    retour_liste: Toutes les périodes
+    active: Active
+    inactive: Inactive
+    vide_titre: Aucune période
+    vide_texte: Créez la première période (par exemple « Déjeuner ») avec le bouton « Nouvelle période ».
+    colonne:
+        libelle: Période
+        heure_debut: Heure de début
+        cloture: Clôture des commandes
+        position: Ordre
+        statut: Statut
+    fiche:
+        titre: Fiche
+        libelle: Libellé
+        libelle_exemple: Ex. Déjeuner
+        heure_debut: Heure de début du service
+        delai: Délai de réservation (en heures)
+        delai_aide: 'Les commandes ferment ce nombre d''heures avant le début du service (0 à %max% h). Par exemple, 24 h : un repas à midi ferme la veille à midi.'
+        position: Ordre d'affichage
+        position_aide: Les périodes s'affichent de la plus petite valeur à la plus grande.
+        enregistrer: Enregistrer
+    repas:
+        titre: Repas de cette période
+        texte: L'heure de début et le délai ne valent que pour les repas créés ensuite. La date limite d'un repas existant est calculée à sa création et ne change pas ; elle se modifie sur le repas.
+        texte_active: Cette période est proposée à la création des repas.
+        texte_inactive: Période suspendue ; elle n'est plus proposée à la création des repas. Les repas existants la gardent.
+    suspension:
+        bouton: Suspendre
+        titre: Suspendre cette période ?
+        texte: '%libelle% ne sera plus proposée à la création des repas. Les repas existants et leurs commandes sont conservés.'
+        confirmer: Suspendre
+    reactivation:
+        bouton: Réactiver
+        titre: Réactiver cette période ?
+        texte: '%libelle% sera de nouveau proposée à la création des repas.'
         confirmer: Réactiver
 
 utilisateur:

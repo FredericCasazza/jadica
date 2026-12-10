@@ -8,7 +8,8 @@ use App\Entity\Periode;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
- * Crée des périodes pour les tests. Par défaut : un déjeuner à 12 h, réservable jusqu'à 48 h avant.
+ * Crée des périodes pour les tests. Par défaut : un service à 12 h, au libellé unique, réservable jusqu'à 48 h avant ;
+ * dejeuner() et diner() donnent les libellés réels (une seule fois chacun par test : libellé unique).
  *
  * @extends PersistentObjectFactory<Periode>
  */
@@ -38,7 +39,8 @@ final class PeriodeFactory extends PersistentObjectFactory
     protected function defaults(): array
     {
         return [
-            'libelle' => 'Déjeuner',
+            // Libellé unique (F3.2) : chaque repas d'une fabrique crée sa période.
+            'libelle' => 'Service '.self::faker()->unique()->numberBetween(1, 999999),
             'heureDebut' => new \DateTimeImmutable('12:00'),
             'delaiReservation' => 48,
             'position' => 1,

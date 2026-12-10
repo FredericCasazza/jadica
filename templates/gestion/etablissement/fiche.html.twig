@@ -16,7 +16,7 @@
             <h1>{{ etablissement.libelle }}</h1>
             <p class="muted">{{ 'etablissement.utilisateurs'|trans({'%count%': utilisateurs}) }}</p>
         </div>
-        <div class="statut-etablissement">
+        <div class="statut-fiche">
             <span class="chip {{ etablissement.actif ? 'green' : 'muted' }}">{{ (etablissement.actif ? 'etablissement.actif' : 'etablissement.inactif')|trans }}</span>
             {% set suspendre = etablissement.actif %}
             <twig:DialogueConfirmation
@@ -33,7 +33,7 @@
         </div>
     </div>
 
-    <div class="fiche-etablissement">
+    <div class="fiche-reduite">
         <section class="panel" aria-labelledby="titre-fiche">
             <h2 id="titre-fiche">{{ 'etablissement.fiche.titre'|trans }}</h2>
             {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}

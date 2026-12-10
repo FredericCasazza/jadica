@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F3.1** : Établissements |
-| Fonctionnalité suivante, **à réaliser** | **F3.2** : Périodes |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.2** : Périodes |
+| Fonctionnalité suivante, **à réaliser** | **F3.3** : Catégories de plats |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -713,12 +713,14 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (validées à l'analyse) : création dans un panneau latéral (« Nouvel établissement », libellé seul), modification sur une fiche réduite `/gestion/etablissements/{id}` (libellé, statut, comptes rattachés) au lieu de la fiche à onglets de la maquette ; suspension et réactivation après confirmation, avec le nombre de comptes concernés ; le filtre d'établissement de la liste des utilisateurs (F2.8) propose aussi les établissements désactivés, signalés « (désactivé) » (consultation, pas rattachement : RG-19 ne s'y applique pas).
 - **Fait aussi** : administrateurs seulement (`GESTION_CATALOGUE`), entrée « Établissements » en tête du groupe « Référentiels » ; en-tête « N établissements actifs · M convives inscrits » (convives : comptes actifs avec un rôle client ou plus et un établissement actif) ; filtres dans l'URL (recherche, statut Tous / Actifs / Inactifs), pagination par 20 ; nombre de comptes rattachés (désactivés compris) en lien vers la liste des utilisateurs filtrée ; désactiver ne supprime rien (rattachements, demandes, repas conservés) ; pas de suppression d'établissement.
 
-#### F3.2 ⬜ Périodes
+#### F3.2 ✅ Périodes
 
 - **Dépend de** : F3.1
 - **URL** : `/gestion/periodes`
 - **Description** : liste, création, modification (libellé, heure de début, délai de réservation en heures, position), activation et désactivation.
-- **Critères** : [ ] changer le délai n'affecte pas les repas déjà créés.
+- **Critères** : [x] changer le délai n'affecte pas les repas déjà créés.
+- **Décisions** (responsable du projet, analyse de F3.2) : libellé unique, sans tenir compte des majuscules ni des accents (index unique, migration) ; changer l'heure de début ne recalcule pas non plus la date limite des repas existants (une aide le dit sur la fiche) ; délai de réservation de 0 à 336 h (`Periode::DELAI_MAXIMUM`, 14 jours).
+- **Fait aussi** (validé à l'analyse) : pas d'écran dans la maquette, présentation reprise de F3.1 ; administrateurs seulement (`GESTION_CATALOGUE`), entrée « Périodes » après « Établissements » ; liste dans l'ordre d'affichage (position, puis libellé), sans recherche ni pagination ; création dans un panneau latéral, position proposée après la dernière ; fiche `/gestion/periodes/{id}` ; suspension et réactivation après confirmation ; pas de suppression ; désactiver ne touche pas les repas existants.
 
 #### F3.3 ⬜ Catégories de plats
 
@@ -929,6 +931,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
+| F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
 | F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) durée d'inactivité arrondie à la minute supérieure, lue dans la ligne `env = 'prod'` de `configuration` (une ligne par environnement) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
 | F6.5 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
 | F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires). |
@@ -949,6 +952,26 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-10 · F3.2 Périodes · Claude
+
+- **Réalisé** :
+  - `PeriodeController` (`GestionVoter::CATALOGUE`) : liste `/gestion/periodes` (GET), création `/gestion/periodes/nouvelle` (POST ; saisie refusée = liste réaffichée en 422, panneau rouvert), fiche `/gestion/periodes/{id}` (GET, POST), `/suspendre` et `/reactiver` (POST, jeton CSRF `periodes`).
+  - `GestionPeriodes` (service) : `creer()`, `modifier()`, `changerStatut()`. Saisie sur `Form/Donnees/SaisiePeriode` (`UniqueEntity`, délai de 0 à `Periode::DELAI_MAXIMUM`), jamais sur l'entité ; `PeriodeType` (heure en `TimeType` `single_text`, délai et position en `IntegerType`, aides reliées par `aria-describedby`).
+  - `PeriodeRepository` : `trouverToutes()` (position, libellé), `positionSuivante()`, `requeteActives()` (RG-19, pour F3.5).
+  - `Periode` : libellé unique (migration `Version20261210083827`), délai plafonné à 336 h.
+  - Gabarits `gestion/periode/liste.html.twig` (panneau `dialog.modal.drawer`, champ libellé en `autofocus`) et `fiche.html.twig` ; heure affichée « 12 h 00 », délai « 24 h avant » ou « À l'heure du service » ; barre latérale.
+  - Classes de la fiche réduite de F3.1 rendues communes : `.fiche-etablissement` → `.fiche-reduite`, `.statut-etablissement` → `.statut-fiche`.
+  - `PeriodeFactory` : libellé par défaut unique (« Service N ») ; `dejeuner()` et `diner()` donnent les libellés réels.
+- **Revue de F3.1** : voir l'entrée « Revue de F3.1 » ci-dessous (commit 2a1e4de).
+- **Critère** : changer le délai (et l'heure) d'une période ne change pas la date limite d'un repas existant, testé dans le service et dans le parcours. `composer qualite` vert.
+- **Tests** : fonctionnels (accès anonyme et 403 pour utilisateur, client et chef sur chaque route, barre latérale, liste et ordre, liste vide, création, onze saisies invalides dont libellé en double, délai hors limites et heure invalide, bornes 0 et 336 acceptées, CSRF à la création, à la modification et à la suspension, modification, suspension et réactivation, 404) ; dépôt (ordre, actives, position suivante) ; service (création, modification, repas existant intact, saisie incomplète, suspension).
+- **Vérifié dans le navigateur** (compte et période de test supprimés ensuite) : liste vide, panneau rouvert sur un délai de 400 h, création, fiche ; ordinateur en thème sombre, liste sur mobile en thème clair.
+- **Décisions prises** : voir F3.2 au §12 ; un point ouvert ajouté pour F6.4 (doublons de libellés de périodes dans l'ancienne base).
+- **Points d'attention pour la suite** :
+  - `IntegerType` arrondit une saisie décimale (« 2,5 ») au lieu de la refuser : comportement standard de Symfony, sans gravité ici (le champ du navigateur est de type nombre).
+  - F3.5 (repas) proposera les périodes par `PeriodeRepository::requeteActives()` et devra garder la période, désactivée, d'un repas modifié (F3.7).
+  - Deux créations simultanées du même libellé finiraient, pour la seconde, en erreur 500 sur l'index unique (même cas rare que les établissements).
 
 ### 2026-12-10 · Revue de F3.1 Établissements · Claude
 

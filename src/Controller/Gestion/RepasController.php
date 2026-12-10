@@ -1,0 +1,236 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Gestion;
+
+use App\Entity\CategoriePlat;
+use App\Entity\Plat;
+use App\Entity\PlatRepas;
+use App\Entity\Repas;
+use App\Exception\PlatNonProposableException;
+use App\Form\DateLimiteType;
+use App\Form\Donnees\SaisieDateLimite;
+use App\Form\Donnees\SaisieRepas;
+use App\Form\RepasType;
+use App\Kernel;
+use App\Repository\EtablissementRepository;
+use App\Repository\PlatRepository;
+use App\Repository\RepasRepository;
+use App\Security\Voter\GestionVoter;
+use App\Service\GestionRepas;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Repas (F3.5), réservés aux administrateurs : liste des repas à venir (en attendant le planning de F3.8), création
+ * (date, période, établissements), fiche de composition (plats proposés par catégorie, ordre, plat du jour, suggestion
+ * du chef, date limite).
+ *
+ * Chaque action de la fiche est un petit formulaire POST qui revient à la fiche : Turbo la rafraîchit en place
+ * (morphing, défilement conservé), sans ancre ni JavaScript propre.
+ */
+#[IsGranted(GestionVoter::CATALOGUE)]
+final class RepasController extends AbstractController
+{
+    public const int PAR_PAGE = 20;
+    public const int PROPOSABLES_AFFICHES = 8;
+    public const string JETON_CSRF = 'repas';
+
+    /** Actions sur un plat proposé (boutons de la fiche). */
+    private const string ACTIONS = 'retirer|monter|descendre|plat-du-jour|suggestion';
+
+    public function __construct(
+        private readonly GestionRepas $gestion,
+        private readonly RepasRepository $repas,
+        private readonly TranslatorInterface $traducteur,
+        private readonly ClockInterface $horloge,
+    ) {
+    }
+
+    #[Route('/gestion/repas', name: 'gestion_repas_liste', methods: ['GET'])]
+    public function liste(#[MapQueryParameter] int $page = 1): Response
+    {
+        $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU))->setTime(0, 0);
+        $total = $this->repas->compterAVenir($aujourdhui);
+        $pages = max(1, (int) ceil($total / self::PAR_PAGE));
+        $page = min(max(1, $page), $pages);
+
+        return $this->render('gestion/repas/liste.html.twig', [
+            'lignes' => $this->repas->rechercherAVenir($aujourdhui, self::PAR_PAGE, ($page - 1) * self::PAR_PAGE),
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+        ]);
+    }
+
+    #[Route('/gestion/repas/nouveau', name: 'gestion_repas_creer', methods: ['GET', 'POST'])]
+    public function creer(Request $request, EtablissementRepository $etablissements): Response
+    {
+        $saisie = new SaisieRepas();
+        // Un seul établissement actif : il est coché d'office.
+        $actifs = $etablissements->requeteActifs()->setMaxResults(2)->getQuery()->getResult();
+        if (1 === \count($actifs)) {
+            $saisie->etablissements = $actifs;
+        }
+
+        $formulaire = $this->createForm(RepasType::class, $saisie)->handleRequest($request);
+        if ($formulaire->isSubmitted() && $formulaire->isValid()) {
+            $repas = $this->gestion->creer($saisie);
+            $this->addFlash('ok', $this->traducteur->trans('repas.cree'));
+
+            return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+        }
+
+        return $this->render('gestion/repas/nouveau.html.twig', ['formulaire' => $formulaire]);
+    }
+
+    #[Route('/gestion/repas/{id<\d+>}', name: 'gestion_repas', methods: ['GET'])]
+    public function fiche(int $id): Response
+    {
+        $repas = $this->charger($id);
+
+        return $this->afficherFiche($repas, $this->formulaireDateLimite($repas));
+    }
+
+    #[Route('/gestion/repas/{id<\d+>}/date-limite', name: 'gestion_repas_date_limite', methods: ['POST'])]
+    public function modifierDateLimite(int $id, Request $request): Response
+    {
+        $repas = $this->charger($id);
+        $saisie = new SaisieDateLimite($repas);
+        $formulaire = $this->formulaireDateLimite($repas, $saisie)->handleRequest($request);
+
+        if ($formulaire->isSubmitted() && $formulaire->isValid() && null !== $saisie->dateLimite) {
+            $this->gestion->modifierDateLimite($repas, $saisie->dateLimite);
+            $this->addFlash('ok', $this->traducteur->trans('repas.date_limite.enregistree'));
+
+            return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+        }
+
+        return $this->afficherFiche($repas, $formulaire, Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    #[Route('/gestion/repas/{id<\d+>}/date-limite/recalculer', name: 'gestion_repas_date_limite_recalculer', methods: ['POST'])]
+    public function recalculerDateLimite(#[MapEntity(id: 'id')] Repas $repas, Request $request): Response
+    {
+        $this->verifierJeton($request);
+        $this->gestion->recalculerDateLimite($repas);
+        $this->addFlash('ok', $this->traducteur->trans('repas.date_limite.recalculee'));
+
+        return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+    }
+
+    /**
+     * Plats à proposer dans une catégorie (champ « Ajouter un plat… » de la fiche) : chargés dans le cadre Turbo de la
+     * catégorie, ou en page entière sans JavaScript.
+     */
+    #[Route('/gestion/repas/{id<\d+>}/proposables/{categorie<\d+>}', name: 'gestion_repas_proposables', methods: ['GET'])]
+    public function proposables(
+        #[MapEntity(id: 'id')] Repas $repas,
+        #[MapEntity(id: 'categorie')] CategoriePlat $categorie,
+        PlatRepository $plats,
+        #[MapQueryParameter] string $q = '',
+    ): Response {
+        if (!$categorie->isActif()) {
+            throw $this->createNotFoundException('Catégorie désactivée (RG-19).');
+        }
+
+        return $this->render('gestion/repas/proposables.html.twig', [
+            'repas' => $repas,
+            'categorie' => $categorie,
+            'recherche' => trim($q),
+            'plats' => $plats->rechercherProposables($repas, $categorie, $q, self::PROPOSABLES_AFFICHES),
+        ]);
+    }
+
+    #[Route('/gestion/repas/{id<\d+>}/plats', name: 'gestion_repas_proposer', methods: ['POST'])]
+    public function proposer(int $id, Request $request, PlatRepository $plats): Response
+    {
+        $this->verifierJeton($request);
+        $repas = $this->charger($id);
+        $identifiant = $request->getPayload()->getString('plat');
+        $plat = ctype_digit($identifiant) ? $plats->find((int) $identifiant) : null;
+        if (!$plat instanceof Plat) {
+            throw $this->createNotFoundException('Plat inconnu.');
+        }
+
+        try {
+            $this->gestion->proposer($repas, $plat);
+            $this->addFlash('ok', $this->traducteur->trans('repas.composition.ajoute', ['%libelle%' => $plat->getLibelle()]));
+        } catch (PlatNonProposableException $refus) {
+            $this->addFlash('err', $this->traducteur->trans($refus->cleMessage, ['%libelle%' => $plat->getLibelle()]));
+        }
+
+        return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+    }
+
+    #[Route('/gestion/repas/{id<\d+>}/plats/{proposition<\d+>}/{action}', name: 'gestion_repas_plat', requirements: ['action' => self::ACTIONS], methods: ['POST'])]
+    public function agirSurPlat(
+        int $id,
+        #[MapEntity(id: 'proposition')] PlatRepas $platPropose,
+        string $action,
+        Request $request,
+    ): Response {
+        $this->verifierJeton($request);
+        $repas = $this->charger($id);
+        if ($platPropose->getRepas() !== $repas) {
+            throw $this->createNotFoundException('Ce plat n\'est pas proposé dans ce repas.');
+        }
+
+        match ($action) {
+            'retirer' => $this->gestion->retirer($repas, $platPropose),
+            'monter', 'descendre' => $this->gestion->deplacer($repas, $platPropose, 'monter' === $action),
+            'plat-du-jour' => $this->gestion->basculerPlatDuJour($repas, $platPropose),
+            default => $this->gestion->basculerSuggestion($repas, $platPropose),
+        };
+        $cle = match ($action) {
+            'retirer' => 'repas.composition.retire',
+            'monter', 'descendre' => 'repas.composition.deplace',
+            'plat-du-jour' => $platPropose->isPlatDuJour() ? 'repas.composition.plat_du_jour' : 'repas.composition.plus_de_plat_du_jour',
+            default => $platPropose->isSuggestionChef() ? 'repas.composition.suggere' : 'repas.composition.plus_suggere',
+        };
+        $this->addFlash('ok', $this->traducteur->trans($cle, ['%libelle%' => $platPropose->getPlat()->getLibelle()]));
+
+        return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
+    }
+
+    /** Repas de la fiche, chargé avec sa composition (RepasRepository::trouverFiche(), sans N+1). */
+    private function charger(int $id): Repas
+    {
+        return $this->repas->trouverFiche($id) ?? throw $this->createNotFoundException('Repas inconnu.');
+    }
+
+    private function verifierJeton(Request $request): void
+    {
+        if (!$this->isCsrfTokenValid(self::JETON_CSRF, $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+    }
+
+    /** @return FormInterface<SaisieDateLimite> */
+    private function formulaireDateLimite(Repas $repas, ?SaisieDateLimite $saisie = null): FormInterface
+    {
+        return $this->createForm(DateLimiteType::class, $saisie ?? new SaisieDateLimite($repas), [
+            'action' => $this->generateUrl('gestion_repas_date_limite', ['id' => $repas->getId()]),
+        ]);
+    }
+
+    /** @param FormInterface<SaisieDateLimite> $dateLimite */
+    private function afficherFiche(Repas $repas, FormInterface $dateLimite, int $statut = Response::HTTP_OK): Response
+    {
+        return $this->render('gestion/repas/fiche.html.twig', [
+            'repas' => $repas,
+            'composition' => $this->gestion->composition($repas),
+            'dateLimite' => $dateLimite,
+            'calculee' => $this->gestion->dateLimiteCalculee($repas),
+        ], new Response(status: $statut));
+    }
+}

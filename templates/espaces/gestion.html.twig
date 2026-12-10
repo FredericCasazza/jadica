@@ -10,6 +10,8 @@
 ] %}
 {% set referentiels = [] %}
 {% if is_granted('GESTION_CATALOGUE') %}
+    {# « Menus » (F3.5) mène à la liste des repas à venir ; le planning de la semaine la remplacera (F3.8). #}
+    {% set groupes = groupes|merge([{cle: 'activite', entrees: [{cle: 'repas', route: 'gestion_repas_liste', icone: 'cal'}]}]) %}
     {% set referentiels = referentiels|merge([
         {cle: 'etablissements', route: 'gestion_etablissements', icone: 'building'},
         {cle: 'periodes', route: 'gestion_periodes', icone: 'clock'},

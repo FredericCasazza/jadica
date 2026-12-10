@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\CategoriePlat;
 use App\Entity\Plat;
 use App\Entity\PlatRepas;
+use App\Entity\Repas;
 use App\Form\Donnees\FiltrePlats;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query\Expr\Join;
@@ -72,6 +74,37 @@ class PlatRepository extends ServiceEntityRepository
             ->where($alias.'.actif = true')
             ->orderBy($alias.'.libelle')
             ->addOrderBy($alias.'.id');
+    }
+
+    /**
+     * Recherche d'un plat à proposer dans un repas (F3.5) : fiches actives de la catégorie, dont l'intitulé contient le
+     * texte (sans tenir compte des majuscules ni des accents), pas encore proposées dans ce repas ; par intitulé.
+     *
+     * @return list<Plat>
+     */
+    public function rechercherProposables(Repas $repas, CategoriePlat $categorie, string $texte, int $limite): array
+    {
+        $requete = $this->requeteProposables()
+            ->addSelect('allergene')
+            ->leftJoin('plat.allergenes', 'allergene')
+            ->andWhere('plat.categorie = :categorie')
+            ->andWhere('NOT EXISTS (SELECT deja.id FROM '.PlatRepas::class.' deja WHERE deja.repas = :repas AND deja.plat = plat)')
+            ->setParameter('categorie', $categorie)
+            ->setParameter('repas', $repas);
+        if ('' !== trim($texte)) {
+            $requete->andWhere('plat.libelle LIKE :texte')->setParameter('texte', '%'.addcslashes(trim($texte), '%_\\').'%');
+        }
+
+        // Les allergènes sont joints : la limite porte sur les plats, d'où la sélection des identifiants d'abord.
+        $identifiants = (clone $requete)->select('plat.id')->resetDQLPart('join')->setMaxResults($limite)->getQuery()->getSingleColumnResult();
+        if ([] === $identifiants) {
+            return [];
+        }
+
+        /** @var list<Plat> $plats */
+        $plats = $requete->andWhere('plat.id IN (:identifiants)')->setParameter('identifiants', $identifiants)->getQuery()->getResult();
+
+        return $plats;
     }
 
     /**

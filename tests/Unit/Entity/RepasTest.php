@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Entity;
 
 use App\Entity\CategoriePlat;
 use App\Entity\Etablissement;
+use App\Entity\Periode;
 use App\Entity\Plat;
 use App\Entity\PlatRepas;
 use App\Entity\Repas;
@@ -164,6 +165,96 @@ final class RepasTest extends TestCase
         self::assertSame($plat, $platPropose->getPlat());
         self::assertSame(4, $platPropose->getPosition());
         self::assertTrue($platPropose->isSuggestionChef());
+    }
+
+    /** F3.5 : monter et descendre un plat dans sa catégorie, sans toucher aux autres catégories ; bornes sans effet. */
+    public function testUnPlatProposeSeDeplaceDansSaCategorie(): void
+    {
+        $entree = new CategoriePlat();
+        $dessert = new CategoriePlat();
+        $repas = new Repas();
+        $salade = $repas->proposerPlat($this->plat($entree));
+        $tarte = $repas->proposerPlat($this->plat($dessert));
+        $soupe = $repas->proposerPlat($this->plat($entree), 5);
+        $terrine = $repas->proposerPlat($this->plat($entree), 9);
+
+        $repas->deplacerPlatPropose($terrine, true);
+        self::assertSame([$salade, $terrine, $soupe], $repas->getPlatsProposesDeCategorie($entree));
+        self::assertSame([0, 1, 2], [$salade->getPosition(), $terrine->getPosition(), $soupe->getPosition()], 'Catégorie renumérotée.');
+        self::assertSame(0, $tarte->getPosition(), 'Autre catégorie intacte.');
+
+        $repas->deplacerPlatPropose($salade, false);
+        self::assertSame([$terrine, $salade, $soupe], $repas->getPlatsProposesDeCategorie($entree));
+
+        $repas->deplacerPlatPropose($terrine, true);
+        $repas->deplacerPlatPropose($soupe, false);
+        self::assertSame([$terrine, $salade, $soupe], $repas->getPlatsProposesDeCategorie($entree), 'Sans effet en tête et en fin.');
+        self::assertSame([$tarte], $repas->getPlatsProposesDeCategorie($dessert));
+    }
+
+    /** F3.5 : suggestion du chef, un plat par catégorie au plus ; un second clic la retire. */
+    public function testLaSuggestionDuChefCompteUnPlatParCategorie(): void
+    {
+        $entree = new CategoriePlat();
+        $dessert = new CategoriePlat();
+        $repas = new Repas();
+        $salade = $repas->proposerPlat($this->plat($entree));
+        $soupe = $repas->proposerPlat($this->plat($entree));
+        $tarte = $repas->proposerPlat($this->plat($dessert));
+
+        $repas->basculerSuggestion($salade)->basculerSuggestion($tarte);
+        self::assertSame([true, false, true], [$salade->isSuggestionChef(), $soupe->isSuggestionChef(), $tarte->isSuggestionChef()]);
+
+        $repas->basculerSuggestion($soupe);
+        self::assertSame([false, true, true], [$salade->isSuggestionChef(), $soupe->isSuggestionChef(), $tarte->isSuggestionChef()], 'La soupe remplace la salade ; le dessert reste.');
+
+        $repas->basculerSuggestion($soupe);
+        self::assertFalse($soupe->isSuggestionChef(), 'Second clic : plus de suggestion dans la catégorie.');
+        self::assertTrue($tarte->isSuggestionChef());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function actionsSurUnPlatEtranger(): iterable
+    {
+        yield 'déplacer' => ['deplacer'];
+        yield 'suggérer' => ['suggerer'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('actionsSurUnPlatEtranger')]
+    public function testUnPlatDUnAutreRepasEstRefuse(string $action): void
+    {
+        $autre = (new Repas())->proposerPlat($this->plat(new CategoriePlat()));
+
+        $this->expectException(\InvalidArgumentException::class);
+        'deplacer' === $action ? (new Repas())->deplacerPlatPropose($autre, true) : (new Repas())->basculerSuggestion($autre);
+    }
+
+    /** Critère de F3.5 : un repas sans plat ne peut pas être publié. */
+    public function testUnRepasSansPlatNEstPasPubliable(): void
+    {
+        $repas = new Repas();
+        self::assertFalse($repas->isPubliable());
+
+        $salade = $repas->proposerPlat($this->plat(new CategoriePlat()));
+        self::assertTrue($repas->isPubliable());
+
+        $repas->retirerPlatPropose($salade);
+        self::assertFalse($repas->isPubliable());
+    }
+
+    /** Début du repas : sa date à l'heure de début de la période, heure de Paris (borne de la date limite, F3.5). */
+    public function testLeDebutDuRepasEstSaDateALHeureDeLaPeriode(): void
+    {
+        $periode = (new Periode())->setHeureDebut(new \DateTimeImmutable('1970-01-01 19:30', new \DateTimeZone('UTC')));
+        $repas = (new Repas())->setDate(new \DateTimeImmutable('2026-07-14 08:00'))->setPeriode($periode);
+
+        self::assertSame('2026-07-14 19:30 Europe/Paris', $repas->getDebut()->format('Y-m-d H:i e'));
+    }
+
+    public function testUnRepasIncompletNAPasDeDebut(): void
+    {
+        $this->expectException(\LogicException::class);
+        (new Repas())->setDate(new \DateTimeImmutable('2026-07-14'))->getDebut();
     }
 
     private function plat(CategoriePlat $categorie): Plat

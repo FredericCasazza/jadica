@@ -53,6 +53,21 @@ final class ValidationRepasTest extends KernelTestCase
         self::assertSame([], $this->erreurs($repas));
     }
 
+    /** F3.5 : suggestion du chef, un plat par catégorie au plus (contrôle de dernier recours). */
+    public function testDeuxSuggestionsDansUneCategorieSontRefusees(): void
+    {
+        $repas = $this->repas();
+        $plat = new CategoriePlat();
+        $dessert = new CategoriePlat();
+        // Contournement volontaire de Repas::basculerSuggestion(), qui l'empêche.
+        $repas->proposerPlat((new Plat())->setLibelle('Blanquette')->setCategorie($plat))->setSuggestionChef(true);
+        $repas->proposerPlat((new Plat())->setLibelle('Tarte')->setCategorie($dessert))->setSuggestionChef(true);
+        self::assertSame([], $this->erreurs($repas), 'Une par catégorie : accepté.');
+
+        $repas->proposerPlat((new Plat())->setLibelle('Colin')->setCategorie($plat))->setSuggestionChef(true);
+        self::assertSame(['platsProposes' => ['La suggestion du chef compte au plus un plat par catégorie.']], $this->erreurs($repas));
+    }
+
     private function repas(): Repas
     {
         return (new Repas())

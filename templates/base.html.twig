@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
         <title>{% block title %}{{ 'application.nom'|trans }}{% endblock %}</title>
+        {% block meta %}{% endblock %}
         <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='12' fill='none' stroke='%23B9532D' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='17' r='6.5' fill='%23B4502A'/%3E%3C/svg%3E">
         {% block stylesheets %}{% endblock %}
         {% block javascripts %}

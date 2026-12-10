@@ -1,0 +1,40 @@
+{#
+    Nouveau repas (F3.5) : date, période, établissements. La composition se fait ensuite sur la fiche du repas.
+    Variable : formulaire.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'repas' %}
+
+{% block title %}{{ 'repas.nouveau'|trans }} · {{ 'repas.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_repas_liste') }}" icone="left">{{ 'repas.retour_liste'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ 'repas.nouveau'|trans }}</h1>
+            <p class="muted">{{ 'repas.nouveau_aide'|trans }}</p>
+        </div>
+    </div>
+
+    <section class="panel fiche-plat-seule" aria-label="{{ 'repas.nouveau'|trans }}">
+        {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+            {% for erreur in formulaire.vars.errors %}
+                <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+            {% endfor %}
+            <div class="form-grid">
+                {{ form_row(formulaire.date) }}
+                {{ form_row(formulaire.periode) }}
+            </div>
+            <fieldset class="field">
+                <legend>{{ 'repas.champ.etablissements'|trans }} <span class="req" aria-hidden="true">*</span></legend>
+                {{ form_widget(formulaire.etablissements, {attr: {class: 'checks'}}) }}
+                {{ form_errors(formulaire.etablissements) }}
+            </fieldset>
+            {{ form_rest(formulaire) }}
+            <div class="form-foot">
+                <twig:Bouton type="submit" icone="check">{{ 'repas.creer'|trans }}</twig:Bouton>
+            </div>
+        {{ form_end(formulaire, {render_rest: false}) }}
+    </section>
+{% endblock %}

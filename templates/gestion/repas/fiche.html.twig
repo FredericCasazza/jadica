@@ -1,0 +1,158 @@
+{#
+    Fiche d'un repas (F3.5). Maquette : #gestion-menus, éditeur de menu, en page plutôt qu'en panneau. Catégorie par
+    catégorie, les plats proposés (ordre, plat du jour, suggestion du chef, retrait) et l'ajout d'un plat parmi les fiches
+    actives ; à côté, la date limite (RG-1) et les allergènes présents.
+    Chaque bouton est un formulaire POST qui revient ici : Turbo rafraîchit la page en place (morphing, défilement
+    conservé). Variables : repas, composition (catégories et plats proposés), dateLimite (formulaire), calculee (date
+    limite selon RG-1).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'repas' %}
+{% set titre = repas.date|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize ~ ' · ' ~ repas.periode.libelle %}
+{% set jeton = csrf_token(constant('App\\Controller\\Gestion\\RepasController::JETON_CSRF')) %}
+
+{% macro action(repas, propose, action, icone, libelle, jeton, presse = null, inactif = false) %}
+    <form method="post" action="{{ path('gestion_repas_plat', {id: repas.id, proposition: propose.id, action: action}) }}" class="ed-action">
+        <input type="hidden" name="_token" value="{{ jeton }}">
+        <button type="submit" class="icon-btn sm{{ presse ? ' on' : '' }}" id="{{ action }}-{{ propose.id }}"{% if presse is not null %} aria-pressed="{{ presse ? 'true' : 'false' }}"{% endif %}{% if inactif %} disabled{% endif %} title="{{ libelle }}">
+            <twig:Icone nom="{{ icone }}" taille="16" /><span class="sr-only">{{ libelle }}</span>
+        </button>
+    </form>
+{% endmacro %}
+
+{% block meta %}
+    <meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-refresh-scroll" content="preserve">
+{% endblock %}
+
+{% block title %}{{ titre }} · {{ 'repas.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_repas_liste') }}" icone="left">{{ 'repas.retour_liste'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ titre }}</h1>
+            <p class="muted">{{ 'repas.servi_dans'|trans({'%etablissements%': repas.etablissements|map(e => e.libelle)|join(', ')}) }}</p>
+        </div>
+        <div class="statut-fiche">
+            <span class="chip {{ repas.publie ? 'green' : 'ochre' }}">{{ (repas.publie ? 'repas.publie' : 'repas.brouillon')|trans }}</span>
+        </div>
+    </div>
+
+    <div class="fiche-repas">
+        <section class="panel" aria-labelledby="titre-composition">
+            <h2 id="titre-composition">{{ 'repas.composition.titre'|trans }}</h2>
+            <p class="small muted">{{ 'repas.composition.aide'|trans }}</p>
+            {% if composition is empty %}
+                <twig:EtatVide icone="list" titre="{{ 'repas.composition.sans_categorie_titre'|trans }}" texte="{{ 'repas.composition.sans_categorie_texte'|trans }}" niveau="3" />
+            {% endif %}
+            {% for groupe in composition %}
+                {% set categorie = groupe.categorie %}
+                <section class="ed-cat" id="categorie-{{ categorie.id }}" aria-labelledby="titre-categorie-{{ categorie.id }}">
+                    <div class="ed-ch">
+                        <h3 id="titre-categorie-{{ categorie.id }}">{{ categorie.libelle }}</h3>
+                        <span class="muted small">
+                            {{ 'repas.composition.options'|trans({'%count%': groupe.plats|length}) }}
+                            · {{ (categorie.obligatoire ? 'repas.composition.obligatoire' : 'repas.composition.facultative')|trans }}
+                            · {{ 'repas.composition.limite'|trans({'%count%': categorie.limiteChoix}) }}
+                        </span>
+                        {% if not categorie.actif %}<span class="chip muted">{{ 'repas.composition.categorie_suspendue'|trans }}</span>{% endif %}
+                    </div>
+
+                    {% if groupe.plats is not empty %}
+                        <ul class="ed-list">
+                            {% for propose in groupe.plats %}
+                                {% set plat = propose.plat %}
+                                <li>
+                                    <twig:VisuelPlat :plat="plat" decoratif class="tl-pic" />
+                                    <span class="ed-n">
+                                        <b>{{ plat.libelle }}</b>
+                                        <small>
+                                            {{ plat.allergenes is empty ? 'plat.aucun_allergene'|trans : plat.allergenes|map(a => a.libelle)|join(', ') }}
+                                            {% if not plat.actif %} · {{ 'repas.composition.plat_suspendu'|trans }}{% endif %}
+                                        </small>
+                                        {% if propose.platDuJour or propose.suggestionChef %}
+                                            <span class="ed-marques">
+                                                {% if propose.platDuJour %}<span class="chip ochre"><twig:Icone nom="star" taille="14" />{{ 'repas.composition.marque_plat_du_jour'|trans }}</span>{% endif %}
+                                                {% if propose.suggestionChef %}<span class="chip green"><twig:Icone nom="check" taille="14" />{{ 'repas.composition.marque_suggestion'|trans }}</span>{% endif %}
+                                            </span>
+                                        {% endif %}
+                                    </span>
+                                    <span class="ed-actions">
+                                        {{ _self.action(repas, propose, 'monter', 'up', 'repas.composition.monter'|trans({'%libelle%': plat.libelle}), jeton, null, loop.first) }}
+                                        {{ _self.action(repas, propose, 'descendre', 'down', 'repas.composition.descendre'|trans({'%libelle%': plat.libelle}), jeton, null, loop.last) }}
+                                        {{ _self.action(repas, propose, 'plat-du-jour', 'star', 'repas.composition.designer_plat_du_jour'|trans({'%libelle%': plat.libelle}), jeton, propose.platDuJour) }}
+                                        {{ _self.action(repas, propose, 'suggestion', 'check', 'repas.composition.designer_suggestion'|trans({'%libelle%': plat.libelle}), jeton, propose.suggestionChef) }}
+                                        {{ _self.action(repas, propose, 'retirer', 'x', 'repas.composition.retirer'|trans({'%libelle%': plat.libelle}), jeton) }}
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+
+                    {% if categorie.actif %}
+                        <form method="get" action="{{ path('gestion_repas_proposables', {id: repas.id, categorie: categorie.id}) }}" class="ed-add" role="search" data-turbo-frame="proposables-{{ categorie.id }}" aria-label="{{ 'repas.composition.ajouter_dans'|trans({'%categorie%': categorie.libelle}) }}">
+                            <label class="search sm" for="recherche-{{ categorie.id }}">
+                                <twig:Icone nom="plus" taille="15" />
+                                <span class="sr-only">{{ 'repas.composition.ajouter_dans'|trans({'%categorie%': categorie.libelle}) }}</span>
+                                <input type="search" name="q" id="recherche-{{ categorie.id }}" autocomplete="off" placeholder="{{ 'repas.composition.ajouter_placeholder'|trans }}">
+                            </label>
+                            <twig:Bouton type="submit" variante="ghost" taille="sm" icone="search">{{ 'repas.composition.chercher'|trans }}</twig:Bouton>
+                        </form>
+                        <turbo-frame id="proposables-{{ categorie.id }}"></turbo-frame>
+                    {% endif %}
+                </section>
+            {% endfor %}
+        </section>
+
+        <div class="fiche-cote">
+            <section class="panel" aria-labelledby="titre-date-limite">
+                <h2 id="titre-date-limite">{{ 'repas.date_limite.titre'|trans }}</h2>
+                {{ form_start(dateLimite, {attr: {novalidate: 'novalidate'}}) }}
+                    {% for erreur in dateLimite.vars.errors %}
+                        <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+                    {% endfor %}
+                    {{ form_row(dateLimite.dateLimite) }}
+                    {{ form_rest(dateLimite) }}
+                    <div class="form-foot">
+                        <twig:Bouton type="submit" icone="check">{{ 'repas.date_limite.enregistrer'|trans }}</twig:Bouton>
+                    </div>
+                {{ form_end(dateLimite, {render_rest: false}) }}
+                <p class="small muted">
+                    {{ 'repas.date_limite.calculee'|trans({'%date%': calculee|format_datetime(pattern: "EEEE d MMMM, H 'h' mm", locale: 'fr'), '%delai%': repas.periode.delaiReservation}) }}
+                </p>
+                {% if repas.dateLimite != calculee %}
+                    <form method="post" action="{{ path('gestion_repas_date_limite_recalculer', {id: repas.id}) }}" class="recalculer">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        <p class="small">{{ 'repas.date_limite.manuelle'|trans }}</p>
+                        <twig:Bouton type="submit" variante="ghost" taille="sm" icone="history">{{ 'repas.date_limite.recalculer'|trans }}</twig:Bouton>
+                    </form>
+                {% endif %}
+            </section>
+
+            <section class="panel" aria-labelledby="titre-publication">
+                <h2 id="titre-publication">{{ 'repas.publication.titre'|trans }}</h2>
+                <p>{{ (repas.publie ? 'repas.publication.publie' : 'repas.publication.brouillon')|trans }}</p>
+                {% if not repas.publiable %}
+                    <p class="muted">{{ 'repas.publication.sans_plat'|trans }}</p>
+                {% endif %}
+            </section>
+
+            <section class="panel" aria-labelledby="titre-allergenes">
+                <h2 id="titre-allergenes">{{ 'repas.allergenes.titre'|trans }}</h2>
+                {% set allergenes = [] %}
+                {% for propose in repas.platsProposes %}
+                    {% for allergene in propose.plat.allergenes %}
+                        {% if allergene.libelle not in allergenes %}{% set allergenes = allergenes|merge([allergene.libelle]) %}{% endif %}
+                    {% endfor %}
+                {% endfor %}
+                {% if allergenes is empty %}
+                    <p class="muted">{{ 'repas.allergenes.aucun'|trans }}</p>
+                {% else %}
+                    <p>{% for libelle in allergenes|sort %}<span class="chip">{{ libelle }}</span>{% endfor %}</p>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+{% endblock %}

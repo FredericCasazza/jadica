@@ -44,6 +44,16 @@ plat:
 
 repas:
     etablissements_obligatoires: Choisissez au moins un établissement.
+    etablissement_invalide: Choisissez parmi les établissements proposés.
+    date_obligatoire: Saisissez la date du repas.
+    date_invalide: Saisissez une date valide.
+    date_passee: La date du repas ne peut pas être passée.
+    periode_obligatoire: Choisissez la période du repas.
+    doublon: '{1} %etablissements% a déjà un repas à cette date et pour cette période.|]1,Inf[ %etablissements% ont déjà un repas à cette date et pour cette période.'
+    date_limite_obligatoire: Saisissez la date limite.
+    date_limite_invalide: Saisissez une date et une heure valides.
+    date_limite_apres_repas: 'La date limite ne peut pas tomber après le début du repas (%debut%).'
+    une_suggestion_par_categorie: La suggestion du chef compte au plus un plat par catégorie.
     un_seul_plat_du_jour: Un repas ne peut avoir qu'un seul plat du jour.
 
 invitation:

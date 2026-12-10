@@ -1,0 +1,44 @@
+{#
+    Plats à proposer dans une catégorie d'un repas (F3.5) : chargés par Turbo dans le cadre de la catégorie (fiche du
+    repas), ou en page entière sans JavaScript. Chaque plat s'ajoute par un formulaire POST qui revient à la fiche
+    (data-turbo-frame="_top"). Variables : repas, categorie, recherche, plats.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'repas' %}
+
+{% block title %}{{ 'repas.composition.ajouter_dans'|trans({'%categorie%': categorie.libelle}) }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_repas', {id: repas.id}) }}" icone="left">{{ 'repas.retour_fiche'|trans }}</twig:Lien></p>
+    <turbo-frame id="proposables-{{ categorie.id }}">
+        <div class="sugg" aria-live="polite">
+            {% if plats is empty %}
+                <p class="muted pad">
+                    {{ (recherche == '' ? 'repas.composition.aucun_proposable' : 'repas.composition.aucun_trouve')|trans({'%recherche%': recherche}) }}
+                    <a href="{{ path('gestion_plat_creer') }}" data-turbo-frame="_top">{{ 'repas.composition.creer_fiche'|trans }}</a>
+                </p>
+            {% else %}
+                <ul>
+                    {% for plat in plats %}
+                        <li>
+                            <form method="post" action="{{ path('gestion_repas_proposer', {id: repas.id}) }}" data-turbo-frame="_top">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\Gestion\\RepasController::JETON_CSRF')) }}">
+                                <input type="hidden" name="plat" value="{{ plat.id }}">
+                                <button type="submit">
+                                    <twig:VisuelPlat :plat="plat" decoratif class="tl-pic" />
+                                    <span class="ed-n">
+                                        <b>{{ plat.libelle }}</b>
+                                        <small>{{ plat.allergenes is empty ? 'plat.aucun_allergene'|trans : plat.allergenes|map(a => a.libelle)|join(', ') }}</small>
+                                    </span>
+                                    <span class="sr-only">{{ 'repas.composition.ajouter'|trans }}</span>
+                                    <twig:Icone nom="plus" taille="16" />
+                                </button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </turbo-frame>
+{% endblock %}

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Persistance;
 
+use App\Entity\CategoriePlat;
 use App\Entity\Plat;
+use App\Entity\Repas;
 use App\Enum\LabelPlat;
 use App\Form\Donnees\FiltrePlats;
 use App\Repository\PlatRepository;
@@ -103,6 +105,46 @@ final class PlatRepositoryTest extends KernelTestCase
     private function chercher(array $valeurs): array
     {
         return $this->libelles($this->depot()->rechercher($this->filtre($valeurs), 20));
+    }
+
+    /** F3.5 : fiches actives de la catégorie, pas encore proposées dans le repas, cherchées sans accents, limitées. */
+    public function testLaRechercheDesPlatsAProposer(): void
+    {
+        $plat = CategoriePlatFactory::createOne(['libelle' => 'Plat']);
+        $dessert = CategoriePlatFactory::createOne(['libelle' => 'Dessert']);
+        $blanquette = PlatFactory::new()->avecAllergenes('lait')->create(['libelle' => 'Blanquette de veau', 'categorie' => $plat]);
+        PlatFactory::createOne(['libelle' => 'Bœuf bourguignon', 'categorie' => $plat]);
+        PlatFactory::createOne(['libelle' => 'Écrasé de pommes de terre', 'categorie' => $plat]);
+        PlatFactory::new()->inactif()->create(['libelle' => 'Blanquette ancienne', 'categorie' => $plat]);
+        PlatFactory::createOne(['libelle' => 'Blanc-manger', 'categorie' => $dessert]);
+        $repas = RepasFactory::new()->avecPlats(PlatFactory::createOne(['libelle' => 'Blanquette de la mer', 'categorie' => $plat]))->create();
+        $this->entityManager()->clear();
+        $repas = $this->entityManager()->find(Repas::class, $repas->getId());
+        $plat = $this->entityManager()->find(CategoriePlat::class, $plat->getId());
+        self::assertNotNull($repas);
+        self::assertNotNull($plat);
+
+        self::assertSame(['Blanquette de veau'], $this->libellesPlats($this->depot()->rechercherProposables($repas, $plat, 'BLANQ', 8)), 'Ni suspendue, ni déjà proposée, ni d\'une autre catégorie.');
+        self::assertSame(['Écrasé de pommes de terre'], $this->libellesPlats($this->depot()->rechercherProposables($repas, $plat, ' ecrase ', 8)), 'Sans tenir compte des accents.');
+        self::assertSame(['Blanquette de veau', 'Bœuf bourguignon', 'Écrasé de pommes de terre'], $this->libellesPlats($this->depot()->rechercherProposables($repas, $plat, '', 8)));
+        self::assertSame(['Blanquette de veau', 'Bœuf bourguignon'], $this->libellesPlats($this->depot()->rechercherProposables($repas, $plat, '', 2)), 'Limite.');
+        self::assertSame([], $this->depot()->rechercherProposables($repas, $plat, '%', 8), 'Joker cherché tel quel.');
+
+        $trouve = $this->depot()->rechercherProposables($repas, $plat, 'veau', 8)[0];
+        self::assertSame($blanquette->getId(), $trouve->getId());
+        $allergenes = $trouve->getAllergenes();
+        self::assertInstanceOf(PersistentCollection::class, $allergenes);
+        self::assertTrue($allergenes->isInitialized(), 'Allergènes chargés avec la recherche.');
+    }
+
+    /**
+     * @param list<Plat> $plats
+     *
+     * @return list<string>
+     */
+    private function libellesPlats(array $plats): array
+    {
+        return array_map(static fn (Plat $plat): string => $plat->getLibelle(), $plats);
     }
 
     /** @param array<string, mixed> $valeurs */

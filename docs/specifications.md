@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F3.4** : Fiches plats |
-| Fonctionnalité suivante, **à réaliser** | **F3.5** : Création et composition d'un repas |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.5** : Création et composition d'un repas |
+| Fonctionnalité suivante, **à réaliser** | **F3.6** : Publication |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -741,14 +741,16 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F3.4) : (1) intitulé unique dans sa catégorie, sans tenir compte des majuscules ni des accents (index unique `plat_libelle_categorie`, migration `Version20261210131554`), règle de dédoublonnage de F6.4 ; (2) l'administrateur choisit, s'il le veut, la forme et trois couleurs de l'illustration, avec l'aperçu sur la fiche ; sans choix, l'assiette neutre par défaut (les couleurs par défaut ne sont pas enregistrées) ; (3) photo de 24 mégapixels au plus (`PhotoPlat::PIXELS_MAXIMUM`, revue de F3.4), redimensionnée à 800 px de côté au plus, en JPEG qualité 82, stockée dans `public/medias/plats/` (hors de git, conservée par le `git pull` du déploiement) ; GD et la taille d'envoi à vérifier chez OVH (§13) ; (4) case « Aucun allergène majeur », non enregistrée, obligatoire si aucun allergène n'est coché (et refusée si un allergène l'est) ; (5) création sur une page `/gestion/plats/nouveau` ; (6) entrée « Plats » dans « Référentiels », après « Catégories » (l'onglet « Planning / Fiches plats » de la maquette viendra avec F3.8) ; (7) colonne « Menus » : nombre de repas où le plat est proposé, calculé dans la requête de la liste.
 - **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GESTION_CATALOGUE`) ; « actif » par suspension et réactivation après confirmation (comme F3.1 à F3.3), pas de suppression ; filtres dans l'adresse (GET), 20 fiches par page, sans N+1 (catégorie jointe, allergènes chargés en une seconde requête) ; catégories proposées dans l'ordre de la composition (RG-19), plus celle, désactivée, du plat modifié (`requeteActivesEt()`) ; valeurs nutritionnelles facultatives, entières, bornées à la limite technique de la colonne (pas de règle métier), sel de 0 à 99,99 g ; aperçu « comme le convive le verra » (`plat/_fiche.html.twig`, réutilisable par F4.2) ; extensions `gd` et `exif` ajoutées à l'image Docker, à la CI et à `composer.json` ; une photo illisible est refusée sans toucher au plat.
 
-#### F3.5 ⬜ Création et composition d'un repas
+#### F3.5 ✅ Création et composition d'un repas
 
 - **Dépend de** : F3.4
 - **URL** : `/gestion/repas/nouveau`, `/gestion/repas/{id}`
 - **Écran maquette** : `#gestion-menus`, éditeur de menu
 - **Description** : date, période, établissements ; puis, catégorie par catégorie, choix des plats proposés parmi les fiches actives (recherche) ; ordre des plats ; désignation du plat du jour ; sélection de la composition « suggestion du chef » (un plat par catégorie au plus).
 - **Règles** : RG-1, RG-2, RG-21 ; unicité date + période + établissement.
-- **Critères** : [ ] la date limite calculée est affichée et modifiable ; [ ] un repas sans plat ne peut pas être publié.
+- **Critères** : [x] la date limite calculée est affichée et modifiable (champ de la fiche, « Revenir à la date calculée ») ; [x] un repas sans plat ne peut pas être publié (`Repas::isPubliable()`, à appeler par F3.6 ; la fiche le signale).
+- **Décisions** (responsable du projet, analyse de F3.5) : (1) entrée « Menus » de la barre latérale vers une liste simple `/gestion/repas` (repas à venir, par date, paginés, bouton « Nouveau repas »), que le planning de F3.8 remplacera ; (2) le critère « sans plat, pas de publication » est porté par `Repas::isPubliable()`, testée ici ; le bouton « Publier » vient avec F3.6 ; (3) la date limite saisie à la main ne peut pas tomber après le début du repas (date + heure de début de la période) ; une date déjà passée reste permise (clôture anticipée) ; (4) un repas ne peut pas être créé à une date passée.
+- **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GESTION_CATALOGUE`), groupe « Activité » de la barre latérale ; création sur une page (établissement coché d'office s'il n'y en a qu'un actif ; périodes et établissements actifs seulement, RG-19) ; unicité contrôlée par la contrainte `RepasSansDoublon` (message qui nomme les établissements déjà servis ; reprise par F3.7 avec le repas exclu) ; fiche en page plutôt qu'en panneau : date, période et établissements en lecture seule (modifiables en F3.7), catégories actives dans l'ordre de la composition plus les suspendues qui ont encore des plats, ajout par recherche parmi les fiches actives de la catégorie (cadre Turbo, 8 résultats), « Monter » / « Descendre », plat du jour (RG-21) et suggestion du chef (un plat par catégorie) en boutons à bascule, retrait, allergènes présents ; chaque action est un formulaire POST rafraîchi en place par Turbo (morphing, défilement conservé) ; liste `/gestion/repas` : repas à partir d'aujourd'hui, par date puis période, 20 par page, sans N+1. Pas de création de fiche plat depuis l'éditeur (lien vers « Nouvelle fiche plat »), pas de limite de choix par repas (elle est portée par la catégorie, F3.3).
 
 #### F3.6 ⬜ Publication
 
@@ -958,6 +960,27 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-10 · F3.5 Création et composition d'un repas · Claude
+
+- **Réalisé** :
+  - `RepasController` (`GestionVoter::CATALOGUE`) : liste `/gestion/repas` (GET, repas à venir, 20 par page), création `/gestion/repas/nouveau` (GET, POST ; saisie refusée : 422), fiche `/gestion/repas/{id}` (GET), date limite `/date-limite` (POST, saisie refusée : fiche réaffichée en 422) et `/date-limite/recalculer` (POST), plats à proposer `/proposables/{categorie}` (GET `q`, catégorie suspendue : 404), ajout `/plats` (POST `plat`), actions `/plats/{proposition}/{retirer|monter|descendre|plat-du-jour|suggestion}` (POST ; plat proposé d'un autre repas : 404). Jeton CSRF `repas` pour les boutons de la fiche.
+  - `GestionRepas` (service) : `creer()` (RG-1, RG-2), `proposer()` (`PlatNonProposableException` : plat ou catégorie suspendus, plat déjà proposé), `retirer()`, `deplacer()`, `basculerPlatDuJour()` (RG-21), `basculerSuggestion()`, `modifierDateLimite()`, `recalculerDateLimite()`, `dateLimiteCalculee()`, `composition()` (catégories de la fiche).
+  - `Repas` : `getPlatsProposesDeCategorie()`, `deplacerPlatPropose()` (catégorie renumérotée de 0 à n − 1), `basculerSuggestion()` (un plat par catégorie, avec un contrôle de validation de dernier recours), `getDebut()`, `isPubliable()`.
+  - Saisies `SaisieRepas` (date du jour ou plus tard, période, au moins un établissement, contrainte `RepasSansDoublon` et son validateur) et `SaisieDateLimite` (au plus tard au début du repas) ; `RepasType`, `DateLimiteType` (heure de Paris).
+  - `RepasRepository` : `trouverEtablissementsEnConflit()` (avec un repas exclu, pour F3.7), `trouverFiche()` (une requête), `rechercherAVenir()` et `compterAVenir()` (trois requêtes par page). `PlatRepository::rechercherProposables()`.
+  - Gabarits `gestion/repas/{liste,nouveau,fiche,proposables}.html.twig`, styles de l'éditeur dans `espaces/gestion.css`, bloc `meta` dans `base.html.twig` (rafraîchissement Turbo par morphing sur la fiche), entrée « Menus » (groupe « Activité ») de la barre latérale, traductions.
+- **Revue de F3.4** : voir l'entrée « Revue de F3.4 » ci-dessous (commit e1d7b2a).
+- **Critères** : les deux sont remplis et testés (date limite calculée affichée dans le champ de la fiche, modifiable, bornée, recalculable ; `isPubliable()` faux sans plat, signalé sur la fiche). Pas de migration : le schéma de F1.3 suffit.
+- **Tests** : unitaires (`RepasTest` : déplacement, bornes, suggestion par catégorie, plat d'un autre repas refusé, `isPubliable()`, `getDebut()`) ; validation (deux suggestions dans une catégorie) ; dépôt (conflits, repas exclu, fiche en une requête, liste triée et paginée sans N+1, recherche des plats à proposer : suspendus, déjà proposés, autre catégorie, accents, jokers, limite) ; service (RG-1, RG-2, refus d'ajout, ordre, RG-21, suggestion, retrait, date limite saisie puis recalculée, ordre des catégories et catégories suspendues) ; fonctionnels (accès anonyme et 403 pour utilisateur, client et chef sur chaque route, barre latérale, liste, création et présélection, huit saisies invalides dont doublons et date passée, CSRF, composition affichée, recherche et ajout, ajouts interdits, composition complète, actions interdites, date limite bornée, passée et recalculée, 404).
+- **Vérifié dans le navigateur** (compte, données et repas de test supprimés ensuite) : création, liste, recherche dans le cadre Turbo, ajout, « Monter », plat du jour, suggestion du chef (page rafraîchie en place), date limite refusée après le début du repas puis saisie à la main et « Revenir à la date calculée », en thème sombre sur ordinateur ; fiche sur mobile en thème clair, sans défilement horizontal.
+- **Défaut évité en cours de route** : `#[MapEntity(expr: …)]` demande `symfony/expression-language`, absent : le contrôleur appelle `RepasRepository::trouverFiche()` lui-même, sans nouvelle dépendance.
+- **Décisions prises** : voir F3.5 au §12.
+- **Points d'attention pour la suite** :
+  - F3.6 publiera par un bouton de la fiche et devra refuser un repas dont `isPubliable()` est faux ; la liste et la fiche affichent déjà le statut.
+  - F3.7 : retirer un plat proposé n'est pas encore gardé par RG-13 (aucune commande ne peut exister tant qu'aucun repas n'est publiable côté client) ; ajouter la garde dans `GestionRepas::retirer()`. Pour l'unicité à la modification, passer le repas modifié à `trouverEtablissementsEnConflit()` (la contrainte `RepasSansDoublon` ne lit aujourd'hui que `SaisieRepas`).
+  - F3.8 remplacera la liste par le planning ; l'entrée « Menus » de la barre latérale y mènera.
+  - Deux créations simultanées du même repas (date, période, établissement) passeraient toutes deux le contrôle : l'unicité n'est pas garantie par la base (relation plusieurs-à-plusieurs), comme décidé en F1.3.
 
 ### 2026-12-10 · Revue de F3.4 Fiches plats · Claude
 

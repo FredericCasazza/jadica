@@ -201,6 +201,76 @@ class Repas
         return $this;
     }
 
+    /**
+     * Plats proposés de la même catégorie que ce plat, dans leur ordre (position, puis ordre d'ajout).
+     *
+     * @return list<PlatRepas>
+     */
+    public function getPlatsProposesDeCategorie(?CategoriePlat $categorie): array
+    {
+        $plats = array_values($this->platsProposes->filter(static fn (PlatRepas $p): bool => $p->getPlat()->getCategorie() === $categorie)->toArray());
+        usort($plats, static fn (PlatRepas $a, PlatRepas $b): int => [$a->getPosition(), $a->getId() ?? \PHP_INT_MAX] <=> [$b->getPosition(), $b->getId() ?? \PHP_INT_MAX]);
+
+        return $plats;
+    }
+
+    /**
+     * Déplace un plat proposé d'une place dans sa catégorie (F3.5) et renumérote la catégorie de 0 à n − 1 ; sans
+     * effet en tête (monter) ou en fin de catégorie (descendre).
+     *
+     * @throws \InvalidArgumentException si le plat n'est pas proposé dans ce repas
+     */
+    public function deplacerPlatPropose(PlatRepas $platPropose, bool $monter): static
+    {
+        $this->verifierPropose($platPropose);
+
+        $plats = $this->getPlatsProposesDeCategorie($platPropose->getPlat()->getCategorie());
+        $rang = (int) array_search($platPropose, $plats, true);
+        $voisin = $rang + ($monter ? -1 : 1);
+        if (isset($plats[$voisin])) {
+            [$plats[$rang], $plats[$voisin]] = [$plats[$voisin], $plats[$rang]];
+        }
+        foreach ($plats as $position => $plat) {
+            $plat->setPosition($position);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Suggestion du chef (F3.5) : au plus un plat par catégorie. Désigner un plat retire la suggestion de l'autre plat
+     * de sa catégorie ; désigner le plat déjà suggéré la lui retire.
+     *
+     * @throws \InvalidArgumentException si le plat n'est pas proposé dans ce repas
+     */
+    public function basculerSuggestion(PlatRepas $platPropose): static
+    {
+        $this->verifierPropose($platPropose);
+
+        $suggere = !$platPropose->isSuggestionChef();
+        foreach ($this->getPlatsProposesDeCategorie($platPropose->getPlat()->getCategorie()) as $plat) {
+            $plat->setSuggestionChef(false);
+        }
+        $platPropose->setSuggestionChef($suggere);
+
+        return $this;
+    }
+
+    /** Début du repas : sa date, à l'heure de début de sa période, heure de Paris. */
+    public function getDebut(): \DateTimeImmutable
+    {
+        $date = $this->date ?? throw new \LogicException('Le repas n\'a pas de date.');
+        $heure = $this->periode?->getHeureDebut() ?? throw new \LogicException('Le repas n\'a pas de période.');
+
+        return new \DateTimeImmutable($date->format('Y-m-d').' '.$heure->format('H:i:s'), new \DateTimeZone(Kernel::FUSEAU));
+    }
+
+    /** Critère de F3.5 : un repas sans plat ne peut pas être publié (F3.6). */
+    public function isPubliable(): bool
+    {
+        return !$this->platsProposes->isEmpty();
+    }
+
     public function getPlatDuJour(): ?PlatRepas
     {
         foreach ($this->platsProposes as $platPropose) {
@@ -219,8 +289,8 @@ class Repas
      */
     public function designerPlatDuJour(?PlatRepas $platDuJour): static
     {
-        if (null !== $platDuJour && !$this->platsProposes->contains($platDuJour)) {
-            throw new \InvalidArgumentException('Le plat du jour doit être un des plats proposés dans ce repas.');
+        if (null !== $platDuJour) {
+            $this->verifierPropose($platDuJour);
         }
 
         foreach ($this->platsProposes as $platPropose) {
@@ -236,6 +306,31 @@ class Repas
     {
         if ($this->platsProposes->filter(static fn (PlatRepas $p): bool => $p->isPlatDuJour())->count() > 1) {
             $contexte->buildViolation('repas.un_seul_plat_du_jour')->atPath('platsProposes')->addViolation();
+        }
+    }
+
+    /** Suggestion du chef : contrôle de dernier recours, au cas où PlatRepas::setSuggestionChef() serait appelé directement. */
+    #[Assert\Callback]
+    public function verifierUneSuggestionParCategorie(ExecutionContextInterface $contexte): void
+    {
+        $categories = [];
+        foreach ($this->platsProposes as $platPropose) {
+            if ($platPropose->isSuggestionChef()) {
+                $categorie = $platPropose->getPlat()->getCategorie();
+                if (\in_array($categorie, $categories, true)) {
+                    $contexte->buildViolation('repas.une_suggestion_par_categorie')->atPath('platsProposes')->addViolation();
+
+                    return;
+                }
+                $categories[] = $categorie;
+            }
+        }
+    }
+
+    private function verifierPropose(PlatRepas $platPropose): void
+    {
+        if (!$this->platsProposes->contains($platPropose)) {
+            throw new \InvalidArgumentException('Ce plat n\'est pas proposé dans ce repas.');
         }
     }
 

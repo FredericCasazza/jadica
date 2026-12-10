@@ -101,6 +101,7 @@ gestion:
         referentiels: Référentiels
     rubrique:
         tableau_de_bord: Tableau de bord
+        repas: Menus
         etablissements: Établissements
         periodes: Périodes
         categories: Catégories
@@ -563,6 +564,86 @@ forme_assiette:
     oeuf: Œuf
     omelette: Omelette
     terrine: Terrine
+
+repas:
+    titre: Menus
+    a_venir: '{0} Aucun repas à venir|{1} 1 repas à venir|]1,Inf[ %count% repas à venir'
+    sous_titre: du plus proche au plus lointain
+    nouveau: Nouveau repas
+    nouveau_aide: Le repas est créé en brouillon, invisible des convives ; vous le composez ensuite plat par plat.
+    creer: Créer le repas
+    cree: Le repas est créé. Composez-le maintenant.
+    retour_liste: Tous les repas
+    retour_fiche: Retour au repas
+    servi_dans: 'Servi dans : %etablissements%'
+    publie: Publié
+    brouillon: Brouillon
+    vide_titre: Aucun repas à venir
+    vide_texte: Créez un repas pour une date, une période et un ou plusieurs établissements, puis composez-le.
+    colonne:
+        repas: Repas
+        etablissements: Établissements
+        plat_du_jour: Plat du jour
+        plats: Plats
+        date_limite: Date limite
+        statut: Statut
+    champ:
+        date: Date du repas
+        periode: Période
+        periode_choisir: Choisir une période
+        etablissements: Servi dans
+        date_limite: Date et heure limite de commande
+        date_limite_aide: Heure de Paris. Au plus tard au début du repas.
+    composition:
+        titre: Composition
+        aide: Ajoutez les plats proposés aux convives, catégorie par catégorie, dans l'ordre où ils les verront.
+        sans_categorie_titre: Aucune catégorie de plats
+        sans_categorie_texte: Créez d'abord les catégories de plats (entrée, plat, dessert…).
+        options: '{0} Aucun plat|{1} 1 plat|]1,Inf[ %count% plats'
+        obligatoire: obligatoire
+        facultative: facultative
+        limite: '{0} choix libre|{1} 1 choix par convive|]1,Inf[ %count% choix par convive'
+        categorie_suspendue: Catégorie suspendue
+        plat_suspendu: fiche suspendue
+        marque_plat_du_jour: Plat du jour
+        marque_suggestion: Suggestion du chef
+        monter: 'Monter %libelle%'
+        descendre: 'Descendre %libelle%'
+        designer_plat_du_jour: 'Plat du jour : %libelle%'
+        designer_suggestion: 'Suggestion du chef : %libelle%'
+        retirer: 'Retirer %libelle%'
+        ajouter_dans: 'Ajouter un plat : %categorie%'
+        ajouter_placeholder: Ajouter un plat…
+        ajouter: Ajouter
+        chercher: Chercher
+        aucun_proposable: Aucune fiche active à proposer dans cette catégorie.
+        aucun_trouve: 'Aucune fiche active ne correspond à « %recherche% ».'
+        creer_fiche: Créer une fiche plat
+        ajoute: '%libelle% est proposé dans ce repas.'
+        retire: '%libelle% est retiré du repas.'
+        deplace: '%libelle% est déplacé.'
+        plat_du_jour: '%libelle% est le plat du jour.'
+        plus_de_plat_du_jour: Le repas n'a plus de plat du jour.
+        suggere: '%libelle% fait partie de la suggestion du chef.'
+        plus_suggere: '%libelle% ne fait plus partie de la suggestion du chef.'
+        plat_non_proposable: '%libelle% ne peut pas être proposé : sa fiche ou sa catégorie est suspendue.'
+        plat_deja_propose: '%libelle% est déjà proposé dans ce repas.'
+    date_limite:
+        titre: Date limite
+        enregistrer: Enregistrer la date limite
+        enregistree: La date limite est enregistrée.
+        calculee: 'Date limite calculée : %date% (début du repas moins %delai% h).'
+        manuelle: La date limite a été saisie à la main.
+        recalculer: Revenir à la date calculée
+        recalculee: La date limite est recalculée.
+    publication:
+        titre: Publication
+        brouillon: Brouillon, invisible des convives.
+        publie: Publié, visible des convives.
+        sans_plat: Ajoutez au moins un plat avant de publier.
+    allergenes:
+        titre: Allergènes présents dans ce menu
+        aucun: Aucun
 
 plat:
     titre: Fiches plats

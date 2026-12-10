@@ -29,6 +29,18 @@ categorie:
     position_obligatoire: Saisissez l'ordre d'affichage.
     nombre_invalide: Saisissez un nombre entier.
 
+plat:
+    libelle_deja_utilise: Une fiche de cette catégorie porte déjà cet intitulé.
+    libelle_obligatoire: Saisissez l'intitulé du plat.
+    categorie_obligatoire: Choisissez la catégorie du plat.
+    allergenes_a_declarer: Déclarez les allergènes, ou cochez « Aucun allergène majeur ».
+    allergenes_contradictoires: 'Des allergènes sont cochés : décochez « Aucun allergène majeur ».'
+    nombre_invalide: Saisissez un nombre.
+    sel_hors_limites: Le sel doit être compris entre 0 et 99,99 g par portion.
+    photo_trop_lourde: 'La photo est trop lourde ({{ size }} {{ suffix }}) : {{ limit }} {{ suffix }} au plus.'
+    photo_format: La photo doit être au format JPEG ou PNG.
+    photo_illisible: La photo ne peut pas être lue ; essayez avec un autre fichier.
+
 repas:
     etablissements_obligatoires: Choisissez au moins un établissement.
     un_seul_plat_du_jour: Un repas ne peut avoir qu'un seul plat du jour.

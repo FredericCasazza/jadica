@@ -40,7 +40,8 @@ final class PlatFactory extends PersistentObjectFactory
     protected function defaults(): array
     {
         return [
-            'libelle' => self::faker()->randomElement(['Velouté de potimarron', 'Blanquette de veau', 'Gratin dauphinois', 'Tarte aux pommes', 'Filet de colin, beurre blanc']),
+            // Intitulé unique (F3.4 : unique dans sa catégorie).
+            'libelle' => self::faker()->randomElement(['Velouté de potimarron', 'Blanquette de veau', 'Gratin dauphinois', 'Tarte aux pommes', 'Filet de colin, beurre blanc']).' '.self::faker()->unique()->numberBetween(1, 999999),
             'categorie' => CategoriePlatFactory::new(),
             'description' => self::faker()->sentence(),
             'calories' => self::faker()->numberBetween(80, 700),

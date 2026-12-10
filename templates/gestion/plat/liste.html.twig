@@ -1,0 +1,107 @@
+{#
+    Fiches plats (F3.4). Maquette : #gestion-menus, onglet « Fiches plats » (l'onglet « Planning » viendra en F3.8).
+    Variables : filtres (formulaire GET), filtre (valeurs choisies), lignes (page courante : plat, menus), actifs,
+    page, pages, total.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'plats' %}
+{% set parametres = filtre.versParametres %}
+
+{% block title %}{{ 'plat.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'plat.titre'|trans }}</h1>
+            <p class="muted">{{ 'plat.actifs'|trans({'%count%': actifs}) }} · {{ 'plat.sous_titre'|trans }}</p>
+        </div>
+        <twig:Lien href="{{ path('gestion_plat_creer') }}" variante="primary" icone="plus">{{ 'plat.nouveau'|trans }}</twig:Lien>
+    </div>
+
+    <div class="filters">
+        {{ form_start(filtres, {attr: {class: 'filters-recherche', role: 'search', 'aria-label': 'plat.filtre.titre'|trans}}) }}
+            <label class="search" for="{{ filtres.q.vars.id }}">
+                <twig:Icone nom="search" taille="16" />
+                <span class="sr-only">{{ 'plat.filtre.recherche'|trans }}</span>
+                {{ form_widget(filtres.q) }}
+            </label>
+            {{ form_widget(filtres.categorie, {attr: {'aria-label': 'plat.filtre.categorie'|trans}}) }}
+            {{ form_widget(filtres.label, {attr: {'aria-label': 'plat.filtre.label'|trans}}) }}
+            {{ form_widget(filtres.allergene, {attr: {'aria-label': 'plat.filtre.allergene'|trans}}) }}
+            {% if filtre.statut %}<input type="hidden" name="statut" value="{{ filtre.statut }}">{% endif %}
+            {% do filtres.statut.setRendered %}
+            <twig:Bouton type="submit" variante="ghost" icone="filter">{{ 'plat.filtre.appliquer'|trans }}</twig:Bouton>
+        {{ form_end(filtres, {render_rest: false}) }}
+        <nav class="seg" aria-label="{{ 'plat.filtre.statut'|trans }}">
+            {% for valeur, libelle in {'': 'plat.filtre.tous', actifs: 'plat.filtre.actifs', inactifs: 'plat.filtre.inactifs'} %}
+                {% set choisi = (filtre.statut ?? '') == valeur %}
+                <a href="{{ path('gestion_plats', parametres|filter((v, k) => k != 'statut')|merge(valeur ? {statut: valeur} : {})) }}" class="{{ choisi ? 'on' : '' }}"{% if choisi %} aria-current="true"{% endif %}>{{ libelle|trans }}</a>
+            {% endfor %}
+        </nav>
+        {% if parametres is not empty %}
+            <twig:Lien href="{{ path('gestion_plats') }}">{{ 'plat.filtre.effacer'|trans }}</twig:Lien>
+        {% endif %}
+    </div>
+
+    {% if lignes is empty %}
+        <div class="panel">
+            {% if parametres is empty %}
+                <twig:EtatVide icone="list" titre="{{ 'plat.vide_titre_aucun'|trans }}" texte="{{ 'plat.vide_texte_aucun'|trans }}" niveau="2" />
+            {% else %}
+                <twig:EtatVide icone="search" titre="{{ 'plat.vide_titre'|trans }}" texte="{{ 'plat.vide_texte'|trans }}" niveau="2" />
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="panel flush scroll">
+            <table class="tbl dense stack liste-plats">
+                <caption class="sr-only">{{ 'plat.titre'|trans }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'plat.colonne.plat'|trans }}</th>
+                        <th scope="col">{{ 'plat.colonne.categorie'|trans }}</th>
+                        <th scope="col">{{ 'plat.colonne.allergenes'|trans }}</th>
+                        <th scope="col">{{ 'plat.colonne.labels'|trans }}</th>
+                        <th scope="col" class="num">{{ 'plat.colonne.kcal'|trans }}</th>
+                        <th scope="col" class="num">{{ 'plat.colonne.menus'|trans }}</th>
+                        <th scope="col">{{ 'plat.colonne.statut'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ligne in lignes %}
+                        {% set plat = ligne.plat %}
+                        <tr>
+                            <td>
+                                <span class="cell-dish">
+                                    <twig:VisuelPlat :plat="plat" decoratif class="tl-pic" />
+                                    <a href="{{ path('gestion_plat', {id: plat.id}) }}"><b>{{ plat.libelle }}</b></a>
+                                </span>
+                            </td>
+                            <td data-l="{{ 'plat.colonne.categorie'|trans }}">
+                                {{ plat.categorie.libelle }}{% if not plat.categorie.actif %} <span class="muted">{{ 'plat.categorie_suspendue_courte'|trans }}</span>{% endif %}
+                            </td>
+                            <td data-l="{{ 'plat.colonne.allergenes'|trans }}">
+                                {% if plat.allergenes is empty %}
+                                    <span class="muted">{{ 'plat.aucun_allergene'|trans }}</span>
+                                {% else %}
+                                    {{ plat.allergenes|map(a => a.libelle)|join(', ') }}
+                                {% endif %}
+                            </td>
+                            <td data-l="{{ 'plat.colonne.labels'|trans }}">
+                                {% if plat.labels is not empty %}
+                                    <span class="labs">{% for label in plat.labels %}<twig:Etiquette label="{{ label.value }}" />{% endfor %}</span>
+                                {% endif %}
+                            </td>
+                            <td data-l="{{ 'plat.colonne.kcal'|trans }}" class="num">{{ plat.calories is null ? '—' : plat.calories|number_format(0, ',', ' ') }}</td>
+                            <td data-l="{{ 'plat.colonne.menus'|trans }}" class="num">{{ ligne.menus }}</td>
+                            <td data-l="{{ 'plat.colonne.statut'|trans }}">
+                                <span class="chip {{ plat.actif ? 'green' : 'muted' }}">{{ (plat.actif ? 'plat.actif' : 'plat.inactif')|trans }}</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <twig:Pagination route="gestion_plats" :parametres="parametres" :page="page" :pages="pages" :total="total" />
+    {% endif %}
+{% endblock %}

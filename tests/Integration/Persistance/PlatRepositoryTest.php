@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Persistance;
+
+use App\Entity\Plat;
+use App\Enum\LabelPlat;
+use App\Form\Donnees\FiltrePlats;
+use App\Repository\PlatRepository;
+use App\Tests\Factory\AllergeneFactory;
+use App\Tests\Factory\CategoriePlatFactory;
+use App\Tests\Factory\PlatFactory;
+use App\Tests\Factory\RepasFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\PersistentCollection;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+/**
+ * Liste des fiches plats (F3.4) : filtres, tri, pagination, nombre de repas, sans N+1 ; plats proposables (F3.5).
+ */
+final class PlatRepositoryTest extends KernelTestCase
+{
+    use Factories;
+    use ResetDatabase;
+
+    public function testLaListeEstTrieeEtPagineeSansRequeteParLigne(): void
+    {
+        $tarte = PlatFactory::new()->avecAllergenes('gluten', 'oeufs')->create(['libelle' => 'Tarte aux pommes']);
+        $blanquette = PlatFactory::new()->avecAllergenes('lait')->create(['libelle' => 'Blanquette']);
+        PlatFactory::createOne(['libelle' => 'Velouté']);
+        RepasFactory::new()->avecPlats($blanquette, $tarte)->create();
+        RepasFactory::new()->avecPlats($blanquette)->create();
+        $this->entityManager()->clear();
+
+        $premiere = $this->depot()->rechercher(new FiltrePlats(), 2);
+        $seconde = $this->depot()->rechercher(new FiltrePlats(), 2, 2);
+
+        self::assertSame(['Blanquette', 'Tarte aux pommes'], $this->libelles($premiere));
+        self::assertSame(['Velouté'], $this->libelles($seconde));
+        self::assertSame([2, 1], array_column($premiere, 'menus'), 'Nombre de repas où le plat est proposé.');
+        self::assertSame([0], array_column($seconde, 'menus'));
+        self::assertSame(3, $this->depot()->compterRecherche(new FiltrePlats()));
+
+        foreach ([...$premiere, ...$seconde] as ['plat' => $plat]) {
+            self::assertFalse($this->entityManager()->isUninitializedObject($plat->getCategorie()), 'Catégorie chargée avec la liste (pas de N+1).');
+            $allergenes = $plat->getAllergenes();
+            self::assertInstanceOf(PersistentCollection::class, $allergenes);
+            self::assertTrue($allergenes->isInitialized(), 'Allergènes chargés en une requête (pas de N+1).');
+        }
+        self::assertCount(2, $premiere[1]['plat']->getAllergenes());
+    }
+
+    public function testLesFiltres(): void
+    {
+        $entree = CategoriePlatFactory::createOne(['libelle' => 'Entrée']);
+        $dessert = CategoriePlatFactory::new()->inactive()->create(['libelle' => 'Dessert']);
+        PlatFactory::new()->avecAllergenes('celeri')->avecLabels(LabelPlat::Bio, LabelPlat::Vegetarien)->create(['libelle' => 'Velouté', 'categorie' => $entree]);
+        PlatFactory::new()->avecLabels(LabelPlat::PecheDurable)->create(['libelle' => 'Salade_niçoise', 'categorie' => $entree]);
+        PlatFactory::new()->avecAllergenes('gluten', 'lait')->avecLabels(LabelPlat::Maison)->inactif()->create(['libelle' => 'Tarte', 'categorie' => $dessert]);
+
+        self::assertSame(['Salade_niçoise', 'Velouté'], $this->chercher(['categorie' => (string) $entree->getId()]));
+        self::assertSame(['Tarte'], $this->chercher(['categorie' => (string) $dessert->getId()]), 'Catégorie désactivée.');
+        self::assertSame(['Velouté'], $this->chercher(['label' => LabelPlat::Bio]));
+        self::assertSame(['Salade_niçoise'], $this->chercher(['label' => LabelPlat::PecheDurable]), '« _ » du label cherché tel quel.');
+        self::assertSame(['Tarte'], $this->chercher(['allergene' => (string) AllergeneFactory::parCodes('lait')[0]->getId()]));
+        self::assertSame([], $this->chercher(['allergene' => (string) AllergeneFactory::parCodes('soja')[0]->getId()]));
+        self::assertSame(['Salade_niçoise', 'Velouté'], $this->chercher(['statut' => FiltrePlats::ACTIFS]));
+        self::assertSame(['Tarte'], $this->chercher(['statut' => FiltrePlats::INACTIFS]));
+        self::assertSame(['Velouté'], $this->chercher(['recherche' => ' VELOUTE ']), 'Sans tenir compte des majuscules ni des accents.');
+        self::assertSame(['Salade_niçoise'], $this->chercher(['recherche' => 'e_n']), '« _ » cherché tel quel.');
+        self::assertSame([], $this->chercher(['recherche' => '%']), '« % » cherché tel quel.');
+        self::assertSame(['Velouté'], $this->chercher(['categorie' => (string) $entree->getId(), 'label' => LabelPlat::Vegetarien, 'allergene' => (string) AllergeneFactory::parCodes('celeri')[0]->getId(), 'statut' => FiltrePlats::ACTIFS]), 'Filtres combinés.');
+        self::assertSame(1, $this->depot()->compterRecherche($this->filtre(['label' => LabelPlat::Bio])));
+        self::assertSame(2, $this->depot()->compterActifs());
+    }
+
+    /** Critère de F3.4 : un plat désactivé n'est plus proposable, mais reste dans les repas qui le proposent. */
+    public function testUnPlatDesactiveNEstPlusProposableMaisResteDansSesRepas(): void
+    {
+        $blanquette = PlatFactory::createOne(['libelle' => 'Blanquette']);
+        $ancien = PlatFactory::new()->inactif()->create(['libelle' => 'Ancien plat']);
+        PlatFactory::createOne(['libelle' => 'Aligot']);
+        $repas = RepasFactory::new()->avecPlats($ancien, $blanquette)->create();
+        $this->entityManager()->clear();
+
+        /** @var list<Plat> $proposables */
+        $proposables = $this->depot()->requeteProposables()->getQuery()->getResult();
+        self::assertSame(['Aligot', 'Blanquette'], array_map(static fn (Plat $plat): string => $plat->getLibelle(), $proposables));
+
+        $repas = $this->entityManager()->find($repas::class, $repas->getId());
+        self::assertNotNull($repas);
+        self::assertSame(['Ancien plat', 'Blanquette'], $repas->getPlatsProposes()->map(static fn ($propose): string => $propose->getPlat()->getLibelle())->getValues());
+    }
+
+    /**
+     * @param array<string, mixed> $valeurs
+     *
+     * @return list<string>
+     */
+    private function chercher(array $valeurs): array
+    {
+        return $this->libelles($this->depot()->rechercher($this->filtre($valeurs), 20));
+    }
+
+    /** @param array<string, mixed> $valeurs */
+    private function filtre(array $valeurs): FiltrePlats
+    {
+        $filtre = new FiltrePlats();
+        foreach ($valeurs as $propriete => $valeur) {
+            $filtre->{$propriete} = $valeur;
+        }
+
+        return $filtre;
+    }
+
+    /**
+     * @param list<array{plat: Plat, menus: int}> $lignes
+     *
+     * @return list<string>
+     */
+    private function libelles(array $lignes): array
+    {
+        return array_map(static fn (array $ligne): string => $ligne['plat']->getLibelle(), $lignes);
+    }
+
+    private function depot(): PlatRepository
+    {
+        return self::getContainer()->get(PlatRepository::class);
+    }
+
+    private function entityManager(): EntityManagerInterface
+    {
+        return self::getContainer()->get(EntityManagerInterface::class);
+    }
+}

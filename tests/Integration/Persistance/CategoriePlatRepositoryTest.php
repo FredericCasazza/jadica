@@ -67,6 +67,26 @@ final class CategoriePlatRepositoryTest extends KernelTestCase
         self::assertSame(6, $this->depot()->positionSuivante(), 'Inactives comprises.');
     }
 
+    /** RG-19 (F3.4) : la fiche d'un plat propose les catégories actives, plus la sienne si elle est désactivée. */
+    public function testLesActivesEtLaCategorieActuelle(): void
+    {
+        $entree = CategoriePlatFactory::createOne(['libelle' => 'Entrée', 'position' => 1]);
+        $fromage = CategoriePlatFactory::new()->inactive()->create(['libelle' => 'Fromage', 'position' => 2]);
+        CategoriePlatFactory::new()->inactive()->create(['libelle' => 'Goûter', 'position' => 3]);
+        CategoriePlatFactory::createOne(['libelle' => 'Dessert', 'position' => 4]);
+
+        /** @var list<CategoriePlat> $sansPlat */
+        $sansPlat = $this->depot()->requeteActivesEt(null)->getQuery()->getResult();
+        /** @var list<CategoriePlat> $avecFromage */
+        $avecFromage = $this->depot()->requeteActivesEt($fromage)->getQuery()->getResult();
+        /** @var list<CategoriePlat> $avecEntree */
+        $avecEntree = $this->depot()->requeteActivesEt($entree)->getQuery()->getResult();
+
+        self::assertSame(['Entrée', 'Dessert'], $this->libelles($sansPlat));
+        self::assertSame(['Entrée', 'Fromage', 'Dessert'], $this->libelles($avecFromage), 'Dans l\'ordre de la composition.');
+        self::assertSame(['Entrée', 'Dessert'], $this->libelles($avecEntree));
+    }
+
     /** Revue de F3.3 : derrière une position maximale, la position proposée reste une valeur acceptée. */
     public function testLaPositionSuivanteNeDepassePasLeMaximum(): void
     {

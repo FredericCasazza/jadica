@@ -104,6 +104,8 @@ Le script :
 
 Il s'arrête à la première erreur, avec un message en français. Il peut être relancé autant de fois que nécessaire : sans changement, chaque étape ne fait rien.
 
+Les photos des fiches plats sont envoyées dans `public/medias/plats/`, hors de git : le déploiement n'y touche pas. Ce dossier doit être accessible en écriture par PHP et compté dans les sauvegardes. Composer refuse l'installation si l'extension PHP `gd` (redimensionnement des photos) manque.
+
 Pendant le déploiement (quelques dizaines de secondes), le site peut répondre en erreur : déployer la production en dehors des heures de commande.
 
 ## 5. Variables du script

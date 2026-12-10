@@ -11,15 +11,29 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Fiche plat du référentiel, réutilisable d'un repas à l'autre.
+ * Libellé unique dans sa catégorie, sans tenir compte des majuscules ni des accents (décision de F3.4, classement
+ * utf8mb4_0900_ai_ci ; même règle que le dédoublonnage de l'import, F6.4).
  */
 #[ORM\Entity(repositoryClass: PlatRepository::class)]
 #[ORM\Table(name: 'plat')]
+#[ORM\UniqueConstraint(name: 'plat_libelle_categorie', columns: ['libelle', 'categorie_id'])]
+#[UniqueEntity(fields: ['libelle', 'categorie'], message: 'plat.libelle_deja_utilise', errorPath: 'libelle')]
 class Plat
 {
+    /**
+     * Énergie, protéines, glucides, lipides : plus grand entier de la colonne (INT MySQL), au-delà duquel
+     * l'enregistrement échoue. Limite technique, sans règle métier.
+     */
+    public const int NUTRITION_MAXIMUM = 2_147_483_647;
+
+    /** Sel : plus grande valeur de la colonne decimal(4,2). */
+    public const string SEL_MAXIMUM = '99.99';
+
     /** Illustration dessinée quand aucune forme ni couleur n'est choisie : une assiette neutre, la même pour tous. */
     public const FormeAssiette FORME_PAR_DEFAUT = FormeAssiette::LegumeMix;
 
@@ -57,18 +71,22 @@ class Plat
     /** Valeurs nutritionnelles par portion : énergie en kcal, nutriments en grammes. */
     #[ORM\Column(nullable: true)]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(self::NUTRITION_MAXIMUM)]
     private ?int $calories = null;
 
     #[ORM\Column(nullable: true)]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(self::NUTRITION_MAXIMUM)]
     private ?int $proteines = null;
 
     #[ORM\Column(nullable: true)]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(self::NUTRITION_MAXIMUM)]
     private ?int $glucides = null;
 
     #[ORM\Column(nullable: true)]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(self::NUTRITION_MAXIMUM)]
     private ?int $lipides = null;
 
     /** Grammes, deux décimales (decimal : chaîne en PHP, pour ne pas perdre de précision). */
@@ -77,7 +95,7 @@ class Plat
     #[Assert\Range(min: 0, max: 99.99)]
     private ?string $sel = null;
 
-    /** Nom du fichier de la photo (envoi : F3.4). */
+    /** Nom du fichier de la photo, dans le dossier des photos de plats (PhotoPlat) ; null = illustration générée. */
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 255)]
     private ?string $photo = null;

@@ -104,6 +104,7 @@ gestion:
         etablissements: Établissements
         periodes: Périodes
         categories: Catégories
+        plats: Plats
         utilisateurs: Utilisateurs
         demandes: Demandes
 
@@ -528,6 +529,145 @@ categorie:
         bouton: Réactiver
         titre: Réactiver cette catégorie ?
         texte: '%libelle% sera de nouveau proposée dans les fiches plats et dans la composition des commandes.'
+        confirmer: Réactiver
+
+forme_assiette:
+    soupe: Soupe
+    creme: Crème
+    creme_brulee: Crème brûlée
+    pot: Petit pot
+    mijote: Plat mijoté
+    rapee: Crudité râpée
+    salade: Salade
+    graine: Graines, riz, semoule
+    puree: Purée
+    pates: Pâtes
+    frites: Frites
+    legume_long: Légumes longs
+    legume_rond: Légumes ronds
+    legume_mix: Légumes variés
+    poisson: Poisson
+    viande: Viande
+    volaille: Volaille
+    boulettes: Boulettes
+    gratin: Gratin
+    tarte: Tarte sucrée
+    tarte_salee: Tarte salée
+    gateau: Gâteau
+    fromage: Fromage en part
+    fromage_rond: Fromage rond
+    fruit_agrume: Agrume
+    fruit_pomme: Pomme
+    fruit_poire: Poire
+    salade_fruits: Salade de fruits
+    oeuf: Œuf
+    omelette: Omelette
+    terrine: Terrine
+
+plat:
+    titre: Fiches plats
+    actifs: '{0} Aucune fiche plat active|{1} 1 fiche plat active|]1,Inf[ %count% fiches plats actives'
+    sous_titre: allergènes et valeurs nutritionnelles
+    nouveau: Nouvelle fiche plat
+    nouveau_aide: La fiche est active tout de suite et peut être proposée dans les repas.
+    creer: Créer la fiche
+    cree: 'La fiche plat %libelle% est créée.'
+    enregistre: 'La fiche plat %libelle% est enregistrée.'
+    suspendu: 'La fiche plat %libelle% est suspendue.'
+    reactive: 'La fiche plat %libelle% est réactivée.'
+    retour_liste: Toutes les fiches plats
+    actif: Active
+    inactif: Inactive
+    aucun_allergene: Aucun
+    categorie_desactivee: '%libelle% (désactivée)'
+    categorie_suspendue: catégorie suspendue
+    categorie_suspendue_courte: (suspendue)
+    vide_titre_aucun: Aucune fiche plat
+    vide_texte_aucun: Créez la première fiche avec le bouton « Nouvelle fiche plat ».
+    vide_titre: Aucun plat trouvé
+    vide_texte: Essayez un autre mot-clé ou d'autres filtres.
+    colonne:
+        plat: Plat
+        categorie: Catégorie
+        allergenes: Allergènes
+        labels: Labels
+        kcal: kcal
+        menus: Menus
+        statut: Statut
+    filtre:
+        titre: Filtrer les fiches plats
+        recherche: Rechercher un plat
+        recherche_exemple: Rechercher un plat…
+        categorie: Catégorie
+        toutes_categories: Toutes les catégories
+        label: Label
+        tous_labels: Tous les labels
+        allergene: Allergène
+        tous_allergenes: Tous les allergènes
+        contient: 'Contient : %allergene%'
+        statut: Statut
+        tous: Toutes
+        actifs: Actives
+        inactifs: Inactives
+        appliquer: Filtrer
+        effacer: Effacer les filtres
+    fiche:
+        titre: Fiche
+        libelle: Intitulé
+        libelle_exemple: Ex. Parmentier de canard
+        categorie: Catégorie
+        categorie_choisir: Choisir une catégorie
+        description: Description pour les convives
+        description_aide: Affichée dans la fiche plat côté client.
+        allergenes: Allergènes (règlement INCO)
+        allergenes_aide: Cochez les allergènes que contient le plat, ou « Aucun allergène majeur ».
+        aucun_allergene: Aucun allergène majeur
+        labels: Labels
+        nutrition: Valeurs nutritionnelles
+        nutrition_aide: Par portion ; laissez vide une valeur inconnue.
+        calories: Énergie (kcal)
+        proteines: Protéines (g)
+        glucides: Glucides (g)
+        lipides: Lipides (g)
+        sel: Sel (g)
+        visuel: Visuel
+        visuel_aide: La photo s'affiche si elle existe ; sinon, une assiette illustrée est dessinée avec la forme et les couleurs choisies.
+        photo: Photo
+        photo_aide: JPEG ou PNG, 2 Mo au plus ; elle est redimensionnée à l'enregistrement.
+        photo_actuelle: Photo actuelle.
+        retirer_photo: Retirer la photo (l'assiette illustrée la remplace)
+        forme: Forme de l'illustration
+        forme_defaut: Assiette neutre (par défaut)
+        couleur_principale: Couleur principale
+        couleur_secondaire: Couleur secondaire
+        couleur_accent: Couleur d'accent
+        enregistrer: Enregistrer
+    apercu:
+        titre: Aperçu
+        aide: La fiche enregistrée, telle que les convives la verront.
+        allergenes: Allergènes
+        aucun_allergene: Aucun allergène majeur.
+        contient: contient
+        ne_contient_pas: ne contient pas
+        nutrition: Valeurs nutritionnelles
+        par_portion: par portion
+        calories: Énergie
+        proteines: Protéines
+        glucides: Glucides
+        lipides: Lipides
+        sel: Sel
+        non_renseigne: Non renseigné
+        kcal: '%valeur% kcal'
+        grammes: '%valeur% g'
+    suspension:
+        bouton: Suspendre
+        titre: Suspendre cette fiche plat ?
+        texte: '%libelle% ne pourra plus être proposé dans un nouveau repas. Les repas qui le proposent déjà le gardent.'
+        confirmer: Suspendre
+    reactivation:
+        bouton: Réactiver
+        titre: Réactiver cette fiche plat ?
+        texte: '%libelle% pourra de nouveau être proposé dans les repas.'
         confirmer: Réactiver
 
 utilisateur:

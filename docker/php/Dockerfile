@@ -7,7 +7,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 RUN apt-get update \
     && apt-get install -y --no-install-recommends acl git unzip \
     && rm -rf /var/lib/apt/lists/* \
-    && install-php-extensions intl pdo_mysql zip opcache xdebug \
+    && install-php-extensions intl pdo_mysql zip gd exif opcache xdebug \
     && a2enmod rewrite
 
 # La racine du site est le dossier public/, comme sur l'hébergement OVH.

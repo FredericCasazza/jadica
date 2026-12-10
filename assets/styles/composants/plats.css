@@ -1,0 +1,102 @@
+/*
+ * Plats (F3.4) : visuel (photo ou assiette illustrée), vignette des listes, fiche plat telle que le convive la voit
+ * (maquette : .dish-sheet, .allerg, .nutri), repris par le dialogue client (F4.2).
+ */
+
+.visuel-plat {
+    display: block;
+
+    & .photo-plat {
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 50%;
+    }
+}
+
+/* Vignette d'une liste (maquette : .tl-pic dans .cell-dish). */
+.cell-dish { display: flex; align-items: center; gap: 10px; }
+.tl-pic { width: 38px; height: 38px; flex: none; }
+
+.dish-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.ds-pic {
+    background: var(--paper2);
+    display: grid;
+    place-items: center;
+    padding: 32px;
+    border-radius: 12px 0 0 12px;
+
+    & .visuel-plat { width: 100%; max-width: 340px; }
+}
+
+.ds-body {
+    padding: 28px 28px 24px;
+    position: relative;
+
+    & .x { position: absolute; right: 16px; top: 16px; }
+
+    & .ds-titre { font-size: 28px; margin: 2px 48px 10px 0; }
+
+    & :is(h3, h4) { font: 600 15px var(--sans); margin: 20px 0 8px; }
+
+    & :is(h3, h4) small { font-weight: 400; color: var(--muted); }
+}
+
+.ds-cat { color: var(--terra); font-weight: 600; font-size: 14px; margin: 0; }
+.ds-desc { color: var(--ink2); margin-bottom: 12px; }
+
+.allerg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+
+    & li {
+        font-size: 13px;
+        padding: 3px 8px;
+        border-radius: 4px;
+        color: var(--muted);
+        border: 1px solid var(--line);
+        text-decoration: line-through;
+        text-decoration-color: color-mix(in srgb, var(--muted) 40%, transparent);
+    }
+
+    & li.on {
+        color: var(--terra);
+        border-color: var(--terra);
+        background: var(--terra-soft);
+        font-weight: 600;
+        text-decoration: none;
+    }
+}
+
+.nutri {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+
+    & th,
+    & td {
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        font-weight: 400;
+    }
+
+    & td {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+}
+
+@media (max-width: 720px) {
+    .dish-sheet { grid-template-columns: minmax(0, 1fr); }
+    .ds-pic { border-radius: 12px 12px 0 0; padding: 20px; }
+    .ds-pic .visuel-plat { max-width: 200px; }
+}

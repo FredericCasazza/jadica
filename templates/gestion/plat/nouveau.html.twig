@@ -1,0 +1,23 @@
+{#
+    Création d'une fiche plat (F3.4), sur une page plutôt que dans le panneau de la maquette : le formulaire est long
+    et porte une photo (décision de l'analyse). Variable : formulaire.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'plats' %}
+
+{% block title %}{{ 'plat.nouveau'|trans }} · {{ 'plat.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_plats') }}" icone="left">{{ 'plat.retour_liste'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ 'plat.nouveau'|trans }}</h1>
+            <p class="muted">{{ 'plat.nouveau_aide'|trans }}</p>
+        </div>
+    </div>
+
+    <section class="panel fiche-plat-seule" aria-label="{{ 'plat.nouveau'|trans }}">
+        {{ include('gestion/plat/_formulaire.html.twig', {plat: null, libelle_envoyer: 'plat.creer'|trans}) }}
+    </section>
+{% endblock %}

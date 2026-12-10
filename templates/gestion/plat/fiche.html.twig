@@ -1,0 +1,47 @@
+{#
+    Fiche plat (F3.4) : formulaire, et aperçu de la fiche telle que le convive la verra ; suspension ou réactivation.
+    Variables : plat, formulaire, allergenes (les 14, pour l'aperçu).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'plats' %}
+
+{% block title %}{{ plat.libelle }} · {{ 'plat.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_plats') }}" icone="left">{{ 'plat.retour_liste'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ plat.libelle }}</h1>
+            <p class="muted">{{ plat.categorie.libelle }}{% if not plat.categorie.actif %} · {{ 'plat.categorie_suspendue'|trans }}{% endif %}</p>
+        </div>
+        <div class="statut-fiche">
+            <span class="chip {{ plat.actif ? 'green' : 'muted' }}">{{ (plat.actif ? 'plat.actif' : 'plat.inactif')|trans }}</span>
+            {% set suspendre = plat.actif %}
+            <twig:DialogueConfirmation
+                id="statut-plat"
+                titre="{{ (suspendre ? 'plat.suspension.titre' : 'plat.reactivation.titre')|trans }}"
+                action="{{ path(suspendre ? 'gestion_plat_suspendre' : 'gestion_plat_reactiver', {id: plat.id}) }}"
+                jeton="{{ csrf_token('plats') }}"
+                libelleConfirmer="{{ (suspendre ? 'plat.suspension.confirmer' : 'plat.reactivation.confirmer')|trans }}"
+                :danger="suspendre"
+            >
+                <twig:block name="declencheur"><twig:Bouton variante="ghost">{{ (suspendre ? 'plat.suspension.bouton' : 'plat.reactivation.bouton')|trans }}</twig:Bouton></twig:block>
+                <p>{{ (suspendre ? 'plat.suspension.texte' : 'plat.reactivation.texte')|trans({'%libelle%': plat.libelle}) }}</p>
+            </twig:DialogueConfirmation>
+        </div>
+    </div>
+
+    <div class="fiche-plat">
+        <section class="panel" aria-labelledby="titre-fiche">
+            <h2 id="titre-fiche">{{ 'plat.fiche.titre'|trans }}</h2>
+            {{ include('gestion/plat/_formulaire.html.twig', {libelle_envoyer: 'plat.fiche.enregistrer'|trans}) }}
+        </section>
+
+        <section class="panel flush apercu-plat" aria-labelledby="titre-apercu">
+            <h2 id="titre-apercu" class="apercu-titre">{{ 'plat.apercu.titre'|trans }}</h2>
+            <p class="small muted apercu-aide">{{ 'plat.apercu.aide'|trans }}</p>
+            {{ include('plat/_fiche.html.twig', {niveau: 3}) }}
+        </section>
+    </div>
+{% endblock %}

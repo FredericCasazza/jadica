@@ -30,3 +30,7 @@ phpstan.neon
 ###> données de production (jamais versionnées) ###
 /dump/
 ###< données de production ###
+
+###> photos des fiches plats (F3.4, jamais versionnées) ###
+/public/medias/
+###< photos des fiches plats ###

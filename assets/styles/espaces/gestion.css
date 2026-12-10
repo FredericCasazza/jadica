@@ -380,3 +380,63 @@ dialog.modal.drawer {
         & td:nth-child(2)::before { content: none; }
     }
 }
+
+/* Fiches plats (F3.4) : formulaire et aperçu côte à côte sur grand écran ; grilles des valeurs et de l'illustration. */
+.fiche-plat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+
+    & > .panel > h2 { font-size: 19px; margin-bottom: 14px; }
+    & > .apercu-plat > h2 { margin: 20px 24px 4px; }
+}
+
+@media (min-width: 1280px) {
+    .fiche-plat { grid-template-columns: minmax(0, 1fr) minmax(0, 520px); }
+    .apercu-plat { position: sticky; top: 20px; }
+}
+
+.fiche-plat-seule { max-width: 860px; }
+
+.fiche-plat-form > .field { margin-top: 8px; }
+
+.apercu-plat {
+    overflow: hidden;
+
+    & .apercu-aide { margin: 0 24px 12px; }
+    & .dish-sheet { grid-template-columns: minmax(0, 1fr); }
+    & .ds-pic { border-radius: 0; padding: 20px; }
+    & .ds-pic .visuel-plat { max-width: 220px; }
+}
+
+.grille-nutrition {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0 16px;
+    margin-top: 6px;
+}
+
+.grille-illustration {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    gap: 0 16px;
+
+    & input[type=color] { width: 100%; height: 42px; padding: 3px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--paper); cursor: pointer; }
+}
+
+@media (max-width: 600px) {
+    .grille-illustration { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grille-illustration > :first-child { grid-column: 1 / -1; }
+}
+
+.photo-actuelle {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 6px 0 12px;
+
+    & .visuel-plat { width: 96px; flex: none; }
+    & p { margin: 0; }
+    & .field { margin: 0; }
+}

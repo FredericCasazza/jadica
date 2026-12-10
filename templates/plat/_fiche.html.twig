@@ -1,0 +1,55 @@
+{#
+    Fiche plat telle que le convive la voit (maquette : dialogue « fiche plat », T.dishModal) : visuel, catégorie,
+    libellé, description, labels, les 14 allergènes (ceux du plat mis en avant), valeurs nutritionnelles par portion.
+    Aperçu dans la gestion (F3.4) ; repris par le dialogue client (F4.2).
+    Variables : plat, allergenes (les 14, dans l'ordre d'affichage), niveau (niveau du titre, 2 par défaut).
+#}
+{% set niveau = niveau ?? 2 %}
+<div class="dish-sheet">
+    <div class="ds-pic"><twig:VisuelPlat :plat="plat" /></div>
+    <div class="ds-body">
+        <p class="ds-cat">{{ plat.categorie.libelle }}</p>
+        <h{{ niveau }} class="ds-titre">{{ plat.libelle }}</h{{ niveau }}>
+        {% if plat.description %}<p class="ds-desc">{{ plat.description|nl2br }}</p>{% endif %}
+        {% if plat.labels is not empty %}
+            <div class="labs">
+                {% for label in plat.labels %}<twig:Etiquette label="{{ label.value }}" />{% endfor %}
+            </div>
+        {% endif %}
+
+        <h{{ niveau + 1 }}>{{ 'plat.apercu.allergenes'|trans }}</h{{ niveau + 1 }}>
+        {% if plat.allergenes is empty %}
+            <p class="muted">{{ 'plat.apercu.aucun_allergene'|trans }}</p>
+        {% else %}
+            <ul class="allerg">
+                {% for allergene in allergenes %}
+                    {% set contient = plat.allergenes.contains(allergene) %}
+                    <li class="{{ contient ? 'on' : '' }}">
+                        {{ allergene.libelle }}<span class="sr-only"> : {{ (contient ? 'plat.apercu.contient' : 'plat.apercu.ne_contient_pas')|trans }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <h{{ niveau + 1 }}>{{ 'plat.apercu.nutrition'|trans }} <small>{{ 'plat.apercu.par_portion'|trans }}</small></h{{ niveau + 1 }}>
+        <table class="nutri">
+            <caption class="sr-only">{{ 'plat.apercu.nutrition'|trans }}</caption>
+            {% for cle, valeur in {calories: plat.calories, proteines: plat.proteines, glucides: plat.glucides, lipides: plat.lipides, sel: plat.sel} %}
+                <tr>
+                    <th scope="row">{{ ('plat.apercu.' ~ cle)|trans }}</th>
+                    <td>
+                        {%- if valeur is null -%}
+                            <span class="muted">{{ 'plat.apercu.non_renseigne'|trans }}</span>
+                        {%- elseif cle == 'sel' -%}
+                            {{ 'plat.apercu.grammes'|trans({'%valeur%': valeur|number_format(2, ',', ' ')}) }}
+                        {%- elseif cle == 'calories' -%}
+                            {{ 'plat.apercu.kcal'|trans({'%valeur%': valeur|number_format(0, ',', ' ')}) }}
+                        {%- else -%}
+                            {{ 'plat.apercu.grammes'|trans({'%valeur%': valeur|number_format(0, ',', ' ')}) }}
+                        {%- endif -%}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>

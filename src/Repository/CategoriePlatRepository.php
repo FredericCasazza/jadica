@@ -32,6 +32,17 @@ class CategoriePlatRepository extends ServiceEntityRepository
     }
 
     /**
+     * RG-19, à la modification d'une fiche plat (F3.4) : les catégories actives, plus la catégorie actuelle du plat si
+     * elle a été désactivée, pour qu'enregistrer la fiche ne l'en retire pas.
+     */
+    public function requeteActivesEt(?CategoriePlat $actuelle, string $alias = 'categorie'): QueryBuilder
+    {
+        $requete = $this->requeteActives($alias);
+
+        return null === $actuelle ? $requete : $requete->orWhere($alias.' = :actuelle')->setParameter('actuelle', $actuelle);
+    }
+
+    /**
      * Liste de la gestion des catégories (F3.3) : toutes, actives ou non, dans l'ordre de la composition.
      *
      * @return list<CategoriePlat>

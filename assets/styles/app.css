@@ -11,6 +11,7 @@
 @import url("./composants/dialogues.css");
 @import url("./composants/etats.css");
 @import url("./composants/notifications.css");
+@import url("./composants/plats.css");
 
 @import url("./espaces/connexion.css");
 @import url("./espaces/client.css");

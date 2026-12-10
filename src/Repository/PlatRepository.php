@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Plat;
+use App\Entity\PlatRepas;
+use App\Form\Donnees\FiltrePlats;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query\Expr\Join;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -16,5 +20,102 @@ class PlatRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registre)
     {
         parent::__construct($registre, Plat::class);
+    }
+
+    /**
+     * Liste des fiches plats (F3.4), par libellé, avec la catégorie, les allergènes et le nombre de repas où le plat est
+     * proposé : deux requêtes, quelle que soit la taille de la page (pas de N+1).
+     *
+     * @return list<array{plat: Plat, menus: int}>
+     */
+    public function rechercher(FiltrePlats $filtre, int $limite, int $decalage = 0): array
+    {
+        /** @var list<array{0: Plat, menus: int|string}> $lignes */
+        $lignes = $this->requeteFiltree($filtre)
+            ->addSelect('categorie')
+            ->leftJoin(PlatRepas::class, 'propose', Join::WITH, 'propose.plat = plat')
+            ->addSelect('COUNT(propose.id) AS menus')
+            ->groupBy('plat.id')
+            ->orderBy('plat.libelle')
+            ->addOrderBy('plat.id')
+            ->setMaxResults($limite)
+            ->setFirstResult($decalage)
+            ->getQuery()
+            ->getResult();
+
+        $plats = array_map(static fn (array $ligne): Plat => $ligne[0], $lignes);
+        $this->chargerAllergenes($plats);
+
+        return array_map(static fn (array $ligne): array => ['plat' => $ligne[0], 'menus' => (int) $ligne['menus']], $lignes);
+    }
+
+    public function compterRecherche(FiltrePlats $filtre): int
+    {
+        return (int) $this->requeteFiltree($filtre)
+            ->select('COUNT(plat.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function compterActifs(): int
+    {
+        return $this->count(['actif' => true]);
+    }
+
+    /**
+     * Plats qu'un administrateur peut proposer dans un nouveau repas (F3.5) : les actifs, par libellé. Un plat désactivé
+     * n'y figure plus, mais reste dans les repas qui le proposent déjà (critère de F3.4).
+     */
+    public function requeteProposables(string $alias = 'plat'): QueryBuilder
+    {
+        return $this->createQueryBuilder($alias)
+            ->where($alias.'.actif = true')
+            ->orderBy($alias.'.libelle')
+            ->addOrderBy($alias.'.id');
+    }
+
+    /**
+     * Charge en une requête les allergènes des plats donnés (une jointure de collection ne se pagine pas avec la liste).
+     *
+     * @param list<Plat> $plats
+     */
+    private function chargerAllergenes(array $plats): void
+    {
+        if ([] === $plats) {
+            return;
+        }
+
+        $this->createQueryBuilder('plat')
+            ->select('plat', 'allergene')
+            ->leftJoin('plat.allergenes', 'allergene')
+            ->where('plat IN (:plats)')
+            ->setParameter('plats', $plats)
+            ->getQuery()
+            ->getResult();
+    }
+
+    private function requeteFiltree(FiltrePlats $filtre): QueryBuilder
+    {
+        $requete = $this->createQueryBuilder('plat')->join('plat.categorie', 'categorie');
+
+        $texte = $filtre->getTexteRecherche();
+        if (null !== $texte) {
+            $requete->andWhere('plat.libelle LIKE :texte')->setParameter('texte', '%'.addcslashes($texte, '%_\\').'%');
+        }
+        if (null !== $filtre->categorie) {
+            $requete->andWhere('categorie.id = :categorie')->setParameter('categorie', (int) $filtre->categorie);
+        }
+        if (null !== $filtre->label) {
+            // Labels en JSON (["bio", "local"]) : on cherche la valeur entre guillemets.
+            $requete->andWhere('plat.labels LIKE :label')->setParameter('label', '%"'.addcslashes($filtre->label->value, '%_\\').'"%');
+        }
+        if (null !== $filtre->allergene) {
+            $requete->andWhere(':allergene MEMBER OF plat.allergenes')->setParameter('allergene', (int) $filtre->allergene);
+        }
+        if (null !== $filtre->statut) {
+            $requete->andWhere('plat.actif = :actif')->setParameter('actif', FiltrePlats::ACTIFS === $filtre->statut);
+        }
+
+        return $requete;
     }
 }

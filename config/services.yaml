@@ -7,6 +7,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # F3.4 : photos des fiches plats (PhotoPlat), servies par le web ; hors de git (.gitignore).
+    dossier_photos_plats: '%kernel.project_dir%/public/medias/plats'
 
 services:
     # default configuration for services in *this* file
@@ -25,3 +27,8 @@ services:
     # F2.6 : les rôles gagnés pendant la session (demande client acceptée) sont pris en compte à la requête suivante.
     security.untracked_token_storage:
         class: App\Security\StockageJetonRolesAJour
+
+when@test:
+    parameters:
+        # Les tests n'écrivent pas dans public/ : dossier jetable.
+        dossier_photos_plats: '%kernel.project_dir%/var/tests/medias/plats'

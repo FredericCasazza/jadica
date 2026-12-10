@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F3.3** : Catégories de plats |
-| Fonctionnalité suivante, **à réaliser** | **F3.4** : Fiches plats |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.4** : Fiches plats |
+| Fonctionnalité suivante, **à réaliser** | **F3.5** : Création et composition d'un repas |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -731,13 +731,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F3.3) : libellé unique, sans tenir compte des majuscules ni des accents (index unique, migration) ; limite de choix de 0 à 10 (`CategoriePlat::LIMITE_MAXIMUM`) ; glisser-déposer par un contrôleur Stimulus maison (HTML natif, à la souris), avec des boutons « Monter » / « Descendre » pour le clavier et le mobile, sans dépendance.
 - **Fait aussi** (validé à l'analyse) : pas d'écran dans la maquette, présentation reprise de F3.2 ; administrateurs seulement (`GESTION_CATALOGUE`), entrée « Catégories » après « Périodes » ; liste sans recherche ni pagination ; chaque déplacement envoie l'ordre complet, renuméroté de 1 à n (un ordre périmé ou forgé est refusé avec un message) ; création dans un panneau latéral, position proposée après la dernière ; fiche `/gestion/categories/{id}` (position modifiable aussi) ; suspension et réactivation après confirmation ; pas de suppression ; changer la limite ou l'obligation vaut pour les prochaines validations et modifications, sans reprendre les commandes validées.
 
-#### F3.4 ⬜ Fiches plats
+#### F3.4 ✅ Fiches plats
 
 - **Dépend de** : F3.3
 - **URL** : `/gestion/plats`, `/gestion/plats/{id}`
 - **Écran maquette** : `#gestion-menus`, onglet « Fiches plats » ; fiche plat (dialogue) côté client
 - **Description** : liste filtrable (libellé, catégorie, label, allergène, actif) ; formulaire : libellé, catégorie, description, allergènes (14 cases), labels, valeurs nutritionnelles, photo facultative (JPEG ou PNG, 2 Mo maximum, redimensionnée), actif.
-- **Critères** : [ ] l'illustration générée s'affiche quand il n'y a pas de photo ; [ ] un plat désactivé reste affiché dans les repas existants.
+- **Critères** : [x] l'illustration générée s'affiche quand il n'y a pas de photo (composant `VisuelPlat` : photo si elle existe, sinon `<twig:Assiette>` avec la forme et les couleurs du plat ; liste, fiche et aperçu) ; [x] un plat désactivé reste affiché dans les repas existants (la suspension ne touche pas `PlatRepas` ; il n'est plus proposable : `PlatRepository::requeteProposables()`).
+- **Décisions** (responsable du projet, analyse de F3.4) : (1) intitulé unique dans sa catégorie, sans tenir compte des majuscules ni des accents (index unique `plat_libelle_categorie`, migration `Version20261210131554`), règle de dédoublonnage de F6.4 ; (2) l'administrateur choisit, s'il le veut, la forme et trois couleurs de l'illustration, avec l'aperçu sur la fiche ; sans choix, l'assiette neutre par défaut (les couleurs par défaut ne sont pas enregistrées) ; (3) photo redimensionnée à 800 px de côté au plus, en JPEG qualité 82, stockée dans `public/medias/plats/` (hors de git, conservée par le `git pull` du déploiement) ; GD et la taille d'envoi à vérifier chez OVH (§13) ; (4) case « Aucun allergène majeur », non enregistrée, obligatoire si aucun allergène n'est coché (et refusée si un allergène l'est) ; (5) création sur une page `/gestion/plats/nouveau` ; (6) entrée « Plats » dans « Référentiels », après « Catégories » (l'onglet « Planning / Fiches plats » de la maquette viendra avec F3.8) ; (7) colonne « Menus » : nombre de repas où le plat est proposé, calculé dans la requête de la liste.
+- **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GESTION_CATALOGUE`) ; « actif » par suspension et réactivation après confirmation (comme F3.1 à F3.3), pas de suppression ; filtres dans l'adresse (GET), 20 fiches par page, sans N+1 (catégorie jointe, allergènes chargés en une seconde requête) ; catégories proposées dans l'ordre de la composition (RG-19), plus celle, désactivée, du plat modifié (`requeteActivesEt()`) ; valeurs nutritionnelles facultatives, entières, bornées à la limite technique de la colonne (pas de règle métier), sel de 0 à 99,99 g ; aperçu « comme le convive le verra » (`plat/_fiche.html.twig`, réutilisable par F4.2) ; extensions `gd` et `exif` ajoutées à l'image Docker, à la CI et à `composer.json` ; une photo illisible est refusée sans toucher au plat.
 
 #### F3.5 ⬜ Création et composition d'un repas
 
@@ -936,8 +938,9 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
 | F6.4 | Le libellé des catégories de plats est unique depuis F3.3 (sans tenir compte des majuscules ni des accents) et leur limite de choix va de 0 à 10 : vérifier que l'ancienne table `dish_category` n'a ni doublon de libellé ni `dish_limit` supérieur à 10, sinon décider comment les reprendre à l'import. |
 | F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) durée d'inactivité arrondie à la minute supérieure, lue dans la ligne `env = 'prod'` de `configuration` (une ligne par environnement) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
+| F6.4 | L'intitulé des plats est unique dans sa catégorie depuis F3.4 (sans tenir compte des majuscules ni des accents) : repérer les doublons de l'ancienne table des plats et décider comment les fusionner ou les renommer à l'import. |
 | F6.5 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
-| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires). |
+| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git). |
 
 ---
 
@@ -955,6 +958,29 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-10 · F3.4 Fiches plats · Claude
+
+- **Réalisé** :
+  - `PlatController` (`GestionVoter::CATALOGUE`) : liste `/gestion/plats` (GET, filtres dans l'adresse sans préfixe : `q`, `categorie`, `label`, `allergene`, `statut` ; valeur inconnue ignorée ; 20 par page), création `/gestion/plats/nouveau` (GET, POST), fiche `/gestion/plats/{id}` (GET, POST : formulaire et aperçu), `/suspendre` et `/reactiver` (POST, jeton CSRF `plats`). Saisie refusée ou photo illisible : 422, erreur sur le champ.
+  - `GestionPlats` (service) : `creer()`, `modifier()` (nouvelle photo écrite avant l'enregistrement, supprimée si celui-ci échoue ; ancienne photo supprimée après), `changerStatut()`. Saisie sur `Form/Donnees/SaisiePlat` (contrôle « Aucun allergène majeur », couleurs par défaut non enregistrées), `PlatType` ; filtres `FiltrePlats`, `FiltrePlatsType`.
+  - `PhotoPlat` (service) : lit l'image par GD (`PhotoIllisibleException` sinon), corrige l'orientation EXIF si `exif` est là, réduit à 800 px de côté au plus sur fond blanc, écrit un JPEG qualité 82 au nom aléatoire dans `%dossier_photos_plats%` (`public/medias/plats`, `var/tests/medias/plats` en test) ; ne supprime que des noms qu'il a produits.
+  - `Plat` : intitulé unique dans sa catégorie (`UniqueEntity` et index `plat_libelle_categorie`, migration `Version20261210131554`), bornes des valeurs nutritionnelles.
+  - `PlatRepository` : `rechercher()` (catégorie jointe, nombre de repas par `COUNT`, allergènes en une seconde requête : pas de N+1), `compterRecherche()`, `compterActifs()`, `requeteProposables()` (actifs, par libellé : pour F3.5). `CategoriePlatRepository::requeteActivesEt()` (actives, plus celle du plat).
+  - Composant `VisuelPlat` (photo, sinon `<twig:Assiette>`), aperçu `plat/_fiche.html.twig` (fiche du convive : visuel, catégorie, description, labels, 14 allergènes, valeurs nutritionnelles), gabarits `gestion/plat/*`, styles `composants/plats.css` et `espaces/gestion.css`, entrée « Plats » de la barre latérale, traductions (dont les 31 formes d'assiette).
+  - Environnement : extensions `gd` et `exif` dans l'image Docker et la CI, `ext-gd` dans `composer.json` ; `public/medias/` ignoré par git, créé et ouvert en écriture par `docker/php/entrypoint.sh` ; `docs/deploiement.md` complété.
+- **Revue de F3.3** : voir l'entrée « Revue de F3.3 » ci-dessous (commit 9f0cc74).
+- **Critères** : les deux sont remplis et testés (illustration sans photo sur la liste, la fiche et l'aperçu, et de retour quand la photo est retirée ; plat suspendu toujours dans son repas, compté dans la colonne « Menus », absent des plats proposables). `composer qualite` vert (579 tests) ; migration descendue et remontée, schéma synchronisé.
+- **Tests** : fonctionnels (accès anonyme et 403 pour utilisateur, client et chef sur chaque route, barre latérale, colonnes de la liste, filtres combinés gardés par la pagination, filtres inconnus, listes vides, création complète et aperçu, « Aucun allergène majeur », dix saisies invalides dont intitulé en double sans tenir compte des majuscules ni des accents, catégorie désactivée forgée, allergènes non déclarés ou contradictoires, photo GIF, de plus de 2 Mo ou illisible, CSRF, bornes acceptées, envoi sans couleurs, photo ajoutée, redimensionnée, remplacée et retirée, modification avec catégorie désactivée gardée, suspension et réactivation, 404) ; dépôt (tri, pagination, nombre de repas, pas de N+1, chaque filtre, jokers `%` et `_` cherchés tels quels, plats proposables) ; service (création, illustration, modification, cycle de la photo, photo illisible, saisie incomplète, suspension) ; unitaire (`PhotoPlat` : réduction paysage et portrait, petite image gardée, transparence sur fond blanc, noms uniques, fichier illisible, suppression limitée).
+- **Vérifié dans le navigateur** (compte, plat et photo de test supprimés ensuite) : création avec allergènes, label, valeurs nutritionnelles, forme et couleur, puis aperçu ; envoi d'une photo (réduite à 800 px, affichée à la place de l'illustration) ; liste et fiche sur ordinateur en thème sombre, liste en cartes et création sur mobile en thème clair, sans défilement horizontal.
+- **Défauts évités en cours de route** : un envoi sans les champs de couleur finissait en erreur 500 (valeur nulle sur une propriété typée) : couleurs par défaut (`empty_data`) ; Apache ne pouvait pas créer `public/medias/plats` dans le conteneur (partage Windows sans ACL) : dossier créé et ouvert en écriture par l'entrypoint.
+- **Décisions prises** : voir F3.4 au §12 ; points ouverts ajoutés pour F6.4 (doublons de plats dans l'ancienne base) et F0.6 (GD, taille d'envoi, dossier des photos chez OVH).
+- **Points d'attention pour la suite** :
+  - Reconstruire l'image PHP une fois (`docker compose build php`, puis `docker compose up -d`) : GD et exif y sont ajoutés.
+  - Les photos ne sont pas versionnées : elles vivent dans `public/medias/plats/` sur chaque serveur (à sauvegarder ; l'import F6.4 devra y reprendre celles de l'ancienne application).
+  - F3.5 choisira les plats par `PlatRepository::requeteProposables()` et les affichera avec `<twig:VisuelPlat>` ; F4.2 pourra reprendre `plat/_fiche.html.twig` pour la fiche du convive.
+  - La note de la revue de F1.2 sur `Plat::setCategorie(null)` est sans objet : le formulaire est lié à `SaisiePlat`, jamais à l'entité (catégorie vide = erreur de champ, testé).
+  - Deux créations simultanées du même intitulé dans la même catégorie finiraient, pour la seconde, en erreur 500 sur l'index unique (même cas rare que les catégories et les périodes).
 
 ### 2026-12-10 · Revue de F3.3 Catégories de plats · Claude
 

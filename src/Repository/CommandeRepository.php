@@ -148,7 +148,8 @@ class CommandeRepository extends ServiceEntityRepository
     /**
      * Accueil client (F4.1, « Votre prochain repas ») : la première commande non annulée de l'utilisateur pour un repas
      * publié (décision de F4.1) qui n'a pas encore commencé (date et heure de début de la période, heure de Paris), avec
-     * le repas et sa période. Un brouillon dont la date limite est atteinte n'est pas servi (RG-11) : il ne compte pas.
+     * le repas et sa période. Un brouillon dont la date limite est atteinte n'est pas servi (RG-11) : il ne compte pas. Un
+     * repas d'une période suspendue n'est pas montré au client (RG-19, revue de F4.1).
      */
     public function trouverProchaineDe(Utilisateur $utilisateur, \DateTimeImmutable $maintenant): ?Commande
     {
@@ -162,6 +163,7 @@ class CommandeRepository extends ServiceEntityRepository
             ->where('commande.utilisateur = :utilisateur')
             ->andWhere('commande.statut <> :annulee')
             ->andWhere('repas.publie = true')
+            ->andWhere('periode.actif = true')
             ->andWhere('repas.date > :aujourdhui OR (repas.date = :aujourdhui AND periode.heureDebut > :heure)')
             ->andWhere('commande.statut = :validee OR repas.dateLimite > :maintenant')
             ->setParameter('utilisateur', $utilisateur)

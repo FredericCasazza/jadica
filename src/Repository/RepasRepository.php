@@ -185,7 +185,8 @@ class RepasRepository extends ServiceEntityRepository
     /**
      * Accueil client (F4.1, « Prochaine clôture ») : le repas réservable (RG-3 : publié, date limite non atteinte,
      * proposé à cet établissement) dont la date limite tombe le plus tôt, et pour lequel l'utilisateur n'a pas de
-     * commande en cours (une commande annulée ne compte pas). L'appelant vérifie que l'utilisateur est un client validé
+     * commande en cours (une commande annulée ne compte pas). Un repas d'une période suspendue n'est pas montré au client
+     * (RG-19, revue de F4.1). L'appelant vérifie que l'utilisateur est un client validé
      * (RepasVoter::CONSULTER).
      */
     public function trouverProchainACommander(Utilisateur $utilisateur, Etablissement $etablissement, \DateTimeImmutable $maintenant): ?Repas
@@ -195,6 +196,7 @@ class RepasRepository extends ServiceEntityRepository
             ->addSelect('periode')
             ->join('repas.periode', 'periode')
             ->where('repas.publie = true')
+            ->andWhere('periode.actif = true')
             ->andWhere('repas.dateLimite > :maintenant')
             ->andWhere(':etablissement MEMBER OF repas.etablissements')
             ->andWhere('NOT EXISTS (SELECT commande.id FROM '.Commande::class.' commande WHERE commande.repas = repas AND commande.utilisateur = :utilisateur AND commande.statut <> :annulee)')

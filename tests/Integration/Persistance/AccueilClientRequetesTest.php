@@ -121,6 +121,27 @@ final class AccueilClientRequetesTest extends KernelTestCase
         self::assertNull($this->aCommander($client, $magnan), 'Plus rien d\'ouvert.');
     }
 
+    /** RG-19 (revue de F4.1) : un repas d'une période suspendue n'apparaît ni comme prochain repas ni comme prochaine clôture. */
+    public function testUnRepasDUnePeriodeSuspendueNEstPasMontre(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-16 09:00', new \DateTimeZone(self::PARIS)));
+        $suspendue = PeriodeFactory::new()->inactive()->create(['heureDebut' => new \DateTimeImmutable('12:00')]);
+        $active = PeriodeFactory::new()->create(['heureDebut' => new \DateTimeImmutable('19:00')]);
+        $magnan = EtablissementFactory::createOne();
+        $client = UtilisateurFactory::new()->client($magnan)->create();
+        $limite = static fn (string $date): \DateTimeImmutable => new \DateTimeImmutable($date, new \DateTimeZone(self::PARIS));
+        $repasSuspendu = RepasFactory::new()->publie()->pour($magnan)->create(['date' => new \DateTimeImmutable('2026-12-17'), 'periode' => $suspendue, 'dateLimite' => $limite('2026-12-16 12:00')]);
+        $repasActif = RepasFactory::new()->publie()->pour($magnan)->create(['date' => new \DateTimeImmutable('2026-12-18'), 'periode' => $active, 'dateLimite' => $limite('2026-12-17 19:00')]);
+
+        self::assertSame($repasActif->getId(), $this->aCommander($client, $magnan)?->getId(), 'La période suspendue ferme plus tôt, mais elle est écartée.');
+
+        CommandeFactory::new()->validee()->create(['utilisateur' => $client, 'repas' => $repasSuspendu]);
+        $commandeActive = CommandeFactory::new()->validee()->create(['utilisateur' => $client, 'repas' => $repasActif]);
+
+        self::assertSame($commandeActive->getId(), $this->prochaine($client, '2026-12-16 09:00')?->getId(), 'La commande du repas de la période suspendue, plus tôt, est écartée.');
+        self::assertNull($this->aCommander($client, $magnan));
+    }
+
     private function prochaine(Utilisateur $client, string $maintenant): ?Commande
     {
         $zone = str_ends_with($maintenant, 'UTC') ? new \DateTimeZone('UTC') : new \DateTimeZone(self::PARIS);

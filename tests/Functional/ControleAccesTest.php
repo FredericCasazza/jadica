@@ -207,6 +207,7 @@ final class ControleAccesTest extends WebTestCase
 
     public function testUneSessionSurvitAuxChangementsSansRapportAvecLaSecurite(): void
     {
+        self::mockTime(new \DateTimeImmutable('2026-12-16 09:00', new \DateTimeZone('Europe/Paris'))); // « Bonjour » avant 18 h (F4.1)
         $utilisateur = UtilisateurFactory::new()->client()->create(['email' => 'client@exemple.fr', 'prenom' => 'Camille']);
         $this->seConnecter('client@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
 

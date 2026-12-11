@@ -15,6 +15,7 @@ use App\Tests\Factory\UtilisateurFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\MailerInterface;
@@ -27,6 +28,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
  */
 final class GestionDemandesTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use ResetDatabase;
 
@@ -327,6 +329,7 @@ final class GestionDemandesTest extends WebTestCase
      */
     public function testApresAcceptationLUtilisateurAccedeAuxMenusSansSeReconnecter(): void
     {
+        self::mockTime(new \DateTimeImmutable('2026-12-16 09:00', new \DateTimeZone('Europe/Paris'))); // « Bonjour » avant 18 h (F4.1)
         $demande = $this->demande(['email' => 'camille@exemple.fr']);
         $this->seConnecter('camille@exemple.fr');
         $this->navigateur->request('GET', '/');

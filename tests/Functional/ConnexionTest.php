@@ -10,11 +10,13 @@ use App\Tests\Factory\UtilisateurFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 final class ConnexionTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use Factories;
     use ResetDatabase;
 
@@ -55,6 +57,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testUnUtilisateurSeConnecteEtArriveSurLAccueil(): void
     {
+        self::mockTime(new \DateTimeImmutable('2026-12-16 09:00', new \DateTimeZone('Europe/Paris'))); // « Bonjour » avant 18 h (F4.1)
         UtilisateurFactory::new()->client()->create(['email' => 'client@exemple.fr', 'prenom' => 'Camille']);
 
         $this->seConnecter('client@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
@@ -66,6 +69,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testUnClientRattacheAUnEtablissementResteConnecte(): void
     {
+        self::mockTime(new \DateTimeImmutable('2026-12-16 09:00', new \DateTimeZone('Europe/Paris'))); // « Bonjour » avant 18 h (F4.1)
         // L'établissement est une relation chargée à la demande : l'utilisateur doit passer par la session sans erreur.
         UtilisateurFactory::new()->client(EtablissementFactory::createOne(['libelle' => 'Caserne de Nice']))
             ->create(['email' => 'client@exemple.fr', 'prenom' => 'Camille']);

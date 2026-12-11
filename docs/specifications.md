@@ -993,6 +993,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-11 · Revue de F5.1 Liste des commandes · Claude
+
+- **Conforme** : la description, les deux critères et les cinq décisions de F5.1 sont réalisés et testés ; accès chefs et administrateurs (`GestionVoter::ACCES`, détail aussi par `CommandeVoter::VOIR`), RG-6 (filtre sur l'établissement de la commande), RG-19 (filtres limités aux actifs), RG-10 (lecture seule) ; requêtes sans N+1 (`Paginator`, test du nombre de requêtes), recherche échappée, filtres conservés partout, textes traduits. Code fin dans le contrôleur, logique dans `ListeCommandes` et le repository, corps du détail partagé avec « Mes commandes ». Rien hors périmètre. `composer qualite` vert (855 tests).
+- **Vérifié dans le navigateur** (chef de test supprimé ensuite ; les données déjà en base n'ont pas été touchées) : liste, détail dans le dialogue sur ordinateur en thème sombre ; recherche et cartes sur mobile ; détail seul sur mobile.
+- **Défauts trouvés** : aucun qui demande une correction.
+- **Remarques sans correction** : le lien « Liste des commandes » du détail seul ramène à la semaine du repas sans les filtres (la page est surtout ouverte depuis une notification) ; un brouillon « Non validée à temps » est barré comme une commande annulée, ce qui est cohérent avec RG-11.
+
 ### 2026-12-11 · F5.1 Liste des commandes · Claude
 
 - **Réalisé** :

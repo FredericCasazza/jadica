@@ -1,0 +1,19 @@
+{#
+    Fiche d'un plat pour le client (F4.2) : chargée dans le dialogue des menus (Turbo Frame « fiche-plat », seule la
+    trame est reprise), ou affichée seule sans JavaScript.
+    Variables : plat, allergenes (les 14), signales (allergènes du plat signalés dans le profil, RG-20).
+#}
+{% extends 'espaces/client.html.twig' %}
+
+{% set rubrique = 'menus' %}
+
+{% block title %}{{ plat.libelle }} · {{ 'menus.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="wrap fiche-seule">
+        <p class="fiche-retour"><twig:Lien href="{{ path('client_menus') }}" icone="left">{{ 'menus.retour'|trans }}</twig:Lien></p>
+        <turbo-frame id="fiche-plat">
+            {{ include('plat/_fiche.html.twig', {niveau: 1}) }}
+        </turbo-frame>
+    </div>
+{% endblock %}

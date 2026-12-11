@@ -40,9 +40,9 @@
 
     & .ds-titre { font-size: 28px; margin: 2px 48px 10px 0; }
 
-    & :is(h3, h4) { font: 600 15px var(--sans); margin: 20px 0 8px; }
+    & :is(h2, h3, h4):not(.ds-titre) { font: 600 15px var(--sans); margin: 20px 0 8px; }
 
-    & :is(h3, h4) small { font-weight: 400; color: var(--muted); }
+    & :is(h2, h3, h4) small { font-weight: 400; color: var(--muted); }
 }
 
 .ds-cat { color: var(--terra); font-weight: 600; font-size: 14px; margin: 0; }

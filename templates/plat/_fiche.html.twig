@@ -2,7 +2,8 @@
     Fiche plat telle que le convive la voit (maquette : dialogue « fiche plat », T.dishModal) : visuel, catégorie,
     libellé, description, labels, les 14 allergènes (ceux du plat mis en avant), valeurs nutritionnelles par portion.
     Aperçu dans la gestion (F3.4) ; repris par le dialogue client (F4.2).
-    Variables : plat, allergenes (les 14, dans l'ordre d'affichage), niveau (niveau du titre, 2 par défaut).
+    Variables : plat, allergenes (les 14, dans l'ordre d'affichage), niveau (niveau du titre, 2 par défaut),
+    signales (F4.2 : allergènes du plat signalés dans le profil du client, avertissement RG-20 ; facultatif).
 #}
 {% set niveau = niveau ?? 2 %}
 <div class="dish-sheet">
@@ -15,6 +16,9 @@
             <div class="labs">
                 {% for label in plat.labels %}<twig:Etiquette label="{{ label.value }}" />{% endfor %}
             </div>
+        {% endif %}
+        {% if (signales ?? []) is not empty %}
+            <p class="warn"><twig:Icone nom="alert" taille="16" />{{ 'menus.signale'|trans({'%allergenes%': signales|map(a => a.libelle|lower)|join(', ')}) }}</p>
         {% endif %}
 
         <h{{ niveau + 1 }}>{{ 'plat.apercu.allergenes'|trans }}</h{{ niveau + 1 }}>

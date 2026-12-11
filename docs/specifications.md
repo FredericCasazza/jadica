@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F4.1** : Accueil client |
-| Fonctionnalité suivante, **à réaliser** | **F4.2** : Menus de la semaine |
+| Dernière fonctionnalité terminée, **à vérifier** | **F4.2** : Menus de la semaine |
+| Fonctionnalité suivante, **à réaliser** | **F4.3** : Composition du repas |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -788,17 +788,19 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Écran maquette** : `#client-accueil`
 - **Description** : salutation selon l'heure (« Bonjour » / « Bonsoir ») et établissement ; carte « Votre prochain repas » (illustration, date, période, plats choisis, statut, lien vers la commande) ; carte « Prochaine clôture » (compte à rebours jusqu'à la prochaine date limite, plat du jour, bouton « Composer ce repas ») ; bandeau « Cette semaine » : un jour par colonne, état de chaque période (à commander, brouillon, commandé, clos, passé) ; dernières notifications.
 - **Critères** : [x] un utilisateur non client est redirigé vers « Mon compte » (`RepasVoter::CONSULTER`, `GestionnaireAccesRefuse`) ; [x] le compte à rebours se met à jour sans recharger (composant `CompteARebours`, contrôleur Stimulus `compte-a-rebours`, réutilisable par F4.3).
-- **Décisions** (responsable du projet, analyse de F4.1) : (1) les actions vers des pages pas encore faites (« Voir les menus » : F4.2 ; « Composer ce repas » et les jours du bandeau : F4.3 ; « Détail de la commande » : F4.5) sont affichées sans lien (`aria-disabled`, classe `inactif`), à relier par ces fonctionnalités ; (2) seuls les repas publiés comptent, pour le prochain repas comme pour le bandeau ; (3) état « Menu à venir » quand aucun repas n'est publié pour une période (`EtatCreneau::SansMenu`) ; (4) illustration du prochain repas : le plat du jour s'il a été choisi, sinon le premier plat choisi dans l'ordre des catégories ; (5) « Informations » : les 3 dernières notifications du compte, avec un état vide (aucun type de §9 ne vise les simples clients) ; (6) non repris de la maquette : « Derniers repas » (F4.5), places disponibles (capacité hors périmètre) ; (7) revue de F4.1 : un repas d'une période suspendue n'est montré ni comme prochain repas ni comme prochaine clôture, comme dans le bandeau (RG-19).
+- **Décisions** (responsable du projet, analyse de F4.1) : (1) les actions vers des pages pas encore faites (« Voir les menus » : F4.2, reliée ; « Composer ce repas » et les jours du bandeau : F4.3 ; « Détail de la commande » : F4.5) sont affichées sans lien (`aria-disabled`, classe `inactif`), à relier par ces fonctionnalités ; (2) seuls les repas publiés comptent, pour le prochain repas comme pour le bandeau ; (3) état « Menu à venir » quand aucun repas n'est publié pour une période (`EtatCreneau::SansMenu`) ; (4) illustration du prochain repas : le plat du jour s'il a été choisi, sinon le premier plat choisi dans l'ordre des catégories ; (5) « Informations » : les 3 dernières notifications du compte, avec un état vide (aucun type de §9 ne vise les simples clients) ; (6) non repris de la maquette : « Derniers repas » (F4.5), places disponibles (capacité hors périmètre) ; (7) revue de F4.1 : un repas d'une période suspendue n'est montré ni comme prochain repas ni comme prochaine clôture, comme dans le bandeau (RG-19).
 - **Fait aussi** (validé à l'analyse) : service `AccueilClient` (heure de Paris, une requête par bloc, sans N+1) ; « Bonjour » avant 18 h, « Bonsoir » ensuite ; prochain repas : commande non annulée d'un repas publié pas encore commencé, avec ses plats dans l'ordre des catégories et son statut (un brouillon dont la date limite est atteinte n'est pas servi, RG-11 : il ne compte pas) ; prochaine clôture : le repas réservable (RG-3) qui ferme le plus tôt, sans commande en cours du client (une commande annulée ne compte pas), avec son plat du jour ; bandeau du lundi au dimanche, une ligne par période active (RG-19), états `EtatCreneau` (passé, commandé, clos, brouillon, à commander, menu à venir) ; compte à rebours « dans 2 j 4 h », « dans 3 h 12 min », « dans 8 min 30 s », puis « Clos », texte calculé par le serveur et `role="timer"`.
 
-#### F4.2 ⬜ Menus de la semaine
+#### F4.2 ✅ Menus de la semaine
 
 - **Dépend de** : F4.1
 - **URL** : `/menus`, `/menus/{annee}-S{semaine}`
 - **Écran maquette** : `#client-menus`
 - **Description** : grille semaine × catégories, filtre par période ; pour chaque jour, son état ; chaque plat avec son illustration, ses labels et un avertissement si un allergène du profil est présent (RG-20) ; bandeau d'information rappelant les allergènes signalés ; clic sur un plat = fiche plat (description, allergènes, nutrition) ; clic sur un jour = composition (F4.3) ; vue « Jour » alternative ; état vide si aucun menu publié.
 - **Règles** : RG-3, RG-4, RG-19, RG-20.
-- **Critères** : [ ] seuls les repas de l'établissement du client apparaissent (D-2) ; [ ] utilisable sur mobile (défilement horizontal des jours).
+- **Critères** : [x] seuls les repas de l'établissement du client apparaissent (D-2 ; la fiche d'un plat qui ne lui est pas proposé donne 404) ; [x] utilisable sur mobile (défilement horizontal des jours, colonne des catégories fixe).
+- **Décisions** (responsable du projet, analyse de F4.2) : (1) vue « Jour » : la liste des jours, l'un sous l'autre, dans la même page (`?vue=jour`), et non un lien vers la composition comme dans la maquette ; (2) sur mobile, la grille est gardée et défile horizontalement, la colonne des catégories restant visible (la maquette la remplaçait par une liste) ; (3) semaines : de la semaine en cours aux suivantes ; une semaine passée renvoie à la semaine en cours, une semaine inexistante donne 404 ; « Semaine suivante » tant qu'une semaine plus lointaine a un menu publié pour l'établissement du client ; une semaine à venir vide affiche l'état vide.
+- **Fait aussi** (validé à l'analyse) : service `MenusSemaine` (heure de Paris, sans N+1 : repas de la semaine, périodes, commandes, allergènes du profil et des plats, semaine suivante) ; repas publiés de l'établissement du client, périodes et catégories actives seulement (RG-19, y compris revue de F4.1) ; période choisie par `?periode=` (inconnue ou suspendue : la première période active qui a un menu dans la semaine, sinon la première) ; colonnes : les 7 jours avec leur état (`EtatCreneau`, composant Twig `EtatCreneau` partagé avec l'accueil) ; lignes : catégories actives qui ont un plat dans la semaine ; plat du jour, labels, avertissement RG-20 (icône et texte pour les lecteurs d'écran) ; bandeau des allergènes du profil avec lien vers « Mon compte » ; action de chaque jour (« Composer », « Modifier », « Voir ») affichée sans lien jusqu'à F4.3 ; fiche plat (`/menus/plats/{id}`, gabarit `plat/_fiche.html.twig` de F3.4 avec l'avertissement) dans un dialogue chargé par Turbo Frame (contrôleur Stimulus `fiche-plat`), ou seule sans JavaScript ; entrée « Menus » dans la navigation client ; « Voir les menus » et « Tous les menus » reliés sur l'accueil ; `SemaineIso` partagé avec le planning ; pas de migration.
 
 #### F4.3 ⬜ Composition du repas
 
@@ -970,6 +972,25 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-11 · F4.2 Menus de la semaine · Claude
+
+- **Réalisé** :
+  - `MenusController` : `GET /menus` (semaine en cours), `GET /menus/{annee}-S{semaine}` (`?periode=`, `?vue=jour`), `GET /menus/plats/{id}` (fiche d'un plat) ; accès `RepasVoter::CONSULTER`, non-clients envoyés sur « Mon compte ». Gabarits `menus/semaine.html.twig` (grille en tableau dans un cadre défilant, ou liste des jours) et `menus/plat.html.twig` (trame `fiche-plat`) ; styles dans `client.css` (`.menu-card`, `.mc-*`, `.dl`, `.menu-list`, `.ml-*`, `.legend`, `.warn`, `.fiche-dialog`).
+  - `MenusSemaine::construire()` : périodes actives et période choisie, 7 jours (état, action), catégories actives et plats par jour, allergènes du profil et alertes RG-20, semaine suivante ; `MenusSemaine::action()`.
+  - `SemaineIso` (lundi d'une semaine ISO, lundi d'un instant, écart, paramètres de route), repris par le planning (F3.8) et l'accueil (F4.1).
+  - `RepasRepository::trouverSemaine()` (option `publies`, reprise par l'accueil) et `existePublieApres()` ; `PlatRepository::estProposeA()` et `chargerAllergenes()` (désormais publique).
+  - Composant Twig `EtatCreneau` (état d'un créneau, partagé avec l'accueil) ; contrôleur Stimulus `fiche-plat` (dialogue, squelette pendant le chargement, focus sur le titre puis retour au plat) ; `plat/_fiche.html.twig` accepte `signales` (avertissement RG-20).
+  - Navigation client : entrée « Menus » ; accueil : « Voir les menus » et « Tous les menus » reliés.
+- **Revue de F4.1** : voir l'entrée « Revue de F4.1 » ci-dessous (commit 3276412).
+- **Critères** : remplis et testés. Pas de migration.
+- **Tests** : unitaires (`SemaineIsoTest` : semaines inexistantes, année ISO, changements d'heure ; `MenusSemaineTest` : action de chaque état) ; intégration (`MenusSemaineTest` : semaine complète avec chaque état, D-2, RG-2, RG-19 pour les périodes et les catégories, ordre des catégories, RG-20, période par défaut, semaine suivante, aucune alerte sans allergène signalé, relations chargées sans N+1) ; fonctionnels (`MenusTest` : anonyme, quatre cas de compte non client, grille complète, filtre par période et vue « Jour », semaines suivantes, passée, inexistantes, fiche d'un plat et 404 pour un plat d'un autre établissement, non publié, d'une période suspendue ou inconnu ; liens de l'accueil et de la navigation).
+- **Vérifié dans le navigateur** (client, période, plat et repas de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : grille, fiche en dialogue (chargement, focus, Échap, retour au plat) et vue « Jour » sur ordinateur en thème clair ; grille défilante avec colonne fixe sur mobile en thème sombre, sans débordement de la page.
+- **Décisions prises** : voir F4.2 au §12.
+- **Points d'attention pour la suite** :
+  - F4.3 : relier les actions des jours (classe `inactif`, `aria-disabled`) dans `menus/semaine.html.twig` et sur l'accueil (« Composer ce repas », jours du bandeau) ; `MenusSemaine::action()` donne déjà « composer », « modifier » ou « voir » ; le bandeau de jours de la composition peut reprendre `SemaineIso` et le composant `EtatCreneau` ; la fiche plat peut être ouverte de la même façon (lien `data-turbo-frame="fiche-plat"` dans un élément `data-controller="fiche-plat"`).
+  - Les liens des menus portent toujours la période choisie (`?periode=`), même quand c'est la période par défaut.
+  - Les tests tournent sans mode debug (`APP_DEBUG=0`) : le collecteur de requêtes de Doctrine n'y est pas disponible ; l'absence de N+1 se vérifie en contrôlant que les relations sont chargées.
 
 ### 2026-12-11 · Revue de F4.1 Accueil client · Claude
 

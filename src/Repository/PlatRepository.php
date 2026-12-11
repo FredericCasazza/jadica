@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\CategoriePlat;
+use App\Entity\Etablissement;
 use App\Entity\Plat;
 use App\Entity\PlatRepas;
 use App\Entity\Repas;
@@ -108,11 +109,34 @@ class PlatRepository extends ServiceEntityRepository
     }
 
     /**
-     * Charge en une requête les allergènes des plats donnés (une jointure de collection ne se pagine pas avec la liste).
-     *
-     * @param list<Plat> $plats
+     * Menus du client (F4.2, D-2) : ce plat est-il proposé dans un repas publié d'une période active (RG-19), servi à
+     * cet établissement ? Sinon, sa fiche n'est pas montrée au client.
      */
-    private function chargerAllergenes(array $plats): void
+    public function estProposeA(Plat $plat, Etablissement $etablissement): bool
+    {
+        return null !== $this->getEntityManager()->createQueryBuilder()
+            ->select('propose.id')
+            ->from(PlatRepas::class, 'propose')
+            ->join('propose.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->where('propose.plat = :plat')
+            ->andWhere('repas.publie = true')
+            ->andWhere('periode.actif = true')
+            ->andWhere(':etablissement MEMBER OF repas.etablissements')
+            ->setParameter('plat', $plat)
+            ->setParameter('etablissement', $etablissement)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * Charge en une requête les allergènes des plats donnés (une jointure de collection ne se pagine pas avec la liste ;
+     * menus du client, F4.2 : elle multiplierait les lignes de la semaine).
+     *
+     * @param array<Plat> $plats
+     */
+    public function chargerAllergenes(array $plats): void
     {
         if ([] === $plats) {
             return;

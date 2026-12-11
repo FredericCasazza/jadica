@@ -2,22 +2,14 @@
     Accueil du client (F4.1). Maquette : #client-accueil, sans prix, plateaux, retrait ni « Derniers repas » (F4.5).
     Variables : AccueilClient::construire() (maintenant, salutation, prochaineCommande, platsChoisis, illustration,
     prochaineCloture, lundi, semaine, notifications).
-    Décision de F4.1 : les pages des menus (F4.2), de la composition (F4.3) et du détail d'une commande (F4.5)
-    n'existent pas encore ; leurs actions sont affichées sans lien (aria-disabled) et seront reliées par ces
-    fonctionnalités.
+    Décision de F4.1 : les pages de la composition (F4.3) et du détail d'une commande (F4.5) n'existent pas encore ;
+    leurs actions sont affichées sans lien (aria-disabled) et seront reliées par ces fonctionnalités. Les menus (F4.2)
+    sont reliés.
 #}
 {% extends 'espaces/client.html.twig' %}
 
 {% set rubrique = 'accueil' %}
 {% set demain = maintenant|date_modify('+1 day')|date('Y-m-d') %}
-{% set tags = {
-    sans_menu: {classe: 'none', icone: null},
-    a_commander: {classe: 'open', icone: null},
-    brouillon: {classe: 'cart', icone: 'bag'},
-    commande: {classe: 'ok', icone: 'check'},
-    clos: {classe: 'none', icone: null},
-    passe: {classe: 'none', icone: null},
-} %}
 
 {% macro jourRelatif(date, maintenant, demain) -%}
     {%- if date|date('Y-m-d') == maintenant|date('Y-m-d') -%}{{ 'accueil.aujourdhui'|trans }}
@@ -64,7 +56,7 @@
                         <p class="eyebrow">{{ 'accueil.prochain_repas'|trans }}</p>
                         <h2 id="prochain-repas">{{ 'accueil.aucun_repas_titre'|trans }}</h2>
                         <p>{{ 'accueil.aucun_repas_texte'|trans }}</p>
-                        <span class="btn light inactif" aria-disabled="true">{{ 'accueil.voir_menus'|trans }}</span>
+                        <twig:Lien href="{{ path('client_menus') }}" variante="light">{{ 'accueil.voir_menus'|trans }}</twig:Lien>
                     </div>
                 </article>
             {% endif %}
@@ -96,6 +88,7 @@
         <div class="sec-head">
             <h2 id="cette-semaine">{{ 'accueil.cette_semaine'|trans }}</h2>
             <p class="muted">{{ 'accueil.semaine_du'|trans({'%date%': lundi|format_date(pattern: 'd MMMM', locale: 'fr')}) }}</p>
+            <twig:Lien href="{{ path('client_menus') }}" iconeApres="right">{{ 'accueil.tous_les_menus'|trans }}</twig:Lien>
         </div>
         <ul class="week-strip" tabindex="0" aria-labelledby="cette-semaine">
             {% for jour in semaine %}
@@ -103,10 +96,9 @@
                     <span class="dt-d">{{ jour.date|format_date(pattern: 'EEE', locale: 'fr')|trim('.')|capitalize }}<span class="sr-only"> {{ jour.date|format_date(pattern: 'd MMMM', locale: 'fr') }}</span></span>
                     <span class="dt-n" aria-hidden="true">{{ jour.date|date('j') }}</span>
                     {% for creneau in jour.creneaux %}
-                        {% set tag = tags[creneau.etat.value] %}
                         <span class="dt-s">
                             <small>{{ creneau.periode.libelle }}</small>
-                            <span class="tag {{ tag.classe }}">{% if tag.icone %}<twig:Icone nom="{{ tag.icone }}" taille="13" />{% endif %}{{ creneau.etat|trans }}</span>
+                            <twig:EtatCreneau :etat="creneau.etat" />
                         </span>
                     {% else %}
                         <span class="dt-s"><span class="tag none">{{ 'accueil.etat.sans_menu'|trans }}</span></span>

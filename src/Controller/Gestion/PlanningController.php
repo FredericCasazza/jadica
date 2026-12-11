@@ -11,6 +11,7 @@ use App\Security\Voter\GestionVoter;
 use App\Service\DuplicationRepas;
 use App\Service\MessagesDuplication;
 use App\Service\PlanningSemaine;
+use App\Service\SemaineIso;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,9 +42,7 @@ final class PlanningController extends AbstractController
     #[Route('/gestion/planning', name: 'gestion_planning', methods: ['GET'])]
     public function semaineCourante(PlanningSemaine $planning, #[MapQueryParameter] ?int $etablissement = null): Response
     {
-        $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
-
-        return $this->afficher($planning, $this->lundi((int) $aujourdhui->format('o'), (int) $aujourdhui->format('W')), $etablissement);
+        return $this->afficher($planning, SemaineIso::lundiDe($this->horloge->now()), $etablissement);
     }
 
     #[Route('/gestion/planning/{annee<\d{4}>}-S{semaine<\d{1,2}>}', name: 'gestion_planning_semaine', methods: ['GET'])]
@@ -88,18 +87,17 @@ final class PlanningController extends AbstractController
             $this->addFlash('info', $avertissement);
         }
 
-        return $this->redirectToRoute('gestion_planning_semaine', ['annee' => (int) $cible->format('o'), 'semaine' => (int) $cible->format('W')]);
+        return $this->redirectToRoute('gestion_planning_semaine', SemaineIso::parametres($cible));
     }
 
     private function afficher(PlanningSemaine $planning, \DateTimeImmutable $lundi, ?int $etablissement): Response
     {
         $filtre = null === $etablissement ? null : $this->etablissements->find($etablissement);
         $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU))->setTime(0, 0);
-        $ecart = (int) round(($lundi->getTimestamp() - $aujourdhui->modify('monday this week')->getTimestamp()) / (7 * 86400));
 
         return $this->render('gestion/planning/semaine.html.twig', [
             'lundi' => $lundi,
-            'ecart' => $ecart,
+            'ecart' => SemaineIso::ecart($lundi, $aujourdhui),
             'aujourdhui' => $aujourdhui->format('Y-m-d'),
             'precedente' => $lundi->modify('-7 days'),
             'suivante' => $lundi->modify('+7 days'),
@@ -113,11 +111,6 @@ final class PlanningController extends AbstractController
     /** Lundi d'une semaine ISO, heure de Paris ; une semaine qui n'existe pas (00, 54, 53 d'une année qui n'en a que 52) : 404. */
     private function lundi(int $annee, int $semaine): \DateTimeImmutable
     {
-        $lundi = new \DateTimeImmutable('today', new \DateTimeZone(Kernel::FUSEAU))->setISODate($annee, $semaine);
-        if ($lundi->format('o-W') !== \sprintf('%d-%02d', $annee, $semaine)) {
-            throw $this->createNotFoundException('Semaine inexistante.');
-        }
-
-        return $lundi;
+        return SemaineIso::lundi($annee, $semaine) ?? throw $this->createNotFoundException('Semaine inexistante.');
     }
 }

@@ -1,0 +1,17 @@
+{#
+    État d'un créneau pour le client (EtatCreneau) : accueil, bandeau « Cette semaine » (F4.1) ; menus de la semaine (F4.2).
+    Maquette : .tag (slotTag).
+#}
+{% props etat %}
+{% set apparence = {
+    sans_menu: {classe: 'none', icone: null},
+    a_commander: {classe: 'open', icone: null},
+    brouillon: {classe: 'cart', icone: 'bag'},
+    commande: {classe: 'ok', icone: 'check'},
+    clos: {classe: 'none', icone: null},
+    passe: {classe: 'none', icone: null},
+}[etat.value] %}
+<span {{ attributes.defaults({class: 'tag ' ~ apparence.classe}) }}>
+    {%- if apparence.icone %}<twig:Icone nom="{{ apparence.icone }}" taille="13" />{% endif -%}
+    {{ etat|trans }}
+</span>

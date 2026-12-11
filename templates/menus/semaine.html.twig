@@ -1,0 +1,187 @@
+{#
+    Menus de la semaine du client (F4.2). Maquette : #client-menus, sans prix ni jours sans service.
+    Grille semaine × catégories pour une période (vue « semaine ») ou liste des jours (vue « jour », décision de F4.2) ;
+    sur mobile, la grille défile horizontalement, la colonne des catégories reste visible (décision de F4.2).
+    Un plat ouvre sa fiche dans un dialogue (Turbo Frame « fiche-plat », contrôleur Stimulus fiche-plat), ou seule sans
+    JavaScript. Les actions d'un jour (composer, modifier, voir) mèneront à la composition (F4.3) : affichées sans lien
+    d'ici là (aria-disabled), comme sur l'accueil (décision de F4.1).
+    Variables : vue, et MenusSemaine::construire() (maintenant, lundi, ecart, suivante, periodes, periode, jours,
+    categories, alertes, allergenesSignales, vide).
+#}
+{% extends 'espaces/client.html.twig' %}
+
+{% set rubrique = 'menus' %}
+{% set semaineDu = 'menus.semaine_du'|trans({'%date%': lundi|format_date(pattern: 'd MMMM y', locale: 'fr')}) %}
+{% set filtres = (periode ? {periode: periode.id} : {})|merge(vue != 'semaine' ? {vue: vue} : {}) %}
+
+{% macro lienSemaine(lundi, filtres) -%}
+    {{ path('client_menus_semaine', {annee: lundi|date('o'), semaine: lundi|date('W') * 1}|merge(filtres)) }}
+{%- endmacro %}
+
+{% macro plat(propose, alertes) %}
+    {% set plat = propose.plat %}
+    {% set signales = alertes[plat.id] ?? [] %}
+    <a class="dl{{ propose.platDuJour ? ' pdj' : '' }}{{ signales is not empty ? ' signale' : '' }}" href="{{ path('client_menus_plat', {id: plat.id}) }}" data-turbo-frame="fiche-plat" data-action="fiche-plat#ouvrir">
+        <span class="dl-pic"><twig:VisuelPlat :plat="plat" decoratif /></span>
+        <span class="dl-name">
+            {%- if propose.platDuJour %}<span class="pdj-mark">{{ 'menus.plat_du_jour'|trans }}</span>{% endif -%}
+            {{ plat.libelle }}
+            {%- if signales is not empty -%}
+                <twig:Icone nom="alert" taille="13" class="wa" />
+                <span class="sr-only">{{ 'menus.contient'|trans({'%allergenes%': signales|map(a => a.libelle|lower)|join(', ')}) }}</span>
+            {%- endif -%}
+            {%- if plat.labels is not empty -%}
+                <span class="dl-labs">{% for label in plat.labels %}<twig:Etiquette label="{{ label.value }}" />{% endfor %}</span>
+            {%- endif -%}
+        </span>
+    </a>
+{% endmacro %}
+
+{% macro action(jour) %}
+    {% if jour.action %}
+        <span class="btn sm {{ jour.action == 'composer' ? 'primary' : 'ghost' }} inactif" aria-disabled="true">
+            {{- ('menus.action.' ~ jour.action)|trans -}}
+            <span class="sr-only"> {{ jour.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr') }}</span>
+        </span>
+    {% endif %}
+{% endmacro %}
+
+{% block title %}{{ 'menus.titre'|trans }} · {{ semaineDu }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="wrap page-head">
+        <div>
+            <h1>{{ 'menus.titre'|trans }}</h1>
+            <p class="muted">{{ semaineDu }} · {{ app.user.etablissement.libelle }}</p>
+        </div>
+        <div class="tools">
+            <nav class="weeknav" aria-label="{{ 'menus.changer_semaine'|trans }}">
+                {% if ecart > 0 %}
+                    <a class="icon-btn" href="{{ _self.lienSemaine(lundi|date_modify('-7 days'), filtres) }}" title="{{ 'menus.precedente'|trans }}"><twig:Icone nom="left" /><span class="sr-only">{{ 'menus.precedente'|trans }}</span></a>
+                {% endif %}
+                {% set libelleSemaine %}
+                    {%- if ecart == 0 %}{{ 'menus.cette_semaine'|trans }}
+                    {%- elseif ecart == 1 %}{{ 'menus.semaine_prochaine'|trans }}
+                    {%- else %}{{ 'menus.dans'|trans({'%count%': ecart}) }}{% endif -%}
+                {% endset %}
+                {% if ecart == 0 %}
+                    <span class="wk-l" aria-current="page">{{ libelleSemaine }}</span>
+                {% else %}
+                    <a class="btn ghost sm" href="{{ path('client_menus', filtres) }}" title="{{ 'menus.revenir'|trans }}">{{ libelleSemaine }}</a>
+                {% endif %}
+                {% if suivante %}
+                    <a class="icon-btn" href="{{ _self.lienSemaine(lundi|date_modify('+7 days'), filtres) }}" title="{{ 'menus.suivante'|trans }}"><twig:Icone nom="right" /><span class="sr-only">{{ 'menus.suivante'|trans }}</span></a>
+                {% endif %}
+            </nav>
+            {% if periodes|length > 1 %}
+                <nav class="seg" aria-label="{{ 'menus.periodes'|trans }}">
+                    {% for unePeriode in periodes %}
+                        <a href="{{ _self.lienSemaine(lundi, filtres|merge({periode: unePeriode.id})) }}"{% if unePeriode == periode %} class="on" aria-current="page"{% endif %}>{{ unePeriode.libelle }}</a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
+            <nav class="seg" aria-label="{{ 'menus.affichage'|trans }}">
+                {% for uneVue, icone in {semaine: 'grid', jour: 'rows'} %}
+                    <a href="{{ _self.lienSemaine(lundi, filtres|filter((valeur, cle) => cle != 'vue')|merge(uneVue != 'semaine' ? {vue: uneVue} : {})) }}"{% if uneVue == vue %} class="on" aria-current="page"{% endif %}><twig:Icone nom="{{ icone }}" taille="15" />{{ ('menus.vue.' ~ uneVue)|trans }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+    </div>
+
+    {% if vide %}
+        <div class="wrap">
+            <twig:EtatVide icone="cal" titre="{{ 'menus.vide_titre'|trans }}" texte="{{ 'menus.vide_texte'|trans }}">
+                {% if ecart != 0 %}
+                    <twig:Lien href="{{ path('client_menus', filtres) }}" variante="ghost">{{ 'menus.revenir'|trans }}</twig:Lien>
+                {% endif %}
+            </twig:EtatVide>
+        </div>
+    {% else %}
+        {% if allergenesSignales is not empty %}
+            <p class="note wrap">
+                <twig:Icone nom="alert" taille="16" />
+                <span>{{ 'menus.note.debut'|trans }} <b>{{ allergenesSignales|map(a => a.libelle|lower)|join(', ') }}</b> {{ 'menus.note.fin'|trans }} <a href="{{ path('compte') }}">{{ 'menus.note.profil'|trans }}</a>.</span>
+            </p>
+        {% endif %}
+
+        <div class="wrap" data-controller="fiche-plat">
+            {% if vue == 'semaine' %}
+                <div class="menu-scroll" tabindex="0" role="region" aria-labelledby="menu-legende">
+                    <table class="menu-card">
+                        <caption id="menu-legende" class="sr-only">{{ 'menus.legende_grille'|trans({'%periode%': periode.libelle|lower, '%semaine%': semaineDu}) }}</caption>
+                        <thead>
+                            <tr>
+                                <td class="mc-corner"></td>
+                                {% for jour in jours %}
+                                    <th scope="col" class="mc-day{{ jour.aujourdhui ? ' today' : '' }}"{% if jour.aujourdhui %} aria-current="date"{% endif %}>
+                                        <span class="mc-dn">{{ jour.date|format_date(pattern: 'EEE', locale: 'fr')|trim('.')|capitalize }}<span class="sr-only"> {{ jour.date|format_date(pattern: 'd MMMM', locale: 'fr') }}</span></span>
+                                        <span class="mc-num" aria-hidden="true">{{ jour.date|date('j') }}</span>
+                                        <twig:EtatCreneau :etat="jour.etat" />
+                                    </th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ligne in categories %}
+                                <tr>
+                                    <th scope="row" class="mc-cat">{{ ligne.categorie.libelle }}</th>
+                                    {% for proposes in ligne.plats %}
+                                        <td class="mc-cell">
+                                            {% for propose in proposes %}{{ _self.plat(propose, alertes) }}{% endfor %}
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td class="mc-cat"></td>
+                                {% for jour in jours %}<td class="mc-act">{{ _self.action(jour) }}</td>{% endfor %}
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            {% else %}
+                <div class="menu-list">
+                    {% for jour in jours %}
+                        <article class="ml-day{{ jour.aujourdhui ? ' today' : '' }}" aria-labelledby="jour-{{ loop.index }}"{% if jour.aujourdhui %} aria-current="date"{% endif %}>
+                            <header>
+                                <div>
+                                    <h2 id="jour-{{ loop.index }}">{{ jour.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }}</h2>
+                                    <twig:EtatCreneau :etat="jour.etat" />
+                                </div>
+                                {{ _self.action(jour) }}
+                            </header>
+                            {% if jour.repas %}
+                                {% for ligne in categories %}
+                                    {% set proposes = ligne.plats[loop.parent.loop.index0] %}
+                                    {% if proposes is not empty %}
+                                        <div class="ml-row">
+                                            <h3>{{ ligne.categorie.libelle }}</h3>
+                                            <div>{% for propose in proposes %}{{ _self.plat(propose, alertes) }}{% endfor %}</div>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                <p class="muted pad">{{ 'menus.pas_de_menu'|trans }}</p>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <p class="legend">
+                <span class="pdj-mark">{{ 'menus.plat_du_jour'|trans }}</span> {{ 'menus.legende.plat_du_jour'|trans }} ·
+                <twig:Icone nom="leaf" taille="13" class="vg" /> {{ 'label_plat.vegetarien'|trans|lower }} ·
+                <twig:Icone nom="alert" taille="13" class="wa" /> {{ 'menus.legende.allergene'|trans }} ·
+                {{ 'menus.legende.fiche'|trans }}
+            </p>
+
+            <dialog class="modal fiche-dialog" data-fiche-plat-target="dialogue" aria-label="{{ 'menus.fiche'|trans }}">
+                <button type="button" class="x" data-action="fiche-plat#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+                <turbo-frame id="fiche-plat" data-fiche-plat-target="cadre"></turbo-frame>
+                <template data-fiche-plat-target="chargement"><twig:Squelette lignes="4" /></template>
+            </dialog>
+        </div>
+    {% endif %}
+{% endblock %}

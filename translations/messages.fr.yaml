@@ -12,6 +12,8 @@ navigation:
     principale: Navigation principale
     accueil: Accueil
     accueil_court: Accueil
+    menus: Menus
+    menus_court: Menus
     compte: Mon compte
     compte_court: Compte
 
@@ -306,6 +308,7 @@ accueil:
     aucun_repas_titre: Aucun repas commandé pour les prochains jours
     aucun_repas_texte: Consultez les menus pour réserver votre repas.
     voir_menus: Voir les menus
+    tous_les_menus: Tous les menus
     prochaine_cloture: Prochaine clôture
     commandes_jusqua: 'Commandes acceptées jusqu''au %date%.'
     plat_du_jour: Plat du jour
@@ -323,6 +326,43 @@ accueil:
         commande: Commandé
         clos: Clos
         passe: Passé
+
+menus:
+    titre: Menus de la semaine
+    semaine_du: Semaine du %date%
+    changer_semaine: Changer de semaine
+    precedente: Semaine précédente
+    suivante: Semaine suivante
+    cette_semaine: Cette semaine
+    semaine_prochaine: Semaine prochaine
+    dans: '{1} Dans 1 semaine|]1,Inf[ Dans %count% semaines'
+    revenir: Revenir à cette semaine
+    periodes: Période
+    affichage: Affichage
+    vue:
+        semaine: Semaine
+        jour: Jour
+    vide_titre: Menus pas encore publiés
+    vide_texte: Les menus de votre établissement pour cette période s'afficheront ici dès leur publication.
+    note:
+        debut: Les plats contenant
+        fin: sont signalés, selon les préférences de
+        profil: votre profil
+    legende_grille: 'Menus du %periode%, %semaine% : un jour par colonne, une catégorie de plats par ligne.'
+    plat_du_jour: Plat du jour
+    contient: '(contient %allergenes%, signalé dans votre profil)'
+    pas_de_menu: Pas de menu ce jour.
+    action:
+        composer: Composer
+        modifier: Modifier
+        voir: Voir
+    legende:
+        plat_du_jour: recommandé par le chef
+        allergene: allergène signalé
+        fiche: Choisissez un plat pour voir sa composition.
+    fiche: Fiche du plat
+    retour: Retour aux menus
+    signale: 'Contient %allergenes%, signalé dans votre profil.'
 
 compte_a_rebours:
     jours: 'dans %j% j %h% h'

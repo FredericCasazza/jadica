@@ -69,7 +69,7 @@ final readonly class AccueilClient
             $platsChoisis = self::ordonner($prochaineCommande->getPlatsChoisis()->toArray());
         }
 
-        $lundi = $maintenant->setTime(0, 0)->modify('monday this week');
+        $lundi = SemaineIso::lundiDe($maintenant);
 
         return [
             'maintenant' => $maintenant,
@@ -136,10 +136,8 @@ final readonly class AccueilClient
     {
         $dimanche = $lundi->modify('+6 days');
         $repasParCase = [];
-        foreach ($this->repas->trouverSemaine($lundi, $utilisateur->getEtablissement()) as $repas) {
-            if ($repas->isPublie()) {
-                $repasParCase[RepasRepository::cleCase($repas->getDate() ?? throw new \LogicException('Repas sans date.'), (int) $repas->getPeriode()?->getId())] = $repas;
-            }
+        foreach ($this->repas->trouverSemaine($lundi, $utilisateur->getEtablissement(), publies: true) as $repas) {
+            $repasParCase[RepasRepository::cleCase($repas->getDate() ?? throw new \LogicException('Repas sans date.'), (int) $repas->getPeriode()?->getId())] = $repas;
         }
         $commandeParRepas = [];
         foreach ($this->commandes->trouverDeLUtilisateurEntre($utilisateur, $lundi, $dimanche) as $commande) {

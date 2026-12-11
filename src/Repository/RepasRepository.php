@@ -119,11 +119,12 @@ class RepasRepository extends ServiceEntityRepository
     /**
      * Planning (F3.8) et duplication d'une semaine : repas du lundi au dimanche, par date puis dans l'ordre des périodes,
      * avec leur période, leurs établissements, leurs plats proposés, les fiches et leurs catégories, en une requête.
-     * Filtré, seulement les repas servis à cet établissement (tous leurs établissements restent chargés).
+     * Filtré, seulement les repas servis à cet établissement (tous leurs établissements restent chargés). $publies :
+     * seulement les repas publiés (accueil et menus du client, F4.1 et F4.2).
      *
      * @return list<Repas>
      */
-    public function trouverSemaine(\DateTimeImmutable $lundi, ?Etablissement $etablissement = null): array
+    public function trouverSemaine(\DateTimeImmutable $lundi, ?Etablissement $etablissement = null, bool $publies = false): array
     {
         $requete = $this->createQueryBuilder('repas')
             ->addSelect('periode', 'servi', 'propose', 'plat', 'categorie')
@@ -142,6 +143,9 @@ class RepasRepository extends ServiceEntityRepository
             ->addOrderBy('servi.libelle');
         if (null !== $etablissement) {
             $requete->andWhere(':etablissement MEMBER OF repas.etablissements')->setParameter('etablissement', $etablissement);
+        }
+        if ($publies) {
+            $requete->andWhere('repas.publie = true');
         }
 
         /** @var list<Repas> $repas */
@@ -213,6 +217,26 @@ class RepasRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
 
         return $repas;
+    }
+
+    /**
+     * Menus du client (F4.2, décision : « Semaine suivante » tant qu'il reste un menu plus loin) : un repas publié d'une
+     * période active (RG-19), proposé à cet établissement, a-t-il lieu après cette date ?
+     */
+    public function existePublieApres(Etablissement $etablissement, \DateTimeImmutable $date): bool
+    {
+        return null !== $this->createQueryBuilder('repas')
+            ->select('repas.id')
+            ->join('repas.periode', 'periode')
+            ->where('repas.publie = true')
+            ->andWhere('periode.actif = true')
+            ->andWhere('repas.date > :date')
+            ->andWhere(':etablissement MEMBER OF repas.etablissements')
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->setParameter('etablissement', $etablissement)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     /**

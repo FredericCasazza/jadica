@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F5.1** : Liste des commandes |
-| Fonctionnalité suivante, **à réaliser** | **F5.2** : Synthèse de production |
+| Dernière fonctionnalité terminée, **à vérifier** | **F5.2** : Synthèse de production |
+| Fonctionnalité suivante, **à réaliser** | **F5.3** : Impression et exports |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -868,14 +868,16 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F5.1) : (1) pas de recherche globale dans l'en-tête de la gestion (point ouvert du §13 laissé ouvert) ; (2) filtre de date à la semaine seulement, sans choix du jour ; (3) pas d'onglet « Modifications & annulations » (absent du document) ; (4) onglet « Synthèse de production » affiché sans lien jusqu'à F5.2 ; (5) filtres de période et d'établissement limités aux actifs (RG-19) : les commandes d'un établissement désactivé restent sous « Tous les établissements ».
 - **Fait aussi** (validé à l'analyse) : accès chefs et administrateurs (`GestionVoter::ACCES`), détail aussi par `CommandeVoter::VOIR` ; entrée « Commandes » dans le groupe « Activité » de la barre latérale, visible du chef ; URL de semaine `/gestion/commandes/{annee}-S{semaine}` comme le planning (404 pour une semaine inexistante), flèches et composant `AllerASemaine` sans limite (`?date=`, date invalide : semaine en cours) ; filtres en GET (`FiltreCommandes`, `FiltreCommandesType`, valeurs inconnues ignorées) ; recherche : un numéro (« 9006 », « #9006 », « n° 9006 ») cherche cette commande seulement, sinon convive (« prénom nom » ou « nom prénom ») ou intitulé d'un plat choisi (sous-requête : tous les plats de la commande restent chargés) ; statut en boutons avec compteurs (Tous, Brouillons, Validées, Annulées ; une requête) ; tri par repas (date, période), puis nom et prénom ; colonnes N°, convive et remarque, établissement de la commande (RG-6), date et période, composition dans l'ordre des catégories, statut (`EtatCommande` : « Non validée à temps », mention « Menu retiré ») ; cartes sur mobile (`.tbl.stack`) ; en-tête « N commandes · N validées » ; états vides ; détail en lecture seule dans un dialogue (Turbo Frame `detail-commande`) ou seul : convive et e-mail, corps partagé avec « Mes commandes » (`commandes/_detail.html.twig`, `MesCommandes::detailDe()`) ; service `ListeCommandes` ; `CommandeRepository::rechercherPourLaGestion()`, `compterParStatutPourLaGestion()`, `trouverPourLaGestion()` ; les notifications `commande_validee` et `commande_annulee` mènent au détail (`Notificateur::notifierCommande()`) ; pas de migration.
 
-#### F5.2 ⬜ Synthèse de production
+#### F5.2 ✅ Synthèse de production
 
 - **Dépend de** : F5.1
 - **URL** : `/gestion/production`
 - **Écran maquette** : `#gestion-commandes`, « Synthèse de production »
 - **Description** : pour une date, une période et un ou tous les établissements : quantités par plat, groupées par catégorie, total par établissement et total général ; liste nominative (convive, plats, remarque) triée par nom puis prénom. Présentation « bon de cuisine ».
 - **Règles** : RG-11.
-- **Critères** : [ ] les totaux correspondent à la somme des commandes validées ; [ ] les remarques sont visibles dans la liste nominative.
+- **Critères** : [x] les totaux correspondent à la somme des commandes validées (quantités et couverts calculés sur les mêmes commandes que la liste nominative) ; [x] les remarques sont visibles dans la liste nominative.
+- **Décisions** (responsable du projet, analyse de F5.2) : (1) les commandes validées d'un menu retiré (repas dépublié, retiré à l'établissement de la commande, période suspendue) ne sont pas comptées, mais signalées par un encadré avec un lien vers les commandes validées de la semaine (point ouvert du §13, résolu) ; (2) période facultative : « Toutes les périodes » par défaut, un bon de cuisine par période du jour ; (3) total exprimé en « couverts » (une commande validée = un couvert), sans plateaux.
+- **Fait aussi** (validé à l'analyse) : accès chefs et administrateurs (`GestionVoter::ACCES`) ; filtres en GET (`?date=AAAA-MM-JJ&periode=…&etablissement=…`, `FiltreProduction`, `FiltreProductionType`), aujourd'hui (heure de Paris) par défaut, date invalide ou valeurs inconnues ignorées, périodes et établissements actifs seulement (RG-19) ; flèches jour précédent et suivant, libellé « Aujourd'hui », « Demain », « Hier », « Revenir à aujourd'hui » ; onglets reliés dans les deux sens avec la liste des commandes (F5.1 : aujourd'hui pour la semaine en cours, sinon le lundi ; période et établissement gardés) ; service `SyntheseProduction` et `CommandeRepository::trouverValideesPourLaProduction()` (une requête, sans N+1) ; bon de cuisine de la maquette (`.prod`, `.prod-t`) : plats par catégorie (ordre des positions), puis par quantité décroissante, une colonne par établissement de commande (RG-6) et un total, ligne « Couverts » ; liste nominative (convive, établissement, plats, remarque) triée par nom puis prénom, en cartes sur mobile ; volet « remarques des convives » de la maquette remplacé par la colonne « Remarque » ; état vide ; `ListeDeChoix` partagé avec `FiltreCommandesType` ; pas de migration.
 
 #### F5.3 ⬜ Impression et exports
 
@@ -966,7 +968,6 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | --- | --- |
 | F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
-| F5.2 | Depuis F3.6, un repas dépublié garde ses commandes (validées comprises), que leurs convives peuvent encore annuler. Faut-il les compter dans la synthèse de production (RG-11 ne regarde que le statut « validée ») ? « Mes commandes » les affiche avec la mention « Menu retiré » (décision de F4.5). |
 | F5.4 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 (décision de l'analyse : la recherche de la liste des commandes suffit pour l'instant) ; à revoir avec le tableau de bord. |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
@@ -993,6 +994,21 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-11 · F5.2 Synthèse de production · Claude
+
+- **Réalisé** :
+  - `Gestion\ProductionController` : `GET /gestion/production` (`?date=`, `?periode=`, `?etablissement=`), accès `GestionVoter::ACCES`.
+  - Filtres `FiltreProduction` et `FiltreProductionType` (GET sans préfixe) ; `ListeDeChoix` (choix d'entités en chaînes) extrait de `FiltreCommandesType` et partagé.
+  - Service `SyntheseProduction` : commandes validées du jour (RG-11) groupées par période ; menus retirés exclus et comptés (`MesCommandes::menuRetire()`) ; quantités par catégorie, plat et établissement de la commande (RG-6) ; couverts ; liste nominative. `CommandeRepository::trouverValideesPourLaProduction()` (une requête avec toutes les associations).
+  - Gabarit `gestion/production/synthese.html.twig` (bon de cuisine de la maquette, liste nominative en cartes sur mobile) ; styles `.prod`, `.prod-head`, `.big-n`, `.prod-t`, `.prod-convives` dans `gestion.css` ; onglet « Synthèse de production » relié depuis la liste des commandes.
+- **Revue de F5.1** : voir l'entrée « Revue de F5.1 » ci-dessous (commit c1d0c0e) : conforme, aucune correction.
+- **Critères** : remplis et testés (voir F5.2 au §12). Pas de migration.
+- **Tests** : intégration (`CommandeProductionRepositoryTest` : validées seulement, jour, ordre par période puis convive, filtres de période et d'établissement de la commande (RG-6), associations chargées ; `SyntheseProductionTest` : bon complet (couverts, établissements, quantités par catégorie et par établissement, total = somme), liste nominative et remarques, filtres et un bon par période, jour sans commande, menus retirés (dépublié, retiré à l'établissement, période suspendue) exclus et comptés) ; fonctionnels (`GestionProductionTest` : accès (anonyme, client, chef, administrateur), onglets dans les deux sens, tableau et totaux affichés, brouillon non compté, liste nominative, cartes mobiles, filtres conservés par les flèches et les onglets, RG-19, valeurs inconnues et date invalide, état vide, menus retirés signalés, autant de requêtes pour 1 que pour 20 commandes) ; `GestionCommandesTest` : onglet relié. `composer qualite` vert (866 tests).
+- **Vérifié dans le navigateur** (chef, clients et commandes de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : bon de cuisine, liste nominative et encadré des menus retirés sur ordinateur en thème sombre et sur mobile en thème clair. Corrigé en passant : sur mobile, nom et prénom écartés dans la carte du convive, quantités hors de l'écran (largeur minimale de la colonne des plats).
+- **Décisions prises** : voir F5.2 au §12 (le point ouvert du §13 sur les repas dépubliés est retiré). Plats d'une catégorie triés par quantité décroissante (maquette) ; établissements par ordre alphabétique.
+- **Points d'attention pour la suite** :
+  - F5.3 : la feuille d'impression vise `section.prod` (bon et liste nominative) ; `SyntheseProduction::construire()` fournit les données de l'export CSV et du PDF de la synthèse ; `ListeCommandes` et `CommandeRepository::rechercherPourLaGestion()` celles de la liste filtrée (sans pagination à prévoir).
+  - Les commandes validées d'un menu retiré n'apparaissent que dans la liste des commandes (F5.1), qui ne sait pas filtrer sur « Menu retiré » : le lien de l'encadré mène aux commandes validées de la semaine.
 ### 2026-12-11 · Revue de F5.1 Liste des commandes · Claude
 
 - **Conforme** : la description, les deux critères et les cinq décisions de F5.1 sont réalisés et testés ; accès chefs et administrateurs (`GestionVoter::ACCES`, détail aussi par `CommandeVoter::VOIR`), RG-6 (filtre sur l'établissement de la commande), RG-19 (filtres limités aux actifs), RG-10 (lecture seule) ; requêtes sans N+1 (`Paginator`, test du nombre de requêtes), recherche échappée, filtres conservés partout, textes traduits. Code fin dans le contrôleur, logique dans `ListeCommandes` et le repository, corps du détail partagé avec « Mes commandes ». Rien hors périmètre. `composer qualite` vert (855 tests).

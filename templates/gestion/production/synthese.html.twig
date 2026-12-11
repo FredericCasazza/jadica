@@ -1,0 +1,142 @@
+{#
+    Synthèse de production (F5.2). Maquette : #gestion-commandes, « Synthèse de production » (.prod, .prod-t), sans
+    plateaux ni paniers repas (hors périmètre), sans impression ni export (F5.3). Remarques dans la liste nominative
+    (critère) plutôt que dans le volet « remarques des convives » de la maquette.
+    Onglets « Liste des commandes » (F5.1) et « Synthèse de production » ; jour (flèches, champ date), période et
+    établissement en GET ; commandes validées d'un menu retiré signalées (décision de F5.2) ; un bon de cuisine par
+    période : quantités par plat, groupées par catégorie, par établissement et au total, puis la liste nominative.
+    Variables : filtres (formulaire GET), filtre (valeurs choisies), jour, ecart (jours depuis aujourd'hui),
+    SyntheseProduction::construire() (bons, couverts, retirees).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'commandes' %}
+{% set parametres = filtre.versParametres %}
+{% set jourLong = jour|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize %}
+{% set veille = jour|date_modify('-1 day') %}
+{% set lendemain = jour|date_modify('+1 day') %}
+
+{% block title %}{{ 'production.titre'|trans }} · {{ jourLong }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'commande_gestion.titre'|trans }}</h1>
+            <p class="muted">{{ jourLong }} · {{ 'production.couverts'|trans({'%count%': couverts}) }}</p>
+        </div>
+    </div>
+
+    <nav class="tabs" aria-label="{{ 'commande_gestion.onglets'|trans }}">
+        <a href="{{ path('gestion_commandes_semaine', {annee: jour|date('o'), semaine: jour|date('W') * 1}|merge(parametres)) }}">{{ 'commande_gestion.onglet_liste'|trans }}</a>
+        <a href="{{ path('gestion_production', {date: jour|date('Y-m-d')}|merge(parametres)) }}" class="on" aria-current="page">{{ 'commande_gestion.onglet_synthese'|trans }}</a>
+    </nav>
+
+    <div class="filters planning-filtres">
+        <div class="weeknav">
+            <a class="icon-btn" href="{{ path('gestion_production', {date: veille|date('Y-m-d')}|merge(parametres)) }}" title="{{ 'production.veille'|trans }}"><twig:Icone nom="left" /><span class="sr-only">{{ 'production.veille'|trans }}</span></a>
+            <span class="wk-l">
+                {%- if ecart == 0 %}{{ 'production.aujourdhui'|trans }}
+                {%- elseif ecart == 1 %}{{ 'production.demain'|trans }}
+                {%- elseif ecart == -1 %}{{ 'production.hier'|trans }}
+                {%- else %}{{ jour|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }}{% endif -%}
+            </span>
+            <a class="icon-btn" href="{{ path('gestion_production', {date: lendemain|date('Y-m-d')}|merge(parametres)) }}" title="{{ 'production.lendemain'|trans }}"><twig:Icone nom="right" /><span class="sr-only">{{ 'production.lendemain'|trans }}</span></a>
+            {% if ecart != 0 %}
+                <twig:Lien href="{{ path('gestion_production', parametres) }}" taille="sm">{{ 'production.revenir'|trans }}</twig:Lien>
+            {% endif %}
+        </div>
+        {{ form_start(filtres, {action: path('gestion_production'), attr: {class: 'filters-recherche production-filtres', 'aria-label': 'production.filtre.titre'|trans}}) }}
+            <label for="{{ filtres.date.vars.id }}" class="sr-only">{{ 'production.filtre.jour'|trans }}</label>
+            {{ form_widget(filtres.date, {value: jour|date('Y-m-d')}) }}
+            {{ form_widget(filtres.periode, {attr: {'aria-label': 'production.filtre.periode'|trans}}) }}
+            {{ form_widget(filtres.etablissement, {attr: {'aria-label': 'production.filtre.etablissement'|trans}}) }}
+            <twig:Bouton type="submit" variante="ghost" icone="filter">{{ 'production.filtre.afficher'|trans }}</twig:Bouton>
+        {{ form_end(filtres, {render_rest: false}) }}
+    </div>
+
+    <p class="note"><twig:Icone nom="info" taille="16" /><span>{{ 'production.note'|trans }}</span></p>
+
+    {% if retirees > 0 %}
+        <twig:Alerte ton="hot" class="production-retirees">
+            {{ 'production.retirees'|trans({'%count%': retirees}) }}
+            <a href="{{ path('gestion_commandes_semaine', {annee: jour|date('o'), semaine: jour|date('W') * 1}|merge(parametres)|merge({statut: 'validee'})) }}">{{ 'production.retirees_lien'|trans }}</a>
+        </twig:Alerte>
+    {% endif %}
+
+    {% for bon in bons %}
+        {% set titre = 'bon-' ~ bon.periode.id %}
+        <section class="prod" aria-labelledby="{{ titre }}">
+            <div class="prod-head">
+                <div>
+                    <p class="eyebrow">{{ 'production.bon'|trans }}</p>
+                    <h2 id="{{ titre }}">{{ jour|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }} · {{ bon.periode.libelle }}</h2>
+                </div>
+                <p class="big-n">{{ bon.couverts }}<small> {{ 'production.couverts_unite'|trans({'%count%': bon.couverts}) }}</small></p>
+            </div>
+
+            <div class="scroll">
+                <table class="tbl prod-t">
+                    <caption class="sr-only">{{ 'production.quantites'|trans }} · {{ bon.periode.libelle }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'production.colonne.plat'|trans }}</th>
+                            {% for etablissement in bon.etablissements %}
+                                <th scope="col" class="num">{{ etablissement.libelle }}</th>
+                            {% endfor %}
+                            <th scope="col" class="num tot">{{ 'production.colonne.total'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for groupe in bon.categories %}
+                            <tr class="cat-row"><th scope="colgroup" colspan="{{ bon.etablissements|length + 2 }}">{{ groupe.categorie ? groupe.categorie.libelle : 'production.sans_categorie'|trans }}</th></tr>
+                            {% for ligne in groupe.plats %}
+                                <tr>
+                                    <th scope="row">{{ ligne.plat.libelle }}</th>
+                                    {% for etablissement in bon.etablissements %}
+                                        <td class="num">{% if ligne.parEtablissement[etablissement.id] is defined %}{{ ligne.parEtablissement[etablissement.id] }}{% else %}<span class="muted" aria-hidden="true">–</span><span class="sr-only">0</span>{% endif %}</td>
+                                    {% endfor %}
+                                    <td class="num tot">{{ ligne.total }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                        <tr class="sum-row">
+                            <th scope="row">{{ 'production.colonne.couverts'|trans }}</th>
+                            {% for etablissement in bon.etablissements %}
+                                <td class="num">{{ bon.couvertsParEtablissement[etablissement.id] }}</td>
+                            {% endfor %}
+                            <td class="num tot">{{ bon.couverts }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="prod-sous-titre">{{ 'production.liste_nominative'|trans }}</h3>
+            <table class="tbl dense stack prod-convives">
+                <caption class="sr-only">{{ 'production.liste_nominative'|trans }} · {{ bon.periode.libelle }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'production.colonne.convive'|trans }}</th>
+                        <th scope="col">{{ 'production.colonne.etablissement'|trans }}</th>
+                        <th scope="col">{{ 'production.colonne.plats'|trans }}</th>
+                        <th scope="col">{{ 'production.colonne.remarque'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for convive in bon.convives %}
+                        {% set commande = convive.commande %}
+                        <tr>
+                            <td data-l="{{ 'production.colonne.convive'|trans }}"><span><b>{{ commande.utilisateur.nom }}</b> {{ commande.utilisateur.prenom }}</span></td>
+                            <td data-l="{{ 'production.colonne.etablissement'|trans }}">{{ commande.etablissement.libelle }}</td>
+                            <td data-l="{{ 'production.colonne.plats'|trans }}" class="comp">{{ convive.plats|map(propose => propose.plat.libelle)|join(', ') }}</td>
+                            <td data-l="{{ 'production.colonne.remarque'|trans }}">{% if commande.remarque %}« {{ commande.remarque }} »{% else %}<span class="muted" aria-hidden="true">–</span><span class="sr-only">{{ 'production.sans_remarque'|trans }}</span>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% else %}
+        <div class="panel">
+            <twig:EtatVide icone="plate" titre="{{ 'production.vide_titre'|trans }}" texte="{{ 'production.vide_texte'|trans }}" niveau="2" />
+        </div>
+    {% endfor %}
+{% endblock %}

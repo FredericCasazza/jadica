@@ -1,7 +1,7 @@
 {#
     Liste des commandes (F5.1). Maquette : #gestion-commandes, « Liste des commandes », sans case à cocher ni validation
     en masse (hors périmètre), sans export (F5.3) ni onglet « Modifications & annulations » (décision de F5.1).
-    Onglets « Liste des commandes » et « Synthèse de production » (sans lien jusqu'à F5.2) ; semaine (flèches, « Aller à
+    Onglets « Liste des commandes » et « Synthèse de production » (F5.2) ; semaine (flèches, « Aller à
     la semaine du… ») ; filtres en GET (recherche, période, établissement) ; statut en boutons avec compteurs ; tableau
     paginé (cartes sur mobile, .stack) ; une commande ouvre son détail dans un dialogue (contrôleur Stimulus fiche-plat,
     Turbo Frame « detail-commande »).
@@ -27,8 +27,8 @@
 
     <nav class="tabs" aria-label="{{ 'commande_gestion.onglets'|trans }}">
         <a href="{{ path('gestion_commandes_semaine', semaine) }}" class="on" aria-current="page">{{ 'commande_gestion.onglet_liste'|trans }}</a>
-        {# « Synthèse de production » : reliée par F5.2. #}
-        <a class="inactif" aria-disabled="true">{{ 'commande_gestion.onglet_synthese'|trans }}</a>
+        {# Synthèse de production (F5.2) : aujourd'hui pour la semaine en cours, sinon le lundi ; période et établissement gardés. #}
+        <a href="{{ path('gestion_production', (ecart == 0 ? {} : {date: lundi|date('Y-m-d')})|merge(filtre.versParametres|filter((valeur, cle) => cle in ['periode', 'etablissement']))) }}">{{ 'commande_gestion.onglet_synthese'|trans }}</a>
     </nav>
 
     <div class="filters planning-filtres">

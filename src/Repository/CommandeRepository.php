@@ -497,6 +497,43 @@ class CommandeRepository extends ServiceEntityRepository
     }
 
     /**
+     * Synthèse de production (F5.2) : les commandes **validées** (RG-11) des repas de ce jour, d'une période ou de toutes,
+     * d'un établissement de commande (RG-6) ou de tous, avec le convive, l'établissement de la commande, le repas, sa
+     * période, ses établissements, les plats choisis, leurs fiches et catégories (sans N+1). Triées par période (heure,
+     * position), puis par convive (nom, prénom).
+     *
+     * @return list<Commande>
+     */
+    public function trouverValideesPourLaProduction(\DateTimeImmutable $jour, ?int $periode = null, ?int $etablissement = null): array
+    {
+        $requete = $this->requeteDetaillee()
+            ->addSelect('utilisateur', 'etablissementCommande')
+            ->join('commande.utilisateur', 'utilisateur')
+            ->join('commande.etablissement', 'etablissementCommande')
+            ->where('commande.statut = :validee')
+            ->andWhere('repas.date = :jour')
+            ->setParameter('validee', StatutCommande::Validee)
+            ->setParameter('jour', $jour->setTimezone(new \DateTimeZone(Kernel::FUSEAU)), Types::DATE_IMMUTABLE)
+            ->orderBy('periode.heureDebut')
+            ->addOrderBy('periode.position')
+            ->addOrderBy('periode.id')
+            ->addOrderBy('utilisateur.nom')
+            ->addOrderBy('utilisateur.prenom')
+            ->addOrderBy('commande.id');
+        if (null !== $periode) {
+            $requete->andWhere('repas.periode = :periode')->setParameter('periode', $periode);
+        }
+        if (null !== $etablissement) {
+            $requete->andWhere('commande.etablissement = :etablissementFiltre')->setParameter('etablissementFiltre', $etablissement);
+        }
+
+        /** @var list<Commande> $commandes */
+        $commandes = $requete->getQuery()->getResult();
+
+        return $commandes;
+    }
+
+    /**
      * Liste des commandes de la gestion (F5.1) : une page des commandes des repas de la semaine qui commence à ce lundi,
      * selon les filtres, avec le convive, l'établissement de la commande, le repas, sa période, ses établissements, les
      * plats choisis, leurs fiches et catégories (sans N+1). Triées par repas (date, période), puis par convive (nom,

@@ -513,6 +513,43 @@ commande_gestion:
         composition: Composition
         statut: Statut
 
+production:
+    titre: Synthèse de production
+    couverts: "{0} aucun couvert|{1} 1 couvert|]1,Inf[ %count% couverts"
+    couverts_unite: "{0,1} couvert|]1,Inf[ couverts"
+    aujourdhui: Aujourd'hui
+    demain: Demain
+    hier: Hier
+    veille: Jour précédent
+    lendemain: Jour suivant
+    revenir: Revenir à aujourd'hui
+    note: 'Quantités des commandes validées, par plat et par établissement. Les brouillons non validés ne sont pas servis.'
+    retirees: "{1} 1 commande validée d'un menu retiré (repas dépublié, retiré à l'établissement ou période suspendue) n'est pas comptée.|]1,Inf[ %count% commandes validées d'un menu retiré (repas dépublié, retiré à l'établissement ou période suspendue) ne sont pas comptées."
+    retirees_lien: Voir les commandes validées
+    bon: Bon de cuisine
+    quantites: Quantités par plat
+    liste_nominative: Liste nominative
+    sans_categorie: Sans catégorie
+    sans_remarque: Aucune remarque
+    vide_titre: Rien à produire pour ce jour
+    vide_texte: Aucune commande validée pour cette sélection. Choisissez un autre jour dans les filtres.
+    filtre:
+        titre: Choisir le jour, la période et l'établissement
+        jour: Jour
+        periode: Période
+        toutes_periodes: Toutes les périodes
+        etablissement: Établissement
+        tous_etablissements: Tous les établissements
+        afficher: Afficher
+    colonne:
+        plat: Plat
+        total: Total
+        couverts: Couverts
+        convive: Convive
+        etablissement: Établissement
+        plats: Plats
+        remarque: Remarque
+
 mes_commandes:
     titre: Mes commandes
     servis: '{0} Aucun repas servi ces trois dernières semaines|{1} 1 repas servi ces trois dernières semaines|]1,Inf[ %count% repas servis ces trois dernières semaines'

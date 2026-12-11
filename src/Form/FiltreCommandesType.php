@@ -51,14 +51,14 @@ final class FiltreCommandesType extends AbstractType
                 'label' => 'commande_gestion.filtre.periode',
                 'required' => false,
                 'placeholder' => 'commande_gestion.filtre.toutes_periodes',
-                'choices' => self::choix($periodes, static fn (Periode $p): string => (string) $p->getLibelle(), static fn (Periode $p): string => (string) $p->getId()),
+                'choices' => ListeDeChoix::de($periodes, static fn (Periode $p): string => (string) $p->getLibelle(), static fn (Periode $p): string => (string) $p->getId()),
                 'choice_translation_domain' => false,
             ])
             ->add('etablissement', ChoiceType::class, [
                 'label' => 'commande_gestion.filtre.etablissement',
                 'required' => false,
                 'placeholder' => 'commande_gestion.filtre.tous_etablissements',
-                'choices' => self::choix($etablissements, static fn (Etablissement $e): string => (string) $e->getLibelle(), static fn (Etablissement $e): string => (string) $e->getId()),
+                'choices' => ListeDeChoix::de($etablissements, static fn (Etablissement $e): string => (string) $e->getLibelle(), static fn (Etablissement $e): string => (string) $e->getId()),
                 'choice_translation_domain' => false,
             ])
             ->add('statut', EnumType::class, [
@@ -80,24 +80,5 @@ final class FiltreCommandesType extends AbstractType
     public function getBlockPrefix(): string
     {
         return '';
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param list<T>             $objets
-     * @param callable(T): string $libelle
-     * @param callable(T): string $valeur
-     *
-     * @return array<string, string>
-     */
-    private static function choix(array $objets, callable $libelle, callable $valeur): array
-    {
-        $choix = [];
-        foreach ($objets as $objet) {
-            $choix[$libelle($objet)] = $valeur($objet);
-        }
-
-        return $choix;
     }
 }

@@ -75,8 +75,7 @@ final class GestionCommandesTest extends WebTestCase
         self::assertSelectorTextContains('.g-grp a[aria-current="page"]', 'Commandes');
         self::assertSelectorNotExists('.g-side a[href="/gestion/planning"]');
         self::assertSame('Liste des commandes', $page->filter('.tabs a.on')->text());
-        self::assertSame('true', $page->filter('.tabs a.inactif')->attr('aria-disabled'), 'Synthèse de production : F5.2.');
-        self::assertNull($page->filter('.tabs a.inactif')->attr('href'));
+        self::assertSame('/gestion/production', $page->filter('.tabs a')->eq(1)->attr('href'), 'Synthèse de production (F5.2).');
 
         $this->navigateur->loginUser(UtilisateurFactory::new()->admin()->create(), 'principal');
         $this->navigateur->request('GET', '/gestion/commandes');

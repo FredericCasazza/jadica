@@ -182,6 +182,9 @@ select {
     & input[type=date] { width: auto; padding-block: 6px; }
 }
 
+/* Le bouton « Afficher » est masqué par le contrôleur aller-a-semaine ; .btn imposerait sinon son display. */
+.weekjump [hidden] { display: none; }
+
 @media (max-width: 600px) {
     .weekjump { display: flex; width: 100%; }
     .weekjump label { flex-basis: 100%; }

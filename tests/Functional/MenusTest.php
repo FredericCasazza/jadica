@@ -89,7 +89,8 @@ final class MenusTest extends WebTestCase
         self::assertSelectorTextContains('.c-nav a[aria-current="page"]', 'Menus');
         self::assertSelectorTextContains('.weeknav [aria-current="page"]', 'Cette semaine');
         self::assertSelectorNotExists('.weeknav a[title="Semaine précédente"]', 'RG-4 : pas de semaine passée.');
-        self::assertSelectorNotExists('.weeknav a[title="Semaine suivante"]', 'Aucun menu publié plus loin.');
+        self::assertSelectorExists('.weeknav button[title="Semaine précédente"][disabled]', 'Flèche affichée, inactive (comme au planning).');
+        self::assertSelectorExists('.weeknav a[title="Semaine suivante"][href="/menus/2026-S52?periode='.$dejeuner->getId().'"]', 'Toujours une semaine suivante, même sans menu publié plus loin.');
         self::assertSame(['Déjeuner', 'Dîner'], $page->filter('.seg')->first()->filter('a')->each(static fn (Crawler $a): string => $a->text()));
         self::assertSelectorTextContains('.seg a.on[aria-current="page"]', 'Déjeuner');
         self::assertSelectorTextContains('.note', 'Les plats contenant gluten, lait sont signalés');
@@ -170,7 +171,7 @@ final class MenusTest extends WebTestCase
         $this->navigateur->request('GET', '/menus');
         self::assertSelectorTextContains('.empty h3', 'Menus pas encore publiés');
         self::assertSelectorNotExists('.empty a', 'Déjà sur la semaine en cours.');
-        self::assertSelectorExists('.weeknav a[title="Semaine suivante"][href="/menus/2026-S52?periode='.$dejeuner->getId().'"]', 'Un menu est publié dans deux semaines.');
+        self::assertSelectorExists('.weeknav a[title="Semaine suivante"][href="/menus/2026-S52?periode='.$dejeuner->getId().'"]');
 
         $this->navigateur->request('GET', '/menus/2026-S52');
         self::assertSelectorTextContains('.weeknav a.btn', 'Semaine prochaine');
@@ -181,7 +182,7 @@ final class MenusTest extends WebTestCase
         $page = $this->navigateur->request('GET', '/menus/2026-S53');
         self::assertSelectorTextContains('.weeknav a.btn', 'Dans 2 semaines');
         self::assertStringContainsString('Gratin', $page->filter('.menu-card')->text());
-        self::assertSelectorNotExists('.weeknav a[title="Semaine suivante"]');
+        self::assertSelectorExists('.weeknav a[title="Semaine suivante"][href="/menus/2027-S1?periode='.$dejeuner->getId().'"]', 'Au-delà du dernier menu publié aussi.');
 
         $this->navigateur->request('GET', '/menus/2027-S01');
         self::assertResponseIsSuccessful('Une semaine à venir sans menu reste consultable.');
@@ -209,6 +210,8 @@ final class MenusTest extends WebTestCase
         self::assertSame('2026-12-21', $champ->attr('value'), 'Le lundi affiché.');
         self::assertSame('2026-12-14', $champ->attr('min'), 'RG-4 : pas avant la semaine en cours.');
         self::assertSelectorTextContains('form.weekjump label[for="aller-semaine"]', 'Aller à la semaine du');
+        self::assertSelectorExists('form.weekjump[data-controller="aller-a-semaine"] input[data-action="change->aller-a-semaine#choisir"]', 'Affichage dès qu\'un jour est choisi.');
+        self::assertSelectorExists('form.weekjump button[data-aller-a-semaine-target="bouton"]', '« Afficher » reste pour qui n\'a pas JavaScript ; le contrôleur le masque.');
         $formulaire = $page->filter('form.weekjump button')->form(['date' => '2027-02-04']);
         self::assertSame('/menus', parse_url($formulaire->getUri(), \PHP_URL_PATH));
 

@@ -1,16 +1,18 @@
 {#
     « Aller à la semaine du… » (ajout à F4.5) : un jour à choisir, puis la page de la semaine qui le contient. Formulaire
-    GET, sans JavaScript ; le contrôleur redirige vers l'adresse de la semaine.
+    GET ; le contrôleur redirige vers l'adresse de la semaine. Avec JavaScript (contrôleur Stimulus aller-a-semaine), la
+    semaine s'affiche dès qu'un jour est choisi et le bouton « Afficher » est masqué ; sans JavaScript, il reste.
     Menus du client (min : lundi de la semaine en cours, RG-4) et planning de la gestion (sans limite).
     Props : action (adresse de la semaine en cours), date (lundi affiché, AAAA-MM-JJ), min (facultatif), parametres
     (filtres à conserver, en champs cachés).
 #}
 {% props action, date, min = null, parametres = {} %}
-<form method="get" action="{{ action }}" {{ attributes.defaults({class: 'weekjump'}) }}>
+<form method="get" action="{{ action }}" data-controller="aller-a-semaine" {{ attributes.defaults({class: 'weekjump'}) }}>
     {% for nom, valeur in parametres %}
         <input type="hidden" name="{{ nom }}" value="{{ valeur }}">
     {% endfor %}
     <label for="aller-semaine">{{ 'semaine.aller_a'|trans }}</label>
-    <input type="date" id="aller-semaine" name="date" value="{{ date }}"{% if min %} min="{{ min }}"{% endif %} required>
-    <twig:Bouton type="submit" variante="ghost" taille="sm">{{ 'semaine.afficher'|trans }}</twig:Bouton>
+    <input type="date" id="aller-semaine" name="date" value="{{ date }}"{% if min %} min="{{ min }}"{% endif %} required data-aller-a-semaine-target="champ" data-action="change->aller-a-semaine#choisir">
+    <span id="aller-semaine-aide" class="sr-only" hidden data-aller-a-semaine-target="aide">{{ 'semaine.aide'|trans }}</span>
+    <twig:Bouton type="submit" variante="ghost" taille="sm" data-aller-a-semaine-target="bouton">{{ 'semaine.afficher'|trans }}</twig:Bouton>
 </form>

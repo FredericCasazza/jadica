@@ -5,7 +5,7 @@
     Un plat ouvre sa fiche dans un dialogue (Turbo Frame « fiche-plat », contrôleur Stimulus fiche-plat), ou seule sans
     JavaScript. Les actions d'un jour (composer, modifier, voir) mènent à la composition (F4.3).
     « Aller à la semaine du… » (composant AllerASemaine, ajout à F4.5) : à partir de la semaine en cours (RG-4).
-    Variables : vue, et MenusSemaine::construire() (maintenant, lundi, ecart, suivante, periodes, periode, jours,
+    Variables : vue, et MenusSemaine::construire() (maintenant, lundi, ecart, periodes, periode, jours,
     categories, alertes, allergenesSignales, vide).
 #}
 {% extends 'espaces/client.html.twig' %}
@@ -56,8 +56,11 @@
         </div>
         <div class="tools">
             <nav class="weeknav" aria-label="{{ 'menus.changer_semaine'|trans }}">
+                {# Flèches comme au planning (demande du responsable du projet) ; pas avant la semaine en cours (RG-4). #}
                 {% if ecart > 0 %}
                     <a class="icon-btn" href="{{ _self.lienSemaine(lundi|date_modify('-7 days'), filtres) }}" title="{{ 'menus.precedente'|trans }}"><twig:Icone nom="left" /><span class="sr-only">{{ 'menus.precedente'|trans }}</span></a>
+                {% else %}
+                    <button type="button" class="icon-btn" disabled title="{{ 'menus.precedente'|trans }}"><twig:Icone nom="left" /><span class="sr-only">{{ 'menus.precedente'|trans }}</span></button>
                 {% endif %}
                 {% set libelleSemaine %}
                     {%- if ecart == 0 %}{{ 'menus.cette_semaine'|trans }}
@@ -69,9 +72,7 @@
                 {% else %}
                     <a class="btn ghost sm" href="{{ path('client_menus', filtres) }}" title="{{ 'menus.revenir'|trans }}">{{ libelleSemaine }}</a>
                 {% endif %}
-                {% if suivante %}
-                    <a class="icon-btn" href="{{ _self.lienSemaine(lundi|date_modify('+7 days'), filtres) }}" title="{{ 'menus.suivante'|trans }}"><twig:Icone nom="right" /><span class="sr-only">{{ 'menus.suivante'|trans }}</span></a>
-                {% endif %}
+                <a class="icon-btn" href="{{ _self.lienSemaine(lundi|date_modify('+7 days'), filtres) }}" title="{{ 'menus.suivante'|trans }}"><twig:Icone nom="right" /><span class="sr-only">{{ 'menus.suivante'|trans }}</span></a>
             </nav>
             <twig:AllerASemaine action="{{ path('client_menus') }}" date="{{ lundi|date('Y-m-d') }}" min="{{ lundi|date_modify('-' ~ ecart * 7 ~ ' days')|date('Y-m-d') }}" :parametres="filtres" />
             {% if periodes|length > 1 %}

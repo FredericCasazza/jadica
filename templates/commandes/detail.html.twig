@@ -2,7 +2,8 @@
     Détail d'une commande (F4.5). Maquette : tiroir « order-detail » de #client-commandes, sans plateaux, retrait, prix
     ni validation par la cuisine ; « Modifier » et « Annuler » viennent avec F4.6. Chargé dans le dialogue de la liste
     (Turbo Frame « detail-commande », seule la trame est reprise), ou affiché seul sans JavaScript.
-    Variables : MesCommandes::detail() (commande, etat, menuRetire, categories, historique, modifiableJusquau).
+    Variables : MesCommandes::detail() (commande, etat, menuRetire, categories, historique). « Modifiable jusqu'au … »
+    seulement si le client peut encore la modifier (CommandeVoter::MODIFIER : RG-9, et repas toujours réservable, RG-3).
 #}
 {% extends 'espaces/client.html.twig' %}
 
@@ -56,8 +57,8 @@
                         {% endfor %}
                     </ol>
 
-                    {% if modifiableJusquau %}
-                        <p class="small muted">{{ 'mes_commandes.modifiable'|trans({'%date%': modifiableJusquau|format_datetime(pattern: formatDateHeure, locale: 'fr')}) }}</p>
+                    {% if is_granted('COMMANDE_MODIFIER', commande) %}
+                        <p class="small muted">{{ 'mes_commandes.modifiable'|trans({'%date%': repas.dateLimite|format_datetime(pattern: formatDateHeure, locale: 'fr')}) }}</p>
                     {% elseif etat.value == 'non_validee' %}
                         <p class="small muted">{{ 'mes_commandes.non_validee_texte'|trans }}</p>
                     {% endif %}

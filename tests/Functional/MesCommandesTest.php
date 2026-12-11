@@ -188,6 +188,25 @@ final class MesCommandesTest extends WebTestCase
         self::assertSelectorTextNotContains('.m-body', 'Modifiable');
     }
 
+    /**
+     * Revue de F4.5 : « Modifiable jusqu'au … » seulement si la commande peut l'être (CommandeVoter::MODIFIER) : ni
+     * après la date limite (RG-9), ni annulée, ni quand le menu a été retiré (repas plus réservable, RG-3).
+     */
+    public function testLeDetailNAnnonceUneModificationQueSiElleEstPossible(): void
+    {
+        $close = $this->commande('2026-12-16', 'validee');
+        $annulee = $this->commande('2026-12-18', 'annulee');
+        $retiree = $this->commande('2026-12-19', 'validee', publie: false);
+        $this->navigateur->loginUser($this->client, 'principal');
+
+        foreach (['Date limite atteinte' => $close, 'Annulée' => $annulee, 'Menu retiré' => $retiree] as $cas => $commande) {
+            $this->navigateur->request('GET', '/mes-commandes/'.$commande->getId());
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextNotContains('.m-body', 'Modifiable', $cas.'.');
+        }
+        self::assertSelectorTextContains('.od-head', 'Menu retiré');
+    }
+
     /** RG-10, critère : un client ne voit que ses commandes ; même un administrateur client ne voit pas celles des autres ici. */
     public function testLaCommandeDUnAutreEstIntrouvable(): void
     {

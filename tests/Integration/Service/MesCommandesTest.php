@@ -156,14 +156,10 @@ final class MesCommandesTest extends KernelTestCase
         self::assertSame(EtatCommande::Validee, $detail['etat']);
         self::assertSame(['Plats', 'Desserts'], array_map(static fn (array $g): ?string => $g['categorie']?->getLibelle(), $detail['categories']));
         self::assertSame('Daube 17', $detail['categories'][0]['plats'][0]->getPlat()->getLibelle());
-        self::assertSame('2026-12-16 12:00', $detail['modifiableJusquau']?->format('Y-m-d H:i'), 'RG-9 : jusqu\'à la date limite.');
         self::assertSame(['creation', 'validation'], array_column($detail['historique'], 'evenement'));
 
         self::assertNull($this->service()->detail(UtilisateurFactory::new()->client($this->magnan)->create(), (int) $commande->getId()), 'RG-10 : la commande d\'un autre.');
         self::assertNull($this->service()->detail($this->client, 999999), 'Commande inexistante.');
-        $close = $this->commande('2026-12-16', 'validee');
-        $detailClos = $this->service()->detail($this->client, (int) $close->getId()) ?? self::fail('Détail introuvable.');
-        self::assertNull($detailClos['modifiableJusquau'], 'Date limite atteinte : plus modifiable.');
     }
 
     /** La dernière modification n'est montrée que si elle suit les autres dates d'au moins une minute (précision affichée). */

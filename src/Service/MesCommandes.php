@@ -22,7 +22,8 @@ use Psr\Clock\ClockInterface;
  * - Chaque commande avec son état (EtatCommande : un brouillon dont la date limite est atteinte n'est pas servi, RG-11)
  *   et la mention « Menu retiré » si son repas a été dépublié, retiré à l'établissement de la commande ou si sa période
  *   est suspendue (décision de F4.5 sur le point ouvert de F3.6).
- * - Détail : plats par catégorie, historique des dates, date limite de modification.
+ * - Détail : plats par catégorie, historique des dates ; « Modifiable jusqu'au … » est affiché par le gabarit si
+ *   CommandeVoter::MODIFIER l'autorise.
  */
 final readonly class MesCommandes
 {
@@ -94,7 +95,6 @@ final readonly class MesCommandes
      *     menuRetire: bool,
      *     categories: list<array{categorie: CategoriePlat|null, plats: list<PlatRepas>}>,
      *     historique: list<array{evenement: string, date: \DateTimeImmutable}>,
-     *     modifiableJusquau: \DateTimeImmutable|null,
      * }|null
      */
     public function detail(Utilisateur $utilisateur, int $id): ?array
@@ -120,8 +120,6 @@ final readonly class MesCommandes
             'menuRetire' => self::menuRetire($commande),
             'categories' => array_values($categories),
             'historique' => self::historique($commande),
-            // RG-9 : modifiable jusqu'à la date limite, si elle n'est pas atteinte.
-            'modifiableJusquau' => EtatCommande::Annulee !== $etat && !$commande->getRepas()->isDateLimiteAtteinte($maintenant) ? $commande->getRepas()->getDateLimite() : null,
         ];
     }
 

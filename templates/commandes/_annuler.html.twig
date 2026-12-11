@@ -1,0 +1,29 @@
+{#
+    « Annuler » une commande validée (F4.6), avec confirmation (DialogueConfirmation) : lignes et détail de « Mes
+    commandes », plateau de la composition. Dans le dialogue du détail, la trame « detail-commande » vise toute la page
+    (target="_top") : la liste est rechargée après l'annulation.
+    Variables : commande, id (identifiant du dialogue, unique dans la page), declencheur (« lien », « bouton » ou
+    « bloc », bouton pleine largeur).
+#}
+{% set repas = commande.repas %}
+<twig:DialogueConfirmation
+    id="{{ id }}"
+    titre="{{ 'mes_commandes.annulation.titre'|trans }}"
+    action="{{ path('client_commande_annuler', {id: commande.id}) }}"
+    jeton="{{ csrf_token('mes_commandes') }}"
+    libelleConfirmer="{{ 'mes_commandes.annulation.confirmer'|trans }}"
+    :danger="true"
+>
+    <twig:block name="declencheur">
+        {% if declencheur == 'lien' %}
+            <button type="button" class="tlink danger-txt">{{ 'mes_commandes.annuler'|trans }}</button>
+        {% else %}
+            <twig:Bouton variante="ghost" class="danger-txt" :bloc="declencheur == 'bloc'">{{ 'mes_commandes.annulation.bouton'|trans }}</twig:Bouton>
+        {% endif %}
+    </twig:block>
+    <p>{{ 'mes_commandes.annulation.texte'|trans({
+        '%periode%': repas.periode.libelle|lower,
+        '%date%': repas.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr'),
+        '%limite%': repas.dateLimite|format_datetime(pattern: "EEEE d MMMM 'à' H 'h' mm", locale: 'fr'),
+    }) }}</p>
+</twig:DialogueConfirmation>

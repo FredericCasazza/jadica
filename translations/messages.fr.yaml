@@ -510,6 +510,16 @@ mes_commandes:
         modification: Dernière modification
         annulation: Commande annulée
     modifiable: 'Modifiable jusqu''au %date%.'
+    annulable: 'Annulable jusqu''au %date%.'
+    modifier: Modifier
+    annuler: Annuler
+    recommander: Recommander
+    annulee: 'Repas du %repas% annulé.'
+    annulation:
+        titre: Annuler ce repas ?
+        bouton: Annuler ce repas
+        confirmer: Annuler le repas
+        texte: 'Votre %periode% du %date% sera annulé et la cuisine prévenue. Vous pourrez le recommander jusqu''au %limite%.'
     non_validee_texte: 'Cette commande n''a pas été validée avant la date limite : ce repas ne sera pas servi.'
 
 compte_a_rebours:

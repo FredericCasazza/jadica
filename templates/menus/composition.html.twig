@@ -2,7 +2,8 @@
     Composition d'un repas (F4.3). Maquette : #client-jour, sans prix, plateaux, retrait ni disponibilité.
     Bandeau des jours de la semaine pour la période, en-tête (date, période, heure, date limite), bandeau d'état
     (commandé, clos, clôture proche), catégories et plats sélectionnables, plateau (récapitulatif, suggestion du chef,
-    remarque, « Ajouter au panier » ou « Enregistrer les modifications »).
+    remarque, « Ajouter au panier » ou « Enregistrer les modifications », « Annuler ce repas » d'une commande validée,
+    F4.6).
     Chaque choix est un formulaire POST qui revient ici : Turbo rafraîchit la page en place (morphing, défilement
     conservé) ; la remarque en cours de saisie est gardée (data-turbo-permanent, identifiant propre au repas).
     Variables : CompositionRepas::construire() (maintenant, date, lundi, ecart, suivante, periodes, periode, jours, repas,
@@ -182,6 +183,11 @@
                         {{ form_end(remarque) }}
                     {% elseif commande and commande.remarque %}
                         <p class="tray-remarque"><small>{{ 'composition.remarque.libelle'|trans }}</small>{{ commande.remarque }}</p>
+                    {% endif %}
+
+                    {# « Annuler ce repas » (F4.6, maquette) : une commande validée, avant la date limite. #}
+                    {% if validee and is_granted('COMMANDE_ANNULER', commande) %}
+                        {{ include('commandes/_annuler.html.twig', {id: 'annuler-' ~ commande.id, declencheur: 'bloc'}) }}
                     {% endif %}
                 </div>
             </aside>

@@ -1,10 +1,17 @@
 {#
     Une commande dans « Mes commandes » (F4.5). Maquette : .ol (orderLine), sans prix. Le corps ouvre le détail dans le
     dialogue (Turbo Frame « detail-commande »), ou seul sans JavaScript.
+    Actions (F4.6), seulement si elles sont permises : « Modifier » ouvre la composition (CommandeVoter::MODIFIER),
+    « Annuler » une commande validée, avec confirmation (CommandeVoter::ANNULER) ; « Recommander » une commande annulée
+    tant que le repas est réservable (RepasVoter::RESERVER, §8 « reprise »). Un menu retiré (dont une période
+    suspendue, que RepasVoter ne regarde pas et que la composition ne montre pas, RG-19) ne mène pas à la composition.
     Variables : ligne ({commande, plats, etat, menuRetire}, MesCommandes::construire()).
 #}
 {% set commande = ligne.commande %}
 {% set repas = commande.repas %}
+{% set composition = path('client_composition', {date: repas.date|date('Y-m-d'), periode: repas.periode.id}) %}
+{% set modifiable = not ligne.menuRetire and is_granted('COMMANDE_MODIFIER', commande) %}
+{% set annulable = ligne.etat.value == 'validee' and is_granted('COMMANDE_ANNULER', commande) %}
 <article class="ol{{ ligne.etat.value == 'annulee' ? ' cancel' : '' }}">
     <div class="ol-date" aria-hidden="true"><b>{{ repas.date|date('j') }}</b><small>{{ repas.date|format_date(pattern: 'MMM', locale: 'fr') }}</small></div>
     <a class="ol-body" href="{{ path('client_commande', {id: commande.id}) }}" data-turbo-frame="detail-commande" data-action="fiche-plat#ouvrir">
@@ -19,6 +26,15 @@
         <twig:Puce ton="{{ ligne.etat.ton }}">{{ ligne.etat|trans }}</twig:Puce>
         {% if ligne.etat.value == 'brouillon' %}
             <a class="tlink" href="{{ path('client_panier') }}">{{ 'mes_commandes.voir_panier'|trans }}</a>
+        {% endif %}
+        {% if modifiable or annulable %}
+            <span class="ol-acts">
+                {% if modifiable %}<a class="tlink" href="{{ composition }}">{{ 'mes_commandes.modifier'|trans }}</a>{% endif %}
+                {% if annulable %}{{ include('commandes/_annuler.html.twig', {id: 'annuler-' ~ commande.id, declencheur: 'lien'}) }}{% endif %}
+            </span>
+        {% endif %}
+        {% if ligne.etat.value == 'annulee' and not ligne.menuRetire and is_granted('REPAS_RESERVER', repas) %}
+            <a class="tlink" href="{{ composition }}">{{ 'mes_commandes.recommander'|trans }}</a>
         {% endif %}
     </div>
 </article>

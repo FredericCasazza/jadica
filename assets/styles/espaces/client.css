@@ -719,6 +719,9 @@ dialog.modal.fiche-dialog {
 
     & h2 { margin: 0; }
     & p { margin: 0; }
+
+    /* « Annuler ce repas » (F4.6) : le déclencheur du dialogue prend toute la largeur. */
+    & .dialogue > span { display: block; }
 }
 
 .tray-list {
@@ -1066,7 +1069,8 @@ dialog.modal.fiche-dialog {
     border-radius: var(--r2);
     padding: 12px 16px;
 
-    &.cancel { opacity: .75; }
+    /* Ligne annulée estompée, sauf le lien « Recommander » (F4.6), qui garde son contraste. */
+    &.cancel :is(.ol-date, .ol-body, .chip) { opacity: .75; }
     &.cancel .ol-d { text-decoration: line-through; }
 }
 
@@ -1108,6 +1112,9 @@ dialog.modal.fiche-dialog {
 
     & .chip { margin: 0; }
 }
+
+/* « Modifier » et « Annuler » d'une commande (F4.6, maquette : .ol-acts). */
+.ol-acts { display: flex; gap: 12px; }
 
 .order-list + .pager { margin-top: 20px; }
 

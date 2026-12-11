@@ -1,22 +1,28 @@
 {#
     Détail d'une commande (F4.5). Maquette : tiroir « order-detail » de #client-commandes, sans plateaux, retrait, prix
-    ni validation par la cuisine ; « Modifier » et « Annuler » viennent avec F4.6. Chargé dans le dialogue de la liste
+    ni validation par la cuisine. Pied (F4.6) : « Annuler ce repas » (validée, CommandeVoter::ANNULER), « Modifier »
+    (CommandeVoter::MODIFIER), « Recommander » (annulée, repas réservable). Chargé dans le dialogue de la liste
     (Turbo Frame « detail-commande », seule la trame est reprise), ou affiché seul sans JavaScript.
     Variables : MesCommandes::detail() (commande, etat, menuRetire, categories, historique). « Modifiable jusqu'au … »
-    seulement si le client peut encore la modifier (CommandeVoter::MODIFIER : RG-9, et repas toujours réservable, RG-3).
+    seulement si le client peut encore la modifier (CommandeVoter::MODIFIER : RG-9, et repas toujours réservable, RG-3)
+    et si le menu n'est pas retiré (période suspendue, RG-19).
 #}
 {% extends 'espaces/client.html.twig' %}
 
 {% set rubrique = 'commandes' %}
 {% set repas = commande.repas %}
 {% set formatDateHeure = "EEEE d MMMM 'à' H 'h' mm" %}
+{% set modifiable = not menuRetire and is_granted('COMMANDE_MODIFIER', commande) %}
+{% set annulable = etat.value == 'validee' and is_granted('COMMANDE_ANNULER', commande) %}
+{% set recommandable = etat.value == 'annulee' and not menuRetire and is_granted('REPAS_RESERVER', repas) %}
+{% set composition = path('client_composition', {date: repas.date|date('Y-m-d'), periode: repas.periode.id}) %}
 
 {% block title %}{{ 'mes_commandes.commande_numero'|trans({'%numero%': commande.id}) }} · {{ parent() }}{% endblock %}
 
 {% block contenu %}
     <div class="wrap narrow-l fiche-seule">
         <p class="fiche-retour"><twig:Lien href="{{ path('client_commandes') }}" icone="left">{{ 'mes_commandes.retour'|trans }}</twig:Lien></p>
-        <turbo-frame id="detail-commande">
+        <turbo-frame id="detail-commande" target="_top">
             <article class="order-detail">
                 <div class="m-head">
                     <div>
@@ -57,12 +63,21 @@
                         {% endfor %}
                     </ol>
 
-                    {% if is_granted('COMMANDE_MODIFIER', commande) %}
+                    {% if modifiable %}
                         <p class="small muted">{{ 'mes_commandes.modifiable'|trans({'%date%': repas.dateLimite|format_datetime(pattern: formatDateHeure, locale: 'fr')}) }}</p>
+                    {% elseif annulable %}
+                        <p class="small muted">{{ 'mes_commandes.annulable'|trans({'%date%': repas.dateLimite|format_datetime(pattern: formatDateHeure, locale: 'fr')}) }}</p>
                     {% elseif etat.value == 'non_validee' %}
                         <p class="small muted">{{ 'mes_commandes.non_validee_texte'|trans }}</p>
                     {% endif %}
                 </div>
+                {% if modifiable or annulable or recommandable %}
+                    <div class="m-foot">
+                        {% if annulable %}{{ include('commandes/_annuler.html.twig', {id: 'annuler-detail-' ~ commande.id, declencheur: 'bouton'}) }}{% endif %}
+                        {% if modifiable %}<twig:Lien href="{{ composition }}" variante="primary">{{ 'mes_commandes.modifier'|trans }}</twig:Lien>{% endif %}
+                        {% if recommandable %}<twig:Lien href="{{ composition }}" variante="primary">{{ 'mes_commandes.recommander'|trans }}</twig:Lien>{% endif %}
+                    </div>
+                {% endif %}
             </article>
         </turbo-frame>
     </div>

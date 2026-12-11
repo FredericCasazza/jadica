@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F4.5** : Mes commandes, **avec son ajout** « Aller à une semaine » (voir F4.5) |
-| Fonctionnalité suivante, **à réaliser** | **F4.6** : Modification et annulation |
+| Dernière fonctionnalité terminée, **à vérifier** | **F4.6** : Modification et annulation |
+| Fonctionnalité suivante, **à réaliser** | **F5.1** : Liste des commandes |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -845,12 +845,16 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
   - **Décisions** (responsable du projet) : (1) champ date plutôt qu'une liste de semaines ou le sélecteur `type="week"` (absent de Firefox et Safari) ; (2) pas de limite côté client vers les semaines lointaines ; (3) pas de champ sur le bandeau de la composition (F4.3) ; (4) pas de bouton « Afficher » : la semaine s'affiche dès la sélection ; (5) flèches de semaine sur les menus du client comme au planning : cela remplace la règle de F4.2 « Semaine suivante tant qu'une semaine plus lointaine a un menu publié » (décision (3) de F4.2), la flèche suivante est toujours là et une semaine sans menu montre l'état vide. Le bandeau de la composition (F4.3) garde la règle de F4.2.
   - **Réalisé** : paramètre `?date=` sur `/menus` et `/gestion/planning`, qui redirige vers l'adresse de la semaine (`MenusController::semaineCourante()`, `PlanningController::semaineCourante()`) ; `SemaineIso::lundiDeSaisie()` (date `AAAA-MM-JJ` stricte, année de 1000 à 9999) ; composant Twig `AllerASemaine` (formulaire GET, filtres en champs cachés) et contrôleur Stimulus `aller-a-semaine` (envoi au choix, bouton masqué) ; flèches dans `menus/semaine.html.twig` ; style `.weekjump` dans `composants/formulaires.css` ; pas de migration.
 
-#### F4.6 ⬜ Modification et annulation
+#### F4.6 ✅ Modification et annulation
 
 - **Dépend de** : F4.5
+- **URL** : `POST /mes-commandes/{id}/annuler`
+- **Écran maquette** : `#client-commandes` (`.ol-acts`, pied du détail), `#client-jour` (« Annuler ce repas » du plateau)
 - **Description** : « Modifier » ouvre la composition (F4.3) sur la commande ; « Annuler » demande confirmation, passe la commande en annulée, notifie (`commande_annulee`). Boutons absents après la date limite.
 - **Règles** : RG-9 (D-3).
-- **Critères** : [ ] une requête directe d'annulation après la date limite est refusée (403) ; [ ] une commande annulée peut être recommandée avant la date limite.
+- **Critères** : [x] une requête directe d'annulation après la date limite est refusée (403, `CommandeVoter::ANNULER`, et le workflow en dernier recours) ; [x] une commande annulée peut être recommandée avant la date limite (lien « Recommander » vers la composition, transition `reprendre` de F4.3).
+- **Décisions** (responsable du projet, analyse de F4.6) : (1) dans « Mes commandes », « Annuler » seulement pour une commande **validée** : un brouillon garde « Modifier » et « Voir le panier » (où il se retire) ; une requête d'annulation d'un brouillon donne 404 ; (2) « Annuler ce repas » aussi dans le plateau de la composition d'une commande validée (maquette), avec la même confirmation ; (3) « Recommander » sur une commande annulée (onglet « Annulées » et détail), tant que le repas est réservable (`RepasVoter::RESERVER`) ; (4) pas de « Rétablir » après l'annulation (absent du document ; « Recommander » suffit).
+- **Fait aussi** (validé à l'analyse) : service `AnnulationCommande` (transaction, compte verrouillé, commande relue sous verrou, workflow `annuler`, notification dans la transaction) ; `Notificateur::notifierCommande()`, message partagé avec `ValidationPanier` ; notification sans lien tant que F5.1 n'existe pas (comme en F4.4) ; pas d'e-mail (§9 n'en prévoit pas) ; commande d'autrui ou inexistante : 404 (comme le détail de F4.5) ; déjà annulée ou date limite atteinte : 403 ; jeton CSRF ; message « Repas du … annulé » et retour à « Mes commandes » ; gabarit partagé `commandes/_annuler.html.twig` (composant `DialogueConfirmation`) ; trame `detail-commande` en `target="_top"` (les actions du dialogue mènent à la page entière) ; « Modifier » et « Recommander » absents d'un menu retiré (dont une période suspendue, que `RepasVoter` ne regarde pas et que la composition ne montre pas, RG-19) ; « Annulable jusqu'au … » quand la commande ne peut plus qu'être annulée ; pas de migration.
 
 ### Lot L5 : cuisine et pilotage
 
@@ -986,6 +990,22 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-11 · F4.6 Modification et annulation · Claude
+
+- **Réalisé** :
+  - `MesCommandesController::annuler()` : `POST /mes-commandes/{id}/annuler`, jeton CSRF, commande de l'utilisateur seulement (404 sinon), `CommandeVoter::ANNULER` (403 après la date limite ou sur une commande déjà annulée), commande validée seulement (404 pour un brouillon).
+  - Service `AnnulationCommande` (transaction, verrou sur le compte, workflow `annuler`, notification `commande_annulee`) ; `Notificateur::notifierCommande()`, repris par `ValidationPanier`.
+  - Gabarits : actions « Modifier », « Annuler », « Recommander » sur les lignes (`commandes/_ligne.html.twig`, `.ol-acts`) et dans le pied du détail (`.m-foot`) ; « Annuler ce repas » dans le plateau de la composition ; confirmation partagée `commandes/_annuler.html.twig` ; trame `detail-commande` en `target="_top"`. Styles : `.ol-acts`, déclencheur pleine largeur dans le plateau, `.btn.ghost.danger-txt` (`composants/boutons.css`), ligne annulée estompée sauf « Recommander » (contraste).
+- **Revue de F4.5** : voir l'entrée « Revue de F4.5 » ci-dessous (commit 0d33ba4).
+- **Critères** : remplis et testés (voir F4.6 au §12). Pas de migration.
+- **Tests** : intégration (`AnnulationCommandeTest` : annulation datée, plats et date de validation gardés, notification aux chefs et administrateurs qui l'ont activée, message, sans lien ; refus après la date limite sans rien enregistrer ; brouillon et commande déjà annulée refusés) ; fonctionnels (`MesCommandesTest` : actions selon l'état (validée, brouillon, close, menu retiré, annulée réservable ou non) sur les lignes et dans le détail ; période suspendue : ni « Modifier » ni « Recommander », annulation possible ; parcours d'annulation (message, compteurs, notification, historique) ; refus : anonyme, jeton invalide, brouillon, commande d'autrui, inexistante (404), déjà annulée, après la date limite (403) ; `CompositionTest` : « Annuler ce repas » du plateau, absent pour un brouillon). Tous les tests de F4.6 passent ; `composer qualite` : style et analyse verts, 829 tests sur 833 passent, voir le point d'attention sur les 4 autres.
+- **Vérifié dans le navigateur** (client, repas, commandes et notifications de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : actions sur les lignes et dans le détail, confirmation par-dessus le dialogue du détail, annulation et liste rechargée, notification créée, sur ordinateur en thème sombre ; « Annuler ce repas » du plateau, confirmation, message et onglet « Annulées » avec « Recommander » sur mobile en thème clair, sans débordement ; « Recommander » ouvre la composition (« Vous avez annulé ce repas »). Corrigés en passant : bouton « Annuler ce repas » qui n'était pas rouge, lien « Recommander » estompé avec la ligne annulée.
+- **Décisions prises** : voir F4.6 au §12.
+- **Points d'attention pour la suite** :
+  - Quatre tests antérieurs à F4.6 vérifient « Bonjour » sur l'accueil sans simuler l'heure (`ConnexionTest::testUnUtilisateurSeConnecteEtArriveSurLAccueil`, `ConnexionTest::testUnClientRattacheAUnEtablissementResteConnecte`, `ControleAccesTest::testUneSessionSurvitAuxChangementsSansRapportAvecLaSecurite`, `GestionDemandesTest::testApresAcceptationLUtilisateurAccedeAuxMenusSansSeReconnecter`) : ils échouent après 18 h, heure de Paris (« Bonsoir », F4.1). Signalé au responsable du projet.
+  - Les messages temporaires (`addFlash`) sont traduits dans les contrôleurs puis repassés par `trans` dans le gabarit : le profileur les compte comme « manquants ». Comportement antérieur, sans effet visible.
+  - F5.1 : relier les notifications `commande_validee` et `commande_annulee` au détail en gestion.
 
 ### 2026-12-11 · Revue de F4.5 Mes commandes (avec l'ajout « Aller à une semaine ») · Claude
 

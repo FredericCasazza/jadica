@@ -1,5 +1,5 @@
 {#
-    Mes commandes (F4.5). Maquette : #client-commandes, sans prix ni actions (« Modifier » et « Annuler » : F4.6).
+    Mes commandes (F4.5). Maquette : #client-commandes, sans prix ; actions « Modifier », « Annuler », « Recommander » (F4.6).
     Onglets « À venir », « Passées », « Annulées » avec leurs compteurs, commandes regroupées par semaine, pagination
     des onglets « Passées » et « Annulées ». Une commande ouvre son détail dans un dialogue (contrôleur Stimulus
     fiche-plat, Turbo Frame « detail-commande »).
@@ -62,7 +62,7 @@
 
         <dialog class="modal drawer" data-fiche-plat-target="dialogue" aria-label="{{ 'mes_commandes.detail'|trans }}">
             <button type="button" class="x" data-action="fiche-plat#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
-            <turbo-frame id="detail-commande" data-fiche-plat-target="cadre"></turbo-frame>
+            <turbo-frame id="detail-commande" target="_top" data-fiche-plat-target="cadre"></turbo-frame>
             <template data-fiche-plat-target="chargement"><twig:Squelette lignes="4" /></template>
         </dialog>
     </div>

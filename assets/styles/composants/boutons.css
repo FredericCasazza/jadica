@@ -24,6 +24,8 @@
     &.ghost:hover { background: var(--paper2); }
     &.light { background: var(--paper); color: var(--ink); border-color: var(--line2); }
     &.danger { background: var(--red); color: #fff; }
+    /* Action destructrice discrète (maquette : .btn.ghost.danger-txt, « Annuler ce repas », F4.6). */
+    &.ghost.danger-txt { color: var(--red); }
     &.block { width: 100%; }
     &.lg { min-height: 52px; font-size: 16px; }
     &.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }

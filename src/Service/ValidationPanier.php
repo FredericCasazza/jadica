@@ -62,14 +62,9 @@ final readonly class ValidationPanier
             $this->entityManager->lock($utilisateur, LockMode::PESSIMISTIC_WRITE);
             $commandes = $this->aValider($utilisateur, $verifiees);
 
-            $format = self::formatDate();
             foreach ($commandes as $commande) {
                 $this->commandeStateMachine->apply($commande, 'valider');
-                $this->notificateur->notifier(TypeNotification::CommandeValidee, [
-                    '%utilisateur%' => $utilisateur->getNomComplet(),
-                    '%date%' => (string) $format->format($commande->getRepas()->getDate() ?? throw new \LogicException('Repas sans date.')),
-                    '%periode%' => (string) $commande->getRepas()->getPeriode()?->getLibelle(),
-                ]);
+                $this->notificateur->notifierCommande(TypeNotification::CommandeValidee, $commande);
             }
 
             $this->entityManager->flush();

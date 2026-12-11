@@ -6,8 +6,11 @@ namespace App\Tests\Functional;
 
 use App\Entity\Commande;
 use App\Entity\Etablissement;
+use App\Entity\Notification;
 use App\Entity\Periode;
 use App\Entity\Utilisateur;
+use App\Enum\StatutCommande;
+use App\Enum\TypeNotification;
 use App\Tests\Factory\CategoriePlatFactory;
 use App\Tests\Factory\CommandeFactory;
 use App\Tests\Factory\EtablissementFactory;
@@ -15,6 +18,7 @@ use App\Tests\Factory\PeriodeFactory;
 use App\Tests\Factory\PlatFactory;
 use App\Tests\Factory\RepasFactory;
 use App\Tests\Factory\UtilisateurFactory;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -24,7 +28,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 /**
  * Mes commandes (F4.5), un mercredi 16 décembre 2026 à 9 h (heure de Paris), déjeuners à 12 h avec 24 h de délai :
  * accès, navigation, onglets et compteurs, regroupement par semaine, états, pagination (critère), détail d'une commande
- * dans un dialogue ou seul, commandes d'autrui introuvables (RG-10, critère).
+ * dans un dialogue ou seul, commandes d'autrui introuvables (RG-10, critère) ; actions et annulation (F4.6).
  */
 final class MesCommandesTest extends WebTestCase
 {
@@ -83,7 +87,7 @@ final class MesCommandesTest extends WebTestCase
         self::assertSame(['À venir 4', 'Passées 1', 'Annulées 1'], $page->filter('.tabs a')->each(static fn ($a): string => $a->text()));
         self::assertSelectorTextContains('.tabs a[aria-current="page"]', 'À venir');
 
-        self::assertSame(['Semaine du 14 au 20 décembre', 'Semaine du 21 au 27 décembre'], $page->filter('.og h2')->each(static fn ($h): string => $h->text()));
+        self::assertSame(['Semaine du 14 au 20 décembre', 'Semaine du 21 au 27 décembre'], $page->filter('.og > h2')->each(static fn ($h): string => $h->text()));
         $lignes = $page->filter('.ol');
         self::assertCount(4, $lignes);
         self::assertStringContainsString('Mercredi 16 décembre · Déjeuner 12 h 00', $lignes->eq(0)->filter('.ol-t')->text());
@@ -205,6 +209,141 @@ final class MesCommandesTest extends WebTestCase
             self::assertSelectorTextNotContains('.m-body', 'Modifiable', $cas.'.');
         }
         self::assertSelectorTextContains('.od-head', 'Menu retiré');
+    }
+
+    /**
+     * F4.6 : « Modifier » (CommandeVoter::MODIFIER), « Annuler » (commande validée, CommandeVoter::ANNULER, décision 1),
+     * « Recommander » (commande annulée d'un repas réservable, décision 3) ; aucune action après la date limite.
+     */
+    public function testLesActionsDesCommandes(): void
+    {
+        $validee = $this->commande('2026-12-17', 'validee');
+        $brouillon = $this->commande('2026-12-18', 'brouillon');
+        $retiree = $this->commande('2026-12-19', 'validee', publie: false);
+        $close = $this->commande('2026-12-16', 'validee');
+        $annulee = $this->commande('2026-12-20', 'annulee');
+        $this->commande('2026-12-21', 'annulee', publie: false);
+        $periode = $this->dejeuner->getId();
+        $this->navigateur->loginUser($this->client, 'principal');
+
+        $page = $this->navigateur->request('GET', '/mes-commandes');
+        $actions = $page->filter('.ol')->each(static fn ($ligne): array => $ligne->filter('.ol-side a, .ol-side .dialogue > span button')->each(static fn ($a): string => $a->text()));
+        self::assertSame([[], ['Modifier', 'Annuler'], ['Voir le panier', 'Modifier'], ['Annuler']], $actions, 'Close ; validée ; brouillon ; menu retiré.');
+        $ligne = $page->filter('.ol')->eq(1);
+        self::assertSame('/menus/2026-12-17/'.$periode, $ligne->filter('.ol-acts a')->attr('href'));
+        self::assertSame('/mes-commandes/'.$validee->getId().'/annuler', $ligne->filter('dialog form')->attr('action'));
+        self::assertSelectorTextContains('#annuler-'.$validee->getId().' .m-body', 'Votre déjeuner du jeudi 17 décembre sera annulé');
+        self::assertSelectorNotExists('#annuler-'.$brouillon->getId());
+
+        $page = $this->navigateur->request('GET', '/mes-commandes?onglet=annulees');
+        $actions = $page->filter('.ol')->each(static fn ($ligne): array => $ligne->filter('.ol-side a')->each(static fn ($a): string => $a->text()));
+        self::assertSame([[], ['Recommander']], $actions, 'Du plus récent au plus ancien : menu retiré ; repas réservable.');
+        self::assertSame('/menus/2026-12-20/'.$periode, $page->filter('.ol-side a')->attr('href'));
+
+        $pieds = [];
+        foreach (['validée' => $validee, 'menu retiré' => $retiree, 'annulée' => $annulee, 'close' => $close, 'brouillon' => $brouillon] as $cas => $commande) {
+            $page = $this->navigateur->request('GET', '/mes-commandes/'.$commande->getId());
+            $pieds[$cas] = $page->filter('.m-foot > a, .m-foot > .dialogue > span button')->each(static fn ($a): string => $a->text());
+        }
+        self::assertSame([
+            'validée' => ['Annuler ce repas', 'Modifier'],
+            'menu retiré' => ['Annuler ce repas'],
+            'annulée' => ['Recommander'],
+            'close' => [],
+            'brouillon' => ['Modifier'],
+        ], $pieds);
+        self::assertSelectorTextContains('.m-body > p.small', 'Modifiable jusqu\'au jeudi 17 décembre à 12 h 00.');
+        $this->navigateur->request('GET', '/mes-commandes/'.$retiree->getId());
+        self::assertSelectorTextContains('.m-body > p.small', 'Annulable jusqu\'au vendredi 18 décembre à 12 h 00.');
+        self::assertSame('_top', $page->filter('turbo-frame#detail-commande')->attr('target'), 'Depuis le dialogue, toute la page suit.');
+    }
+
+    /**
+     * F4.6 : une période suspendue retire le menu (RG-19) ; la composition ne le montre plus, donc ni « Modifier » ni
+     * « Recommander » (RepasVoter ne regarde pas la période), mais l'annulation reste possible avant la date limite.
+     */
+    public function testUnMenuDUnePeriodeSuspendueSAnnuleSansSeModifier(): void
+    {
+        $validee = $this->commande('2026-12-17', 'validee');
+        $annulee = $this->commande('2026-12-18', 'annulee');
+        $this->dejeuner->setActif(false);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->navigateur->loginUser($this->client, 'principal');
+
+        $page = $this->navigateur->request('GET', '/mes-commandes');
+        self::assertSame(['Annuler'], $page->filter('.ol-side a, .ol-side .dialogue > span button')->each(static fn ($a): string => $a->text()));
+        $page = $this->navigateur->request('GET', '/mes-commandes?onglet=annulees');
+        self::assertSelectorNotExists('.ol-side a');
+
+        $page = $this->navigateur->request('GET', '/mes-commandes/'.$validee->getId());
+        self::assertSame(['Annuler ce repas'], $page->filter('.m-foot > a, .m-foot > .dialogue > span button')->each(static fn ($a): string => $a->text()));
+        self::assertSelectorTextContains('.m-body > p.small', 'Annulable jusqu\'au');
+        $this->navigateur->request('GET', '/mes-commandes/'.$annulee->getId());
+        self::assertSelectorNotExists('.m-foot');
+    }
+
+    /** F4.6 : annulation confirmée, commande dans « Annulées », chefs et administrateurs notifiés (§9). */
+    public function testAnnulerUneCommande(): void
+    {
+        $commande = $this->commande('2026-12-17', 'validee');
+        UtilisateurFactory::new()->chef()->create();
+        $this->navigateur->loginUser($this->client, 'principal');
+        $page = $this->navigateur->request('GET', '/mes-commandes/'.$commande->getId());
+
+        $this->navigateur->submit($page->filter('.m-foot dialog form')->form());
+
+        self::assertResponseRedirects('/mes-commandes');
+        $page = $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast', 'Repas du jeudi 17 décembre · Déjeuner annulé.');
+        self::assertSame(['À venir 0', 'Passées 0', 'Annulées 1'], $page->filter('.tabs a')->each(static fn ($a): string => $a->text()));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        self::assertSame(StatutCommande::Annulee, $entityManager->find(Commande::class, $commande->getId())?->getStatut());
+        self::assertSame(1, $entityManager->getRepository(Notification::class)->count(['type' => TypeNotification::CommandeAnnulee]));
+
+        $this->navigateur->request('GET', '/mes-commandes/'.$commande->getId());
+        self::assertSame(['Commande créée', 'Commande validée', 'Commande annulée'], $this->navigateur->getCrawler()->filter('.timeline li b')->each(static fn ($b): string => $b->text()));
+    }
+
+    /**
+     * Critère : une requête directe d'annulation après la date limite est refusée (403, RG-9, D-3) ; de même une commande
+     * déjà annulée ; un brouillon (décision 1), la commande d'un autre ou inexistante sont introuvables (404, RG-10) ;
+     * jeton invalide : 403. Rien n'est annulé.
+     */
+    public function testUneAnnulationInterditeEstRefusee(): void
+    {
+        $validee = $this->commande('2026-12-17', 'validee');
+        $brouillon = $this->commande('2026-12-18', 'brouillon');
+        $annulee = $this->commande('2026-12-19', 'annulee');
+        $autre = UtilisateurFactory::new()->client($this->magnan)->create();
+        $sienne = CommandeFactory::new()->validee()->create(['utilisateur' => $autre, 'repas' => $validee->getRepas()]);
+        $adresse = static fn (Commande|int $commande): string => '/mes-commandes/'.($commande instanceof Commande ? $commande->getId() : $commande).'/annuler';
+
+        $this->navigateur->request('POST', $adresse($validee));
+        self::assertResponseRedirects('/connexion', message: 'Anonyme.');
+
+        $this->navigateur->loginUser($this->client, 'principal');
+        $page = $this->navigateur->request('GET', '/mes-commandes');
+        $jeton = (string) $page->filter('dialog form input[name="_token"]')->attr('value');
+
+        $this->navigateur->request('POST', $adresse($validee), ['_token' => 'faux']);
+        self::assertResponseStatusCodeSame(403, 'Jeton invalide.');
+        foreach (['Brouillon' => $brouillon, 'D\'un autre client' => $sienne, 'Inexistante' => 999999] as $cas => $commande) {
+            $this->navigateur->request('POST', $adresse($commande), ['_token' => $jeton]);
+            self::assertResponseStatusCodeSame(404, $cas.'.');
+        }
+        $this->navigateur->request('POST', $adresse($annulee), ['_token' => $jeton]);
+        self::assertResponseStatusCodeSame(403, 'Déjà annulée.');
+
+        self::mockTime(new \DateTimeImmutable('2026-12-16 12:00', new \DateTimeZone('Europe/Paris')));
+        $this->navigateur->request('POST', $adresse($validee), ['_token' => $jeton]);
+        self::assertResponseStatusCodeSame(403, 'Date limite atteinte (critère).');
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $statuts = array_map(static fn (Commande $c): ?StatutCommande => $entityManager->find(Commande::class, $c->getId())?->getStatut(), [$validee, $brouillon, $annulee, $sienne]);
+        self::assertSame([StatutCommande::Validee, StatutCommande::Brouillon, StatutCommande::Annulee, StatutCommande::Validee], $statuts);
+        self::assertSame(0, $entityManager->getRepository(Notification::class)->count([]));
     }
 
     /** RG-10, critère : un client ne voit que ses commandes ; même un administrateur client ne voit pas celles des autres ici. */

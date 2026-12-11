@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Commande;
 use App\Entity\Notification;
 use App\Enum\TypeNotification;
+use App\Kernel;
 use App\Repository\UtilisateurRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -46,5 +48,23 @@ final readonly class Notificateur
         }
 
         return \count($destinataires);
+    }
+
+    /**
+     * Notification d'une commande validée ou annulée (§9) : « Prénom Nom a validé sa commande du jeudi 17 décembre
+     * Déjeuner ». Sans lien tant que le détail en gestion (F5.1) n'existe pas (décision de F4.4).
+     *
+     * @return int nombre de notifications créées
+     */
+    public function notifierCommande(TypeNotification $type, Commande $commande): int
+    {
+        $repas = $commande->getRepas();
+        $format = new \IntlDateFormatter('fr', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, Kernel::FUSEAU, null, 'EEEE d MMMM');
+
+        return $this->notifier($type, [
+            '%utilisateur%' => $commande->getUtilisateur()->getNomComplet(),
+            '%date%' => (string) $format->format($repas->getDate() ?? throw new \LogicException('Repas sans date.')),
+            '%periode%' => (string) $repas->getPeriode()?->getLibelle(),
+        ]);
     }
 }

@@ -395,6 +395,37 @@ final class CompositionTest extends WebTestCase
         self::assertSelectorTextContains('.toast', 'Modifications enregistrées.');
     }
 
+    /** F4.6 (décision 2) : « Annuler ce repas » dans le plateau d'une commande validée, avec confirmation. */
+    public function testUneCommandeValideeSAnnuleDepuisLePlateau(): void
+    {
+        CommandeFactory::new()->avecPlats($this->proposes['Soupe'], $this->proposes['Gratin'])->validee()->create(['utilisateur' => $this->client, 'repas' => $this->repas]);
+        $this->navigateur->loginUser($this->client, 'principal');
+
+        $page = $this->navigateur->request('GET', $this->adresse());
+        self::assertSelectorTextContains('.tray .dialogue button', 'Annuler ce repas');
+        self::assertSelectorTextContains('.tray dialog h2', 'Annuler ce repas ?');
+        self::assertSelectorTextContains('.tray dialog .m-body', 'Votre déjeuner du jeudi 17 décembre sera annulé et la cuisine prévenue. Vous pourrez le recommander jusqu\'au mercredi 16 décembre à 12 h 00.');
+
+        $this->navigateur->submit($page->filter('.tray dialog form')->form());
+
+        self::assertResponseRedirects('/mes-commandes');
+        self::assertSame(StatutCommande::Annulee, $this->commande()?->getStatut());
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast', 'Repas du jeudi 17 décembre · Déjeuner annulé.');
+    }
+
+    /** F4.6 (décision 1) : un brouillon ne s'annule pas (il se retire du panier). */
+    public function testUnBrouillonNeSAnnulePasDepuisLePlateau(): void
+    {
+        CommandeFactory::new()->avecPlats($this->proposes['Gratin'])->create(['utilisateur' => $this->client, 'repas' => $this->repas]);
+        $this->navigateur->loginUser($this->client, 'principal');
+
+        $this->navigateur->request('GET', $this->adresse());
+
+        self::assertSelectorNotExists('.tray dialog');
+        self::assertSelectorTextNotContains('.tray', 'Annuler ce repas');
+    }
+
     /** RG-10 : la commande d'un autre client n'est jamais touchée ; chaque client a la sienne (RG-5). */
     public function testLaCommandeDUnAutreClientNEstPasTouchee(): void
     {

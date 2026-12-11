@@ -1,6 +1,6 @@
 {#
     Confirmation du panier (F4.4). Maquette : #client-panier, étape 3, sans prix ni validation par la cuisine.
-    Variables : etape (3), commandes (list<{commande, plats}>, les commandes validées ensemble).
+    Variables : etape (3), courriel (le récapitulatif est-il parti ?), commandes (list<{commande, plats}>, les commandes validées ensemble).
 #}
 {% extends 'espaces/client.html.twig' %}
 
@@ -16,7 +16,7 @@
     <div class="wrap narrow confirm">
         <div class="cf-mark" aria-hidden="true"><twig:Icone nom="check" taille="34" /></div>
         <h2>{{ 'panier.confirmation.titre'|trans }}</h2>
-        <p class="muted">{{ 'panier.confirmation.texte'|trans({'%email%': app.user.email}) }}</p>
+        <p class="muted">{{ (courriel ? 'panier.confirmation.texte' : 'panier.confirmation.texte_sans_courriel')|trans({'%email%': app.user.email}) }}</p>
 
         <div class="ticket">
             <div class="tk-head"><twig:Logo /><span>{{ app.user.etablissement.libelle }}</span></div>

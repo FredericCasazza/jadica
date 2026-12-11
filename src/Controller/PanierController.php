@@ -31,8 +31,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (/panier), « Vérification » (/panier?etape=verification) et « Confirmation » (/panier/confirmation).
  *
  * Droits : client validé (RepasVoter::CONSULTER) ; retirer un repas exige CommandeVoter::MODIFIER (RG-9, RG-10) ; la
- * validation vérifie chaque commande (ValidationPanier). Les commandes validées sont gardées en session pour l'écran de
- * confirmation.
+ * validation vérifie chaque commande (ValidationPanier). Les commandes validées, et si le récapitulatif est parti, sont
+ * gardées en session pour l'écran de confirmation.
  */
 #[IsGranted(RepasVoter::CONSULTER)]
 final class PanierController extends AbstractController
@@ -97,7 +97,10 @@ final class PanierController extends AbstractController
         if (!$resultat['courriel']) {
             $this->addFlash('err', $this->traducteur->trans('panier.courriel_non_envoye'));
         }
-        $request->getSession()->set(self::SESSION_VALIDEES, array_map(static fn (Commande $c): ?int => $c->getId(), $resultat['commandes']));
+        $request->getSession()->set(self::SESSION_VALIDEES, [
+            'commandes' => array_map(static fn (Commande $c): ?int => $c->getId(), $resultat['commandes']),
+            'courriel' => $resultat['courriel'],
+        ]);
 
         return $this->redirectToRoute('client_panier_confirmation');
     }
@@ -106,15 +109,16 @@ final class PanierController extends AbstractController
     #[Route('/panier/confirmation', name: 'client_panier_confirmation', methods: ['GET'])]
     public function confirmation(#[CurrentUser] Utilisateur $utilisateur, Request $request, CommandeRepository $commandes): Response
     {
-        /** @var list<int> $identifiants */
-        $identifiants = $request->getSession()->get(self::SESSION_VALIDEES, []);
-        $validees = $commandes->trouverValideesDe($utilisateur, $identifiants);
+        /** @var array{commandes?: list<int>, courriel?: bool} $derniere */
+        $derniere = $request->getSession()->get(self::SESSION_VALIDEES, []);
+        $validees = $commandes->trouverValideesDe($utilisateur, $derniere['commandes'] ?? []);
         if ([] === $validees) {
             return $this->redirectToRoute('client_panier');
         }
 
         return $this->render('panier/confirmation.html.twig', [
             'etape' => 3,
+            'courriel' => $derniere['courriel'] ?? true,
             'commandes' => array_map(static fn (Commande $c): array => ['commande' => $c, 'plats' => Panier::platsDansLOrdre($c)], $validees),
         ]);
     }

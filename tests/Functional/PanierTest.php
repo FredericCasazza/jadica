@@ -21,6 +21,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\MailerInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -243,6 +245,29 @@ final class PanierTest extends WebTestCase
         self::assertSame(StatutCommande::Brouillon, $this->relire($vendredi)->getStatut());
         $this->navigateur->followRedirect();
         self::assertSelectorTextContains('.toast.err', '« jeudi 17 décembre · Déjeuner » ne peut plus être commandé (date limite atteinte ou menu retiré). Rien n\'a été validé.');
+    }
+
+    /** Décision 5 de F4.4 : l'e-mail ne part pas, les commandes restent validées et la confirmation ne le prétend pas. */
+    public function testUnRecapitulatifQuiNePartPasEstSignale(): void
+    {
+        $mailer = $this->createStub(MailerInterface::class);
+        $mailer->method('send')->willThrowException(new TransportException('SMTP indisponible'));
+        // Le même noyau sert toutes les requêtes du test, pour garder le faux service d'envoi.
+        $this->navigateur->disableReboot();
+        self::getContainer()->set(MailerInterface::class, $mailer);
+        $jeudi = $this->brouillon('Daube');
+        $this->navigateur->loginUser($this->client, 'principal');
+        $page = $this->navigateur->request('GET', '/panier?etape=verification');
+
+        $this->navigateur->submit($page->filter('.sum form button')->form());
+
+        self::assertResponseRedirects('/panier/confirmation');
+        self::assertSame(StatutCommande::Validee, $this->relire($jeudi)->getStatut());
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast.err', 'Votre commande est validée, mais le récapitulatif n\'a pas pu vous être envoyé par e-mail.');
+        self::assertSelectorTextContains('.confirm', 'Le récapitulatif n\'a pas pu être envoyé à camille@exemple.fr.');
+        self::assertSelectorTextNotContains('.confirm', 'Un récapitulatif a été envoyé');
+        self::assertCount(1, $this->navigateur->getCrawler()->filter('.tk-row'));
     }
 
     public function testUnJetonInvalideOuUneConfirmationSansValidationSontRefuses(): void

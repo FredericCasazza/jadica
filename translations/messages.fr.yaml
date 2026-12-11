@@ -464,6 +464,7 @@ panier:
     confirmation:
         titre: Commande validée
         texte: 'Un récapitulatif a été envoyé à %email%.'
+        texte_sans_courriel: 'Le récapitulatif n''a pas pu être envoyé à %email%. Vos repas validés sont rappelés ci-dessous.'
         modifiable: 'Modifiable jusqu''au %date%'
         numero: 'N° %numero%'
         total: Total

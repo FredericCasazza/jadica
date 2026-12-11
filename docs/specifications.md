@@ -980,6 +980,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-11 · Revue de F4.4 Panier et validation · Claude
+
+- **Conforme** : la description, les trois critères et les cinq décisions de l'analyse sont réalisés et testés ; RG-3, RG-7, RG-8, RG-9, RG-10 et RG-19 respectées ; contrôleur fin, logique dans `Panier` et `ValidationPanier` (transaction, verrou, workflow `valider`, tout ou rien) ; droits par `RepasVoter` et `CommandeVoter` ; jetons CSRF ; deux requêtes pour le panier, une pour le compteur de l'en-tête ; textes traduits. Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (client et repas de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : compteur « Ma commande » mis à jour par la composition, brouillon incomplet signalé avec « Compléter » et « Vérifier ma commande » désactivé, brouillon non validé à temps à part, vérification, validation de deux repas, confirmation, un seul e-mail dans Mailpit et une notification par commande, sur ordinateur en thème sombre ; confirmation sur mobile en thème clair, sans débordement de la page.
+- **Défaut trouvé** (mineur) : quand le récapitulatif ne partait pas, l'écran de confirmation affirmait tout de même « Un récapitulatif a été envoyé à … », sous le message d'erreur. Corrigé : la session garde aussi si l'e-mail est parti (`PanierController`), et la confirmation dit alors que le récapitulatif n'a pas pu être envoyé (`panier.confirmation.texte_sans_courriel`).
+- **Test ajouté** : `PanierTest::testUnRecapitulatifQuiNePartPasEstSignale` (commande validée, message d'erreur, confirmation sans « Un récapitulatif a été envoyé »).
+
 ### 2026-12-11 · F4.4 Panier et validation · Claude
 
 - **Réalisé** :

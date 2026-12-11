@@ -218,7 +218,10 @@ final class MenusTest extends WebTestCase
         self::assertSelectorExists('.fiche-retour a[href="/menus"]', 'Sans JavaScript, la fiche s\'ouvre seule.');
     }
 
-    /** D-2 : seule la fiche d'un plat proposé dans un repas publié de l'établissement du client. */
+    /**
+     * D-2 : seule la fiche d'un plat proposé dans un repas publié de l'établissement du client ; RG-19 : ni d'une période
+     * ni d'une catégorie suspendues (revue de F4.2 : un plat d'une catégorie suspendue n'est pas dans la grille).
+     */
     public function testLaFicheDUnPlatNonProposeAuClientEstIntrouvable(): void
     {
         $dejeuner = PeriodeFactory::new()->dejeuner()->create();
@@ -226,13 +229,15 @@ final class MenusTest extends WebTestCase
         $ailleurs = PlatFactory::createOne();
         $nonPublie = PlatFactory::createOne();
         $periodeSuspendue = PlatFactory::createOne();
+        $categorieSuspendue = PlatFactory::createOne(['categorie' => CategoriePlatFactory::new()->inactive()]);
         $jamaisPropose = PlatFactory::createOne();
         RepasFactory::new()->publie()->avecPlats($ailleurs)->pour(EtablissementFactory::createOne())->create(['periode' => $dejeuner]);
         RepasFactory::new()->avecPlats($nonPublie)->pour($magnan)->create(['periode' => $dejeuner]);
         RepasFactory::new()->publie()->avecPlats($periodeSuspendue)->pour($magnan)->create(['periode' => PeriodeFactory::new()->inactive()]);
+        RepasFactory::new()->publie()->avecPlats($categorieSuspendue)->pour($magnan)->create(['periode' => $dejeuner, 'date' => new \DateTimeImmutable('2026-12-18')]);
         $this->navigateur->loginUser(UtilisateurFactory::new()->client($magnan)->create(), 'principal');
 
-        foreach ([$ailleurs->getId(), $nonPublie->getId(), $periodeSuspendue->getId(), $jamaisPropose->getId(), 999999] as $identifiant) {
+        foreach ([$ailleurs->getId(), $nonPublie->getId(), $periodeSuspendue->getId(), $categorieSuspendue->getId(), $jamaisPropose->getId(), 999999] as $identifiant) {
             $this->navigateur->request('GET', '/menus/plats/'.$identifiant);
             self::assertResponseStatusCodeSame(404, 'Plat '.$identifiant);
         }

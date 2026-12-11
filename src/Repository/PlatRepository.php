@@ -109,8 +109,8 @@ class PlatRepository extends ServiceEntityRepository
     }
 
     /**
-     * Menus du client (F4.2, D-2) : ce plat est-il proposé dans un repas publié d'une période active (RG-19), servi à
-     * cet établissement ? Sinon, sa fiche n'est pas montrée au client.
+     * Menus du client (F4.2, D-2) : ce plat, d'une catégorie active, est-il proposé dans un repas publié d'une période
+     * active (RG-19, revue de F4.2), servi à cet établissement ? Sinon, sa fiche n'est pas montrée au client.
      */
     public function estProposeA(Plat $plat, Etablissement $etablissement): bool
     {
@@ -119,9 +119,12 @@ class PlatRepository extends ServiceEntityRepository
             ->from(PlatRepas::class, 'propose')
             ->join('propose.repas', 'repas')
             ->join('repas.periode', 'periode')
+            ->join('propose.plat', 'plat')
+            ->join('plat.categorie', 'categorie')
             ->where('propose.plat = :plat')
             ->andWhere('repas.publie = true')
             ->andWhere('periode.actif = true')
+            ->andWhere('categorie.actif = true')
             ->andWhere(':etablissement MEMBER OF repas.etablissements')
             ->setParameter('plat', $plat)
             ->setParameter('etablissement', $etablissement)

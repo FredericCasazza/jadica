@@ -973,6 +973,16 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-11 · Revue de F4.2 Menus de la semaine · Claude
+
+- **Conforme** : la description et les deux critères sont réalisés et testés (seuls les repas de l'établissement du client, fiche d'un plat non proposé en 404 ; grille défilante avec colonne des catégories fixe sur mobile) ; les trois décisions de l'analyse sont appliquées ; RG-2, RG-3, RG-4, RG-19 et RG-20 respectées ; contrôleur fin, logique dans `MenusSemaine` et `SemaineIso`, accès par `RepasVoter::CONSULTER`, cinq requêtes au plus sans N+1, heure de Paris, textes traduits, fiche accessible (focus, Échap, retour au plat). Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (client et repas de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : grille à 1280, 1100 et 800 px, fiche en dialogue, grille défilante sur mobile, en thème sombre.
+- **Défauts trouvés et corrigés** :
+  - (gravité moyenne, fidélité à la maquette) entre 761 et 1180 px, les colonnes des jours étaient trop étroites pour la vignette et le nom du plat : les mots étaient coupés en plein milieu (« Carotte s rapées », « Charcut erie »). Comme la maquette, la vignette est masquée et la colonne des catégories réduite à 104 px sous 1180 px (`client.css`).
+  - (gravité faible, RG-19) la fiche d'un plat d'une catégorie suspendue restait accessible par son adresse, alors que le plat n'est pas dans la grille : `PlatRepository::estProposeA()` exige maintenant une catégorie active.
+- **Remarque sans correction** : la fiche d'un plat proposé dans un repas passé de l'établissement reste accessible (sans risque ; utile au détail d'une commande passée, F4.5).
+- **Test ajouté** : `MenusTest::testLaFicheDUnPlatNonProposeAuClientEstIntrouvable()` couvre la catégorie suspendue (il échouait avant la correction).
+
 ### 2026-12-11 · F4.2 Menus de la semaine · Claude
 
 - **Réalisé** :

@@ -991,6 +991,16 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-11 · Revue de F4.6 Modification et annulation · Claude
+
+- **Conforme** : la description, les deux critères et les quatre décisions de F4.6 sont réalisés et testés ; RG-9 (D-3) et RG-10 respectées (`CommandeVoter::ANNULER`, workflow en dernier recours, 404 pour une commande d'autrui) ; transaction et verrou dans `AnnulationCommande`, notification `commande_annulee` aux chefs et administrateurs qui l'ont activée, jeton CSRF, textes traduits. Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (client, repas, commandes et notification de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : actions « Modifier » et « Annuler » sur les lignes, détail en dialogue, confirmation par-dessus le dialogue, annulation (message, compteurs, liste rechargée) sur ordinateur en thème sombre ; onglet « Annulées » avec « Recommander » et « Annuler ce repas » du plateau sur mobile en thème clair.
+- **Défauts trouvés** (mineurs) et corrections :
+  - Le contrôleur interceptait toute `\LogicException` levée par l'annulation pour la traiter comme « déjà annulée » : une autre erreur aurait été masquée par une redirection silencieuse. Corrigé : exception dédiée `CommandeNonAnnulableException`, seule interceptée.
+  - Le libellé « jeudi 17 décembre · Déjeuner » était construit dans le contrôleur (logique hors service) et le format de date était répété dans `ValidationPanier` et `Notificateur`. Corrigé : `LibelleRepas::jour()` et `LibelleRepas::de()`, repris par les trois.
+- **Tests ajoutés** : `LibelleRepasTest` (unitaire) ; `MesCommandesTest::testUneAnnulationInterditeEstRefusee` : un compte non client est renvoyé vers « Mon compte » ; `AnnulationCommandeTest` attend l'exception dédiée. 835 tests.
+- **Amélioration non faite** : `MessagesDuplication` (F3.8) garde son propre format de date ; il pourra reprendre `LibelleRepas::jour()` s'il est retouché.
+
 ### 2026-12-11 · F4.6 Modification et annulation · Claude
 
 - **Réalisé** :

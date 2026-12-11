@@ -321,6 +321,9 @@ final class MesCommandesTest extends WebTestCase
 
         $this->navigateur->request('POST', $adresse($validee));
         self::assertResponseRedirects('/connexion', message: 'Anonyme.');
+        $this->navigateur->loginUser(UtilisateurFactory::createOne(), 'principal');
+        $this->navigateur->request('POST', $adresse($validee));
+        self::assertResponseRedirects('/mon-compte', message: 'Pas client (RepasVoter::CONSULTER).');
 
         $this->navigateur->loginUser($this->client, 'principal');
         $page = $this->navigateur->request('GET', '/mes-commandes');

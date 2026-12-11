@@ -10,6 +10,7 @@ use App\Entity\Periode;
 use App\Entity\Utilisateur;
 use App\Enum\StatutCommande;
 use App\Enum\TypeNotification;
+use App\Exception\CommandeNonAnnulableException;
 use App\Service\AnnulationCommande;
 use App\Tests\Factory\CommandeFactory;
 use App\Tests\Factory\EtablissementFactory;
@@ -97,8 +98,7 @@ final class AnnulationCommandeTest extends KernelTestCase
             try {
                 $this->service()->annuler($commande);
                 self::fail('L\'annulation aurait dû être refusée : '.$statut->value.'.');
-            } catch (\LogicException $refus) {
-                self::assertNotInstanceOf(NotEnabledTransitionException::class, $refus);
+            } catch (CommandeNonAnnulableException) {
             }
             self::assertSame($statut, $this->relire($commande)->getStatut());
         }

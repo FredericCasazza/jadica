@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\Commande;
 use App\Enum\StatutCommande;
 use App\Enum\TypeNotification;
+use App\Exception\CommandeNonAnnulableException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -30,7 +31,7 @@ final readonly class AnnulationCommande
     }
 
     /**
-     * @throws \LogicException                                                     si la commande n'est pas validée
+     * @throws CommandeNonAnnulableException                                       si la commande n'est pas (ou plus) validée
      * @throws \Symfony\Component\Workflow\Exception\NotEnabledTransitionException si la date limite est atteinte (RG-9)
      */
     public function annuler(Commande $commande): void
@@ -41,7 +42,7 @@ final readonly class AnnulationCommande
             $this->entityManager->lock($commande->getUtilisateur(), LockMode::PESSIMISTIC_WRITE);
             $this->entityManager->refresh($commande);
             if (StatutCommande::Validee !== $commande->getStatut()) {
-                throw new \LogicException('Seule une commande validée s\'annule.');
+                throw new CommandeNonAnnulableException('Seule une commande validée s\'annule.');
             }
 
             $this->commandeStateMachine->apply($commande, 'annuler');

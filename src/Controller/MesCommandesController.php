@@ -7,11 +7,12 @@ namespace App\Controller;
 use App\Entity\Utilisateur;
 use App\Enum\OngletCommandes;
 use App\Enum\StatutCommande;
-use App\Kernel;
+use App\Exception\CommandeNonAnnulableException;
 use App\Repository\CommandeRepository;
 use App\Security\Voter\CommandeVoter;
 use App\Security\Voter\RepasVoter;
 use App\Service\AnnulationCommande;
+use App\Service\LibelleRepas;
 use App\Service\MesCommandes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -86,15 +87,12 @@ final class MesCommandesController extends AbstractController
             $annulation->annuler($commande);
         } catch (NotEnabledTransitionException $refus) {
             throw $this->createAccessDeniedException('Date limite atteinte.', $refus);
-        } catch (\LogicException) {
+        } catch (CommandeNonAnnulableException) {
             // Déjà annulée entre-temps (double envoi) : rien à faire.
             return $this->redirectToRoute('client_commandes', ['onglet' => OngletCommandes::Annulees->value]);
         }
 
-        $format = new \IntlDateFormatter('fr', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, Kernel::FUSEAU, null, 'EEEE d MMMM');
-        $this->addFlash('ok', $traducteur->trans('mes_commandes.annulee', [
-            '%repas%' => $format->format($commande->getRepas()->getDate() ?? new \DateTimeImmutable()).' · '.$commande->getRepas()->getPeriode()?->getLibelle(),
-        ]));
+        $this->addFlash('ok', $traducteur->trans('mes_commandes.annulee', ['%repas%' => LibelleRepas::de($commande->getRepas())]));
 
         return $this->redirectToRoute('client_commandes');
     }

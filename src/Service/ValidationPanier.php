@@ -8,7 +8,6 @@ use App\Entity\Commande;
 use App\Entity\Utilisateur;
 use App\Enum\TypeNotification;
 use App\Exception\PanierInvalideException;
-use App\Kernel;
 use App\Repository\CommandeRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -150,13 +149,6 @@ final readonly class ValidationPanier
 
     private function libelle(Commande $commande): string
     {
-        $repas = $commande->getRepas();
-
-        return self::formatDate()->format($repas->getDate() ?? new \DateTimeImmutable()).' · '.$repas->getPeriode()?->getLibelle();
-    }
-
-    private static function formatDate(): \IntlDateFormatter
-    {
-        return new \IntlDateFormatter('fr', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, Kernel::FUSEAU, null, 'EEEE d MMMM');
+        return LibelleRepas::de($commande->getRepas());
     }
 }

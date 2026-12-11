@@ -7,7 +7,6 @@ namespace App\Service;
 use App\Entity\Commande;
 use App\Entity\Notification;
 use App\Enum\TypeNotification;
-use App\Kernel;
 use App\Repository\UtilisateurRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -59,11 +58,10 @@ final readonly class Notificateur
     public function notifierCommande(TypeNotification $type, Commande $commande): int
     {
         $repas = $commande->getRepas();
-        $format = new \IntlDateFormatter('fr', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, Kernel::FUSEAU, null, 'EEEE d MMMM');
 
         return $this->notifier($type, [
             '%utilisateur%' => $commande->getUtilisateur()->getNomComplet(),
-            '%date%' => (string) $format->format($repas->getDate() ?? throw new \LogicException('Repas sans date.')),
+            '%date%' => LibelleRepas::jour($repas),
             '%periode%' => (string) $repas->getPeriode()?->getLibelle(),
         ]);
     }

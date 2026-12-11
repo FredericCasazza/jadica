@@ -994,6 +994,12 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-11 · Revue de F5.2 Synthèse de production · Claude
+
+- **Conforme** : la description, les deux critères et les trois décisions de F5.2 sont réalisés et testés ; RG-11 (validées seulement), RG-6 (colonnes et filtre sur l'établissement de la commande), RG-19 (filtres limités aux actifs) ; accès chefs et administrateurs (`GestionVoter::ACCES`) ; une requête sans N+1 (`trouverValideesPourLaProduction()`, test du nombre de requêtes) ; totaux et liste nominative calculés sur les mêmes commandes ; contrôleur fin, logique dans `SyntheseProduction` ; `ListeDeChoix` supprime la duplication avec `FiltreCommandesType` ; textes traduits, tableaux accessibles (légendes, en-têtes de ligne et de groupe, zéros lus « 0 »). Rien hors périmètre. `composer qualite` vert (866 tests).
+- **Vérifié dans le navigateur** (chef de test supprimé ensuite ; les données déjà en base n'ont pas été touchées) : bon de cuisine et liste nominative sur ordinateur en thème clair, sur mobile en thème sombre (cartes, onglets défilants).
+- **Défauts trouvés** : aucun qui demande une correction.
+
 ### 2026-12-11 · F5.2 Synthèse de production · Claude
 
 - **Réalisé** :
@@ -1009,6 +1015,7 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** :
   - F5.3 : la feuille d'impression vise `section.prod` (bon et liste nominative) ; `SyntheseProduction::construire()` fournit les données de l'export CSV et du PDF de la synthèse ; `ListeCommandes` et `CommandeRepository::rechercherPourLaGestion()` celles de la liste filtrée (sans pagination à prévoir).
   - Les commandes validées d'un menu retiré n'apparaissent que dans la liste des commandes (F5.1), qui ne sait pas filtrer sur « Menu retiré » : le lien de l'encadré mène aux commandes validées de la semaine.
+
 ### 2026-12-11 · Revue de F5.1 Liste des commandes · Claude
 
 - **Conforme** : la description, les deux critères et les cinq décisions de F5.1 sont réalisés et testés ; accès chefs et administrateurs (`GestionVoter::ACCES`, détail aussi par `CommandeVoter::VOIR`), RG-6 (filtre sur l'établissement de la commande), RG-19 (filtres limités aux actifs), RG-10 (lecture seule) ; requêtes sans N+1 (`Paginator`, test du nombre de requêtes), recherche échappée, filtres conservés partout, textes traduits. Code fin dans le contrôleur, logique dans `ListeCommandes` et le repository, corps du détail partagé avec « Mes commandes ». Rien hors périmètre. `composer qualite` vert (855 tests).

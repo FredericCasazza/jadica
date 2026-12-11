@@ -207,13 +207,13 @@ final class CompositionTest extends WebTestCase
 
         $formulaire = $page->filter('.tray-opts button[type="submit"]')->form(['remarque_'.$this->repas->getId().'[remarque]' => 'Retour d\'intervention tardif']);
         $this->navigateur->submit($formulaire);
-        self::assertResponseRedirects('/menus/2026-S51?periode='.$this->dejeuner->getId(), message: 'Décision 1 : retour aux menus de la semaine.');
+        self::assertResponseRedirects('/panier', message: 'Décision de F4.4 : un brouillon ajouté mène au panier.');
         $this->navigateur->followRedirect();
         self::assertSelectorTextContains('.toast', 'Repas ajouté à votre commande.');
         $commande = $this->commande() ?? self::fail();
         self::assertSame('Retour d\'intervention tardif', $commande->getRemarque());
-        self::assertSame(StatutCommande::Brouillon, $commande->getStatut(), 'La validation viendra du panier (F4.4).');
-        self::assertSelectorTextContains('.mc-act a.btn[href="'.$this->adresse().'"]', 'Modifier');
+        self::assertSame(StatutCommande::Brouillon, $commande->getStatut(), 'La validation se fait dans le panier.');
+        self::assertSelectorTextContains('.bk-acts a[href="'.$this->adresse().'"]', 'Modifier');
     }
 
     public function testUnBrouillonIncompletEstAjouteAvecCeQuIlResteAChoisir(): void

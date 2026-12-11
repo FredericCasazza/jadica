@@ -131,6 +131,22 @@ final readonly class ReservationRepas
     }
 
     /**
+     * « Retirer » un repas du panier (F4.4) : le brouillon est vidé, donc supprimé (comme le dernier plat retiré).
+     *
+     * @throws CompositionInvalideException s'il n'y a pas de commande
+     * @throws \LogicException              si la commande n'est pas un brouillon
+     */
+    public function retirerDuPanier(Utilisateur $utilisateur, Repas $repas): void
+    {
+        $commande = $this->modifier($utilisateur, $repas, false, static function (Commande $commande): void {
+            $commande->getPlatsChoisis()->clear();
+        });
+        if (null !== $commande) {
+            throw new \LogicException('Seul un brouillon se retire du panier.');
+        }
+    }
+
+    /**
      * Remarque pour la cuisine (« Ajouter au panier », « Enregistrer les modifications ») ; sa longueur est vérifiée
      * avant (formulaire).
      *

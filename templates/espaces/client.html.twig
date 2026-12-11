@@ -27,6 +27,12 @@
             <div class="c-tools">
                 {% block outils %}{% endblock %}
                 <twig:Cloche />
+                {% if is_granted('REPAS_CONSULTER') %}
+                    {% set auPanier = repas_au_panier() %}
+                    <a href="{{ path('client_panier') }}" class="basket-btn{{ auPanier ? ' full' : '' }}"{% if rubrique == 'panier' %} aria-current="page"{% endif %} aria-label="{{ 'panier.bouton_libelle'|trans({'%count%': auPanier}) }}">
+                        <twig:Icone nom="bag" /><span>{{ 'panier.titre'|trans }}</span>{% if auPanier %}<b>{{ auPanier }}</b>{% endif %}
+                    </a>
+                {% endif %}
                 <div data-controller="menu">
                     <button type="button" class="avatar" popovertarget="menu-compte" data-menu-target="bouton" aria-label="{{ 'compte.menu'|trans }}">
                         {{- (app.user.prenom|first ~ app.user.nom|first)|upper -}}

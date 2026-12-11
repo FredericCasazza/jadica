@@ -1,0 +1,9 @@
+{# Étapes du panier (F4.4) : Vos repas → Vérification → Confirmation. Variable : etape (1, 2 ou 3). #}
+<ol class="steps" aria-label="{{ 'panier.etapes.titre'|trans }}">
+    {% for libelle in ['panier.etapes.repas', 'panier.etapes.verification', 'panier.etapes.confirmation'] %}
+        {% set numero = loop.index %}
+        <li class="{{ numero == etape ? 'on' : (numero < etape ? 'done' : '') }}"{% if numero == etape %} aria-current="step"{% endif %}>
+            <span>{% if numero < etape %}<twig:Icone nom="check" taille="14" /><span class="sr-only">{{ 'panier.etapes.faite'|trans }}</span>{% else %}{{ numero }}{% endif %}</span>{{ libelle|trans }}
+        </li>
+    {% endfor %}
+</ol>

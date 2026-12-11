@@ -163,8 +163,8 @@ final class CompositionController extends AbstractController
     }
 
     /**
-     * « Ajouter au panier » (brouillon) ou « Enregistrer les modifications » (commande validée) : enregistre la remarque
-     * et renvoie aux menus de la semaine du repas (décision de F4.3 : le panier vient avec F4.4).
+     * « Ajouter au panier » (brouillon) ou « Enregistrer les modifications » (commande validée) : enregistre la
+     * remarque ; un brouillon renvoie au panier (décision de F4.4), une commande validée aux menus de la semaine du repas.
      */
     #[Route('/menus/repas/{id<\d+>}/remarque', name: 'client_composition_remarque', methods: ['POST'])]
     public function enregistrerRemarque(
@@ -204,7 +204,9 @@ final class CompositionController extends AbstractController
             }
         }
 
-        return $this->redirectToRoute('client_menus_semaine', SemaineIso::parametres($this->dateDe($repas)) + ['periode' => $repas->getPeriode()?->getId()]);
+        return StatutCommande::Validee === $commande->getStatut()
+            ? $this->redirectToRoute('client_menus_semaine', SemaineIso::parametres($this->dateDe($repas)) + ['periode' => $repas->getPeriode()?->getId()])
+            : $this->redirectToRoute('client_panier');
     }
 
     /**

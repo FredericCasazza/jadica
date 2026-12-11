@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F4.3** : Composition du repas |
-| Fonctionnalité suivante, **à réaliser** | **F4.4** : Panier et validation |
+| Dernière fonctionnalité terminée, **à vérifier** | **F4.4** : Panier et validation |
+| Fonctionnalité suivante, **à réaliser** | **F4.5** : Mes commandes |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -817,13 +817,18 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F4.3) : (1) chaque choix est enregistré aussitôt (formulaire POST, page rafraîchie en place par Turbo, morphing, comme F3.5) ; « Ajouter au panier » enregistre la remarque, annonce « Repas ajouté à votre commande » et renvoie aux menus de la semaine (le panier vient avec F4.4) ; (2) une commande validée est modifiée aussitôt aussi, mais un changement qui la rendrait invalide (RG-7, RG-8) est refusé avec un message (remplacer le seul plat d'une catégorie obligatoire reste possible) ; (3) catégorie limitée à un plat : en choisir un autre remplace le premier ; limite supérieure atteinte : les autres plats de la catégorie sont désactivés, avec la raison ; (4) retirer le dernier plat d'un brouillon supprime le brouillon ; (5) « Suggestion du chef » remplace la sélection ; une catégorie dont le plat suggéré contient un allergène du profil reste vide, et le message le nomme ; bouton présent seulement si le repas a une suggestion et reste modifiable ; (6) choisir un plat dans une commande annulée la reprend en brouillon (§8, transition `reprendre`).
 - **Fait aussi** (validé à l'analyse) : service `ReservationRepas` (chaque changement est essayé sur une copie non enregistrée de la commande, puis appliqué par le workflow `modifier` ou `reprendre`, dans une transaction avec verrou sur l'utilisateur contre le double clic, RG-5) ; service `CompositionRepas` (page : bandeau de la semaine repris de `MenusSemaine`, catégories actives dans l'ordre, plats choisis ou désactivés, allergènes du profil, plateau, calories connues, clôture proche, sans N+1) ; `CommandeRepository::trouverDeLUtilisateurPour()` ; exception `CompositionInvalideException` ; formulaire `RemarqueType` (140 caractères, erreur affichée sous le champ, statut 422) ; « Ajouter au panier » d'un brouillon incomplet l'enregistre et dit ce qu'il reste à compléter (RG-8, vérifié à la validation en F4.4) ; une semaine passée renvoie aux menus de la semaine en cours (RG-4), une date ou une période inconnue ou suspendue donne 404 ; bandeau des jours avec l'état de chaque jour, flèches de semaine, choix de période et lien « Vue semaine » ; fiche plat en dialogue comme en F4.2 ; barre « Ajouter au panier » fixe sur mobile ; actions « Composer », « Modifier », « Voir » des menus de la semaine, « Composer ce repas » et jours du bandeau de l'accueil reliés (le jour ouvre la première période à commander, sinon la première qui a un menu) ; pas de migration.
 
-#### F4.4 ⬜ Panier et validation
+#### F4.4 ✅ Panier et validation
 
 - **Dépend de** : F4.3
 - **URL** : `/panier`, `/panier/confirmation`
 - **Écran maquette** : `#client-panier` (sans prix ni plateaux ni retrait)
 - **Description** : bouton « Ma commande » dans l'en-tête avec le nombre de brouillons ; étapes Panier → Vérification → Confirmation ; liste des brouillons (repas, plats, remarque, date limite), modification ou retrait de chacun ; contrôle RG-8 avec message par commande incomplète ; confirmation = validation de tous les brouillons ; écran de confirmation ; e-mail récapitulatif ; notifications `commande_validee`.
-- **Critères** : [ ] un brouillon dont la date limite est passée est signalé et ne peut pas être validé ; [ ] validation de plusieurs commandes atomique (tout ou rien) ; [ ] un seul e-mail récapitulatif pour toutes les commandes validées ensemble.
+- **Critères** :
+  - [x] Un brouillon dont la date limite est passée est signalé (« Non validés à temps ») et ne peut pas être validé (`Panier::estValidable()`, `CommandeVoter::VALIDER`) ; vérifié puis clos pendant la saisie, il fait refuser toute la validation.
+  - [x] Validation de plusieurs commandes atomique : une transaction, compte verrouillé ; un seul refus (date limite, RG-8, panier changé depuis la vérification) annule tout, chaque refus est expliqué (`ValidationPanier`, `PanierInvalideException`).
+  - [x] Un seul e-mail récapitulatif pour toutes les commandes validées ensemble (`emails/commandes_validees`).
+- **Décisions** (responsable du projet, analyse de F4.4) : (1) les brouillons qui ne peuvent plus être validés (date limite atteinte, repas dépublié ou retiré à l'établissement, période suspendue) sont montrés à part, « Non validés à temps », tant que le repas n'a pas commencé ; ni comptés, ni validés, ni retirables (RG-9), ils ne bloquent pas la validation des autres ; (2) un brouillon incomplet (RG-8) bloque la validation : « Vérifier ma commande » désactivé, message par commande et lien « Compléter » ; (3) vérification à `/panier?etape=verification` (renvoie au panier s'il est incomplet), validation par `POST /panier/valider`, confirmation retrouvée par la session (sans elle, retour au panier) ; (4) « Ajouter au panier » de la composition mène au panier (une commande validée, « Enregistrer les modifications », mène toujours aux menus de la semaine) ; (5) si l'e-mail ne part pas, les commandes restent validées, l'erreur est journalisée et un message prévient le client ; la notification `commande_validee` n'a pas de lien tant que F5.1 n'existe pas.
+- **Fait aussi** (validé à l'analyse) : bouton « Ma commande » dans l'en-tête client avec le nombre de brouillons validables (fonction Twig `repas_au_panier()`, une requête), icône seule sur mobile ; étapes Vos repas → Vérification → Confirmation (`panier/_etapes.html.twig`) ; cartes des repas (date, illustrations, plats dans l'ordre des catégories, remarque, « À valider avant le … », clôture proche signalée), « Modifier » / « Compléter » vers la composition, « Retirer » (brouillon supprimé, `ReservationRepas::retirerDuPanier()`, `CommandeVoter::MODIFIER`, jeton CSRF) ; récapitulatif sans prix ; état vide ; tableau de vérification ; la validation porte sur les commandes vérifiées (identifiants envoyés) : un panier changé depuis ne valide rien ; une notification `commande_validee` par commande, dans la transaction ; écran de confirmation (ticket, numéro de commande, date limite de modification, « Mes commandes » sans lien jusqu'à F4.5) ; pas de migration.
 
 #### F4.5 ⬜ Mes commandes
 
@@ -974,6 +979,24 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-11 · F4.4 Panier et validation · Claude
+
+- **Réalisé** :
+  - `PanierController` : `GET /panier` (étape « Vos repas », ou « Vérification » avec `?etape=verification`), `POST /panier/{id}/retirer`, `POST /panier/valider`, `GET /panier/confirmation`. Accès `RepasVoter::CONSULTER`, jeton CSRF sur chaque action. Gabarits `panier/panier.html.twig`, `panier/confirmation.html.twig`, `panier/_etapes.html.twig` ; e-mail `emails/commandes_validees.html.twig` et `.txt.twig` ; styles dans `client.css` (`.steps`, `.cart-grid`, `.bk*`, `.sum`, `.recap`, `.info-box`, `.confirm`, `.cf-*`, `.ticket`, `.tk-*`).
+  - `Panier::construire()` (brouillons validables avec ce qu'il reste à compléter, brouillons non validés à temps), `Panier::estValidable()`, `Panier::platsDansLOrdre()` ; `ValidationPanier::valider()` (transaction, verrou, workflow `valider`, notifications, e-mail unique) ; `PanierInvalideException` ; `ReservationRepas::retirerDuPanier()`.
+  - `CommandeRepository::trouverBrouillonsDe()` (deux requêtes, sans N+1), `trouverValideesDe()`, `compterBrouillonsValidablesDe()` ; fonction Twig `repas_au_panier()` (`PanierExtension`) ; bouton « Ma commande » dans `espaces/client.html.twig`.
+  - Composition : « Ajouter au panier » mène au panier.
+- **Revue de F4.3** : voir l'entrée « Revue de F4.3 » ci-dessous (commit 6f73f19).
+- **Critères** : remplis et testés (voir F4.4 au §12). Pas de migration.
+- **Tests** : intégration (`ValidationPanierTest` : contenu du panier, ordre et plats dans l'ordre des catégories, RG-8, clôture proche, repas passé, commandes validée, annulée ou d'un autre client exclues ; brouillons non validés à temps (date limite, repas dépublié, période suspendue) et compteur de l'en-tête ; validation de tout, un seul e-mail (contenu texte et HTML), quatre notifications ; refus tout ou rien pour une commande incomplète, un brouillon devenu clos, un panier changé (repas ajouté, retiré, commande d'autrui) ou vide ; brouillon clos non vérifié laissé de côté ; e-mail non parti) ; fonctionnels (`PanierTest` : anonyme, non-clients sans bouton, panier vide, cartes, RG-8 et bouton désactivé, non validés à temps sans action, vérification refusée d'un panier incomplet, retrait, refus du retrait (jeton, autre client, commande validée, inconnue, après la date limite), parcours complet jusqu'à la confirmation et au panier vidé, validation refusée sans rien valider, jeton invalide, confirmation sans validation, « Ajouter au panier » ; `CompositionTest` mis à jour). `composer qualite` vert (804 tests).
+- **Vérifié dans le navigateur** (client et repas de test, commandes et notifications créées supprimés ensuite ; les données déjà en base n'ont pas été touchées) : bouton « Ma commande » mis à jour par la composition, panier, vérification, validation, confirmation, e-mail reçu dans Mailpit et notification créée, sur ordinateur en thème clair ; panier avec un repas incomplet sur mobile en thème sombre, sans débordement de la page.
+- **Décisions prises** : voir F4.4 au §12.
+- **Points d'attention pour la suite** :
+  - F4.5 : relier « Mes commandes » sur la confirmation (`panier/confirmation.html.twig`, classe `inactif`) et « Détail de la commande » sur l'accueil ; la navigation client n'a pas encore d'entrée « Mes commandes ».
+  - F5.1 : donner un lien aux notifications `commande_validee` (`ValidationPanier::valider()`, troisième argument de `Notificateur::notifier()`, aujourd'hui nul).
+  - F4.6 : l'annulation doit aussi passer par le workflow et notifier (`commande_annulee`) dans la même transaction, comme `ValidationPanier`.
+  - Un brouillon non validé à la date limite reste en base (RG-11 : non servi) ; il disparaît du panier quand le repas commence.
 
 ### 2026-12-11 · Revue de F4.3 Composition du repas · Claude
 

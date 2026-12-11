@@ -203,6 +203,123 @@ class CommandeRepository extends ServiceEntityRepository
         return $commande;
     }
 
+    /**
+     * Panier (F4.4) : les brouillons de l'utilisateur dont le repas n'a pas encore commencé (date et heure de début de la
+     * période, heure de Paris), avec le repas, sa période, ses établissements, les plats choisis et proposés, leurs fiches
+     * et catégories (deux requêtes, sans N+1), dans l'ordre des repas.
+     *
+     * @return list<Commande>
+     */
+    public function trouverBrouillonsDe(Utilisateur $utilisateur, \DateTimeImmutable $maintenant): array
+    {
+        $maintenant = $maintenant->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
+
+        /** @var list<Commande> $brouillons */
+        $brouillons = $this->createQueryBuilder('commande')
+            ->addSelect('repas', 'periode', 'choisi', 'plat', 'categorie')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->leftJoin('commande.platsChoisis', 'choisi')
+            ->leftJoin('choisi.plat', 'plat')
+            ->leftJoin('plat.categorie', 'categorie')
+            ->where('commande.utilisateur = :utilisateur')
+            ->andWhere('commande.statut = :brouillon')
+            ->andWhere('repas.date > :aujourdhui OR (repas.date = :aujourdhui AND periode.heureDebut > :heure)')
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('brouillon', StatutCommande::Brouillon)
+            ->setParameter('aujourdhui', $maintenant, Types::DATE_IMMUTABLE)
+            ->setParameter('heure', $maintenant, Types::TIME_IMMUTABLE)
+            ->orderBy('repas.date')
+            ->addOrderBy('periode.heureDebut')
+            ->addOrderBy('periode.position')
+            ->addOrderBy('repas.id')
+            ->getQuery()
+            ->getResult();
+
+        if ([] !== $brouillons) {
+            // Plats proposés (catégories obligatoires de RG-8) et établissements (RG-3) des repas, en une requête.
+            $this->getEntityManager()->createQueryBuilder()
+                ->select('repas', 'propose', 'platPropose', 'categoriePropose', 'etablissement')
+                ->from(Repas::class, 'repas')
+                ->leftJoin('repas.platsProposes', 'propose')
+                ->leftJoin('propose.plat', 'platPropose')
+                ->leftJoin('platPropose.categorie', 'categoriePropose')
+                ->leftJoin('repas.etablissements', 'etablissement')
+                ->where('repas IN (:repas)')
+                ->setParameter('repas', array_map(static fn (Commande $c): Repas => $c->getRepas(), $brouillons))
+                ->getQuery()
+                ->getResult();
+        }
+
+        return $brouillons;
+    }
+
+    /**
+     * Confirmation du panier (F4.4) : les commandes validées de l'utilisateur parmi ces identifiants, avec le repas, sa
+     * période et les plats choisis, en une requête, dans l'ordre des repas.
+     *
+     * @param list<int> $identifiants
+     *
+     * @return list<Commande>
+     */
+    public function trouverValideesDe(Utilisateur $utilisateur, array $identifiants): array
+    {
+        if ([] === $identifiants) {
+            return [];
+        }
+
+        /** @var list<Commande> $commandes */
+        $commandes = $this->createQueryBuilder('commande')
+            ->addSelect('repas', 'periode', 'choisi', 'plat', 'categorie')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->leftJoin('commande.platsChoisis', 'choisi')
+            ->leftJoin('choisi.plat', 'plat')
+            ->leftJoin('plat.categorie', 'categorie')
+            ->where('commande.utilisateur = :utilisateur')
+            ->andWhere('commande.statut = :validee')
+            ->andWhere('commande.id IN (:identifiants)')
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('validee', StatutCommande::Validee)
+            ->setParameter('identifiants', $identifiants)
+            ->orderBy('repas.date')
+            ->addOrderBy('periode.heureDebut')
+            ->addOrderBy('periode.position')
+            ->addOrderBy('repas.id')
+            ->getQuery()
+            ->getResult();
+
+        return $commandes;
+    }
+
+    /**
+     * En-tête client (F4.4, « Ma commande ») : nombre de brouillons de l'utilisateur encore validables (RG-3 : repas
+     * publié, proposé à son établissement, date limite non atteinte ; période active, RG-19), en une requête.
+     */
+    public function compterBrouillonsValidablesDe(Utilisateur $utilisateur, \DateTimeImmutable $maintenant): int
+    {
+        if (null === $utilisateur->getEtablissement()) {
+            return 0;
+        }
+
+        return (int) $this->createQueryBuilder('commande')
+            ->select('COUNT(commande.id)')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->where('commande.utilisateur = :utilisateur')
+            ->andWhere('commande.statut = :brouillon')
+            ->andWhere('repas.publie = true')
+            ->andWhere('periode.actif = true')
+            ->andWhere('repas.dateLimite > :maintenant')
+            ->andWhere(':etablissement MEMBER OF repas.etablissements')
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('brouillon', StatutCommande::Brouillon)
+            ->setParameter('maintenant', $maintenant->setTimezone(new \DateTimeZone(Kernel::FUSEAU)), Types::DATETIME_IMMUTABLE)
+            ->setParameter('etablissement', $utilisateur->getEtablissement())
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** Accueil client (F4.1) : charge en une requête les plats choisis d'une commande, avec leurs fiches et catégories. */
     public function chargerPlatsChoisis(Commande $commande): void
     {

@@ -1,0 +1,46 @@
+{#
+    Confirmation du panier (F4.4). Maquette : #client-panier, étape 3, sans prix ni validation par la cuisine.
+    Variables : etape (3), commandes (list<{commande, plats}>, les commandes validées ensemble).
+#}
+{% extends 'espaces/client.html.twig' %}
+
+{% set rubrique = 'panier' %}
+
+{% block title %}{{ 'panier.confirmation.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="wrap page-head">
+        <h1 class="sr-only">{{ 'panier.confirmation.titre'|trans }}</h1>
+        {{ include('panier/_etapes.html.twig') }}
+    </div>
+    <div class="wrap narrow confirm">
+        <div class="cf-mark" aria-hidden="true"><twig:Icone nom="check" taille="34" /></div>
+        <h2>{{ 'panier.confirmation.titre'|trans }}</h2>
+        <p class="muted">{{ 'panier.confirmation.texte'|trans({'%email%': app.user.email}) }}</p>
+
+        <div class="ticket">
+            <div class="tk-head"><twig:Logo /><span>{{ app.user.etablissement.libelle }}</span></div>
+            <div class="tk-perf"></div>
+            <ul>
+                {% for ligne in commandes %}
+                    {% set repas = ligne.commande.repas %}
+                    <li class="tk-row">
+                        <div>
+                            <b>{{ repas.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }} · {{ repas.periode.libelle }}</b>
+                            <small>{{ ligne.plats|map(p => p.plat.libelle)|join(', ') }}</small>
+                            <small>{{ 'panier.confirmation.modifiable'|trans({'%date%': repas.dateLimite|format_datetime(pattern: "EEEE d MMMM 'à' H 'h' mm", locale: 'fr')}) }}</small>
+                        </div>
+                        <span class="mono">{{ 'panier.confirmation.numero'|trans({'%numero%': ligne.commande.id}) }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            <div class="tk-perf"></div>
+            <div class="tk-tot"><span>{{ 'panier.confirmation.total'|trans }}</span><b>{{ 'panier.nombre_repas'|trans({'%count%': commandes|length}) }}</b></div>
+        </div>
+
+        <div class="cf-acts">
+            <twig:Lien href="{{ path('accueil') }}" variante="primary">{{ 'panier.confirmation.accueil'|trans }}</twig:Lien>
+            <span class="btn ghost inactif" aria-disabled="true">{{ 'panier.confirmation.mes_commandes'|trans }}</span>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,133 @@
+{#
+    Panier (F4.4). Maquette : #client-panier, sans prix, plateaux ni retrait.
+    Étape 1 « Vos repas » : une carte par brouillon validable (plats, remarque, date limite, ce qu'il reste à compléter,
+    « Modifier » vers la composition, « Retirer ») ; les brouillons non validés à temps à part (décision de F4.4).
+    Étape 2 « Vérification » : tableau des repas, puis « Valider la commande » (POST des commandes vérifiées).
+    Variables : etape (1 ou 2), et Panier::construire() (commandes, nonValidees, complet).
+#}
+{% extends 'espaces/client.html.twig' %}
+
+{% set rubrique = 'panier' %}
+{% set jeton = csrf_token(constant('App\\Controller\\PanierController::JETON_CSRF')) %}
+{% set formatLimite = "EEEE d MMMM 'à' H 'h' mm" %}
+
+{% macro titreRepas(commande) -%}
+    {{ commande.repas.periode.libelle }} · {{ commande.repas.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }}
+{%- endmacro %}
+
+{% macro lienComposition(commande) -%}
+    {{ path('client_composition', {date: commande.repas.date|date('Y-m-d'), periode: commande.repas.periode.id}) }}
+{%- endmacro %}
+
+{% macro dateCarte(commande) %}
+    <div class="bk-date"><b>{{ commande.repas.date|date('j') }}</b><small>{{ commande.repas.date|format_date(pattern: 'EEE MMM', locale: 'fr') }}</small></div>
+{% endmacro %}
+
+{% block title %}{{ (etape == 2 ? 'panier.etapes.verification' : 'panier.titre')|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="wrap page-head">
+        <h1>{{ (etape == 2 ? 'panier.etapes.verification' : 'panier.titre')|trans }}</h1>
+        {% if commandes is not empty %}{{ include('panier/_etapes.html.twig') }}{% endif %}
+    </div>
+
+    {% if commandes is empty %}
+        <div class="wrap narrow">
+            <twig:EtatVide icone="bag" titre="{{ 'panier.vide_titre'|trans }}" texte="{{ 'panier.vide_texte'|trans }}">
+                <twig:Lien href="{{ path('client_menus') }}" variante="primary">{{ 'panier.voir_menus'|trans }}</twig:Lien>
+            </twig:EtatVide>
+        </div>
+    {% else %}
+        <div class="wrap cart-grid">
+            {% if etape == 2 %}
+                <div class="recap">
+                    <h2>{{ 'panier.verification.titre'|trans }}</h2>
+                    <table class="tbl">
+                        <thead><tr><th scope="col">{{ 'panier.verification.repas'|trans }}</th><th scope="col">{{ 'panier.verification.composition'|trans }}</th></tr></thead>
+                        <tbody>
+                            {% for ligne in commandes %}
+                                <tr>
+                                    <td><b>{{ ligne.commande.repas.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }}</b><br><span class="muted">{{ ligne.commande.repas.periode.libelle }}</span></td>
+                                    <td>
+                                        {{- ligne.plats|map(p => p.plat.libelle)|join(', ') -}}
+                                        {%- if ligne.commande.remarque %}<br><span class="muted">« {{ ligne.commande.remarque }} »</span>{% endif -%}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <div class="info-box"><twig:Icone nom="info" taille="18" /><p>{{ 'panier.verification.info'|trans }}</p></div>
+                </div>
+            {% else %}
+                <div class="bk-list">
+                    {% for ligne in commandes %}
+                        {% set commande = ligne.commande %}
+                        <article class="bk" aria-labelledby="repas-{{ commande.id }}">
+                            {{ _self.dateCarte(commande) }}
+                            <div class="bk-body">
+                                <h2 id="repas-{{ commande.id }}">{{ _self.titreRepas(commande) }}</h2>
+                                <div class="bk-plates" aria-hidden="true">{% for propose in ligne.plats %}<span><twig:VisuelPlat :plat="propose.plat" decoratif /></span>{% endfor %}</div>
+                                <p class="small">{{ ligne.plats|map(p => p.plat.libelle)|join(' · ') }}</p>
+                                {% if commande.remarque %}<p class="small muted">« {{ commande.remarque }} »</p>{% endif %}
+                                {% for manquement in ligne.manquements %}
+                                    <p class="form-err"><twig:Icone nom="alert" taille="16" />{{ manquement|trans }}</p>
+                                {% endfor %}
+                                <p class="bk-dl{{ ligne.clotureProche ? ' hot' : '' }}"><twig:Icone nom="clock" taille="14" />{{ 'panier.a_valider_avant'|trans({'%date%': commande.repas.dateLimite|format_datetime(pattern: formatLimite, locale: 'fr')}) }}</p>
+                            </div>
+                            <div class="bk-side">
+                                <div class="bk-acts">
+                                    <a class="tlink" href="{{ _self.lienComposition(commande) }}">{{ (ligne.manquements is empty ? 'panier.modifier' : 'panier.completer')|trans }}<span class="sr-only"> : {{ _self.titreRepas(commande) }}</span></a>
+                                    <form method="post" action="{{ path('client_panier_retirer', {id: commande.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ jeton }}">
+                                        <button type="submit" class="tlink danger-txt">{{ 'panier.retirer'|trans }}<span class="sr-only"> : {{ _self.titreRepas(commande) }}</span></button>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <aside class="sum" aria-labelledby="recapitulatif">
+                <h2 id="recapitulatif">{{ 'panier.recapitulatif'|trans }}</h2>
+                <dl><div class="tot"><dt>{{ 'panier.repas'|trans }}</dt><dd>{{ commandes|length }}</dd></div></dl>
+                {% if etape == 2 %}
+                    <form method="post" action="{{ path('client_panier_valider') }}" class="sum-form">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        {% for ligne in commandes %}<input type="hidden" name="commandes[]" value="{{ ligne.commande.id }}">{% endfor %}
+                        <button type="submit" class="btn primary block lg">{{ 'panier.valider'|trans }}</button>
+                    </form>
+                    <twig:Lien href="{{ path('client_panier') }}" variante="ghost" class="block">{{ 'panier.revenir'|trans }}</twig:Lien>
+                {% else %}
+                    {% if complet %}
+                        <twig:Lien href="{{ path('client_panier', {etape: 'verification'}) }}" variante="primary" taille="lg" class="block">{{ 'panier.verifier'|trans }}</twig:Lien>
+                    {% else %}
+                        <button type="button" class="btn primary block lg" disabled>{{ 'panier.verifier'|trans }}</button>
+                        <p class="form-err"><twig:Icone nom="alert" taille="16" />{{ 'panier.incomplet'|trans }}</p>
+                    {% endif %}
+                {% endif %}
+                <twig:Lien href="{{ path('client_menus') }}" icone="plus">{{ 'panier.ajouter_repas'|trans }}</twig:Lien>
+            </aside>
+        </div>
+    {% endif %}
+
+    {% if etape == 1 and nonValidees is not empty %}
+        <section class="wrap bk-exp" aria-labelledby="non-validees">
+            <h2 id="non-validees">{{ 'panier.non_validees.titre'|trans }}</h2>
+            <p class="muted">{{ 'panier.non_validees.texte'|trans }}</p>
+            <div class="bk-list">
+                {% for ligne in nonValidees %}
+                    {% set commande = ligne.commande %}
+                    <article class="bk exp" aria-labelledby="repas-{{ commande.id }}">
+                        {{ _self.dateCarte(commande) }}
+                        <div class="bk-body">
+                            <h3 id="repas-{{ commande.id }}">{{ _self.titreRepas(commande) }}</h3>
+                            <p class="small">{{ ligne.plats|map(p => p.plat.libelle)|join(' · ') }}</p>
+                            <p class="bk-dl err"><twig:Icone nom="alert" taille="14" />{{ 'panier.non_validees.raison'|trans }}</p>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

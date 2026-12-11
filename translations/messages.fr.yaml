@@ -196,6 +196,12 @@ email:
         explication: Votre demande pour rejoindre %etablissement% n'a pas été acceptée.
         motif: 'Motif indiqué par l''administrateur :'
         suite: Pour toute question, adressez-vous à la cuisine centrale.
+    commandes_validees:
+        sujet: Votre commande est validée
+        explication: '{1} Votre commande est validée. En voici le récapitulatif :|]1,Inf[ Vos %count% commandes sont validées. En voici le récapitulatif :'
+        remarque: 'Remarque pour la cuisine : « %remarque% »'
+        modifiable: 'Modifiable ou annulable jusqu''au %date%.'
+        bouton: Ouvrir 2CA
 
 demande:
     titre: Demandes d'accès
@@ -414,6 +420,55 @@ composition:
         appliquee: Plateau composé selon la suggestion du chef.
         appliquee_sans: '{1} Plateau composé selon la suggestion du chef, sans %plats%, qui contient un allergène signalé dans votre profil.|]1,Inf[ Plateau composé selon la suggestion du chef, sans %plats%, qui contiennent un allergène signalé dans votre profil.'
         inapplicable: 'Tous les plats suggérés par le chef contiennent un allergène signalé dans votre profil : composez votre plateau vous-même.'
+
+panier:
+    titre: Ma commande
+    bouton_libelle: '{0} Ma commande, aucun repas|{1} Ma commande, 1 repas|]1,Inf[ Ma commande, %count% repas'
+    etapes:
+        titre: Étapes de la commande
+        repas: Vos repas
+        verification: Vérification
+        confirmation: Confirmation
+        faite: 'étape faite :'
+    vide_titre: Votre commande est vide
+    vide_texte: 'Composez vos repas depuis les menus de la semaine : ils s''ajouteront ici avant validation.'
+    voir_menus: Voir les menus
+    a_valider_avant: 'À valider avant le %date%'
+    modifier: Modifier
+    completer: Compléter
+    retirer: Retirer
+    retire: Repas retiré de votre commande.
+    recapitulatif: Récapitulatif
+    repas: Repas
+    nombre_repas: '{1} 1 repas|]1,Inf[ %count% repas'
+    verifier: Vérifier ma commande
+    incomplet: 'Complétez les repas signalés pour valider votre commande.'
+    valider: Valider la commande
+    revenir: Revenir aux repas
+    ajouter_repas: Ajouter un autre repas
+    verification:
+        titre: Vérifiez avant de valider
+        repas: Repas
+        composition: Composition
+        info: 'Vous recevrez un récapitulatif par e-mail. Vous pourrez modifier ou annuler chaque repas jusqu''à sa date limite.'
+    non_validees:
+        titre: Non validés à temps
+        texte: 'Ces repas ne peuvent plus être commandés : ils ne seront pas servis.'
+        raison: Commandes closes pour ce repas.
+    refus:
+        vide: Votre commande ne contient aucun repas à valider.
+        change: 'Votre commande a changé depuis sa vérification : vérifiez-la de nouveau. Rien n''a été validé.'
+        close: '« %repas% » ne peut plus être commandé (date limite atteinte ou menu retiré). Rien n''a été validé.'
+        commande: '« %repas% » : %raison% Rien n''a été validé.'
+    courriel_non_envoye: 'Votre commande est validée, mais le récapitulatif n''a pas pu vous être envoyé par e-mail.'
+    confirmation:
+        titre: Commande validée
+        texte: 'Un récapitulatif a été envoyé à %email%.'
+        modifiable: 'Modifiable jusqu''au %date%'
+        numero: 'N° %numero%'
+        total: Total
+        accueil: Retour à l'accueil
+        mes_commandes: Mes commandes
 
 compte_a_rebours:
     jours: 'dans %j% j %h% h'

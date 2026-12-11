@@ -1,0 +1,20 @@
+{% autoescape false %}
+{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}
+
+{{ 'email.commandes_validees.explication'|trans({'%count%': commandes|length}) }}
+{% for ligne in commandes %}
+{% set commande = ligne.commande %}
+
+* {{ commande.repas.date|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize }} · {{ commande.repas.periode.libelle }}
+  {{ ligne.plats|map(p => p.plat.libelle)|join(', ') }}
+{% if commande.remarque %}
+  {{ 'email.commandes_validees.remarque'|trans({'%remarque%': commande.remarque}) }}
+{% endif %}
+  {{ 'email.commandes_validees.modifiable'|trans({'%date%': commande.repas.dateLimite|format_datetime(pattern: "EEEE d MMMM 'à' H 'h' mm", locale: 'fr')}) }}
+{% endfor %}
+
+{{ lien }}
+
+--
+{{ 'email.pied'|trans }}
+{% endautoescape %}

@@ -1,0 +1,32 @@
+{#
+    Détail d'une commande dans la gestion (F5.1), en lecture seule : corps partagé avec « Mes commandes »
+    (commandes/_detail.html.twig), plus le convive. Chargé dans le dialogue de la liste (Turbo Frame « detail-commande »)
+    ou affiché seul sans JavaScript (lien d'une notification, par exemple).
+    Variables : ListeCommandes::detail() (commande, etat, menuRetire, categories, historique).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'commandes' %}
+{% set formatDateHeure = "EEEE d MMMM 'à' H 'h' mm" %}
+
+{% block title %}{{ 'mes_commandes.commande_numero'|trans({'%numero%': commande.id}) }} · {{ 'commande_gestion.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="fiche-seule commande-seule">
+        <p class="retour"><twig:Lien href="{{ path('gestion_commandes_semaine', {annee: commande.repas.date|date('o'), semaine: commande.repas.date|date('W') * 1}) }}" icone="left">{{ 'commande_gestion.retour'|trans }}</twig:Lien></p>
+        <turbo-frame id="detail-commande">
+            {% embed 'commandes/_detail.html.twig' %}
+                {% block convive %}
+                    <dl class="od-meta">
+                        <div class="wide"><dt>{{ 'commande_gestion.convive'|trans }}</dt><dd><b>{{ commande.utilisateur.nomComplet }}</b> · <a href="mailto:{{ commande.utilisateur.email }}">{{ commande.utilisateur.email }}</a></dd></div>
+                    </dl>
+                {% endblock %}
+                {% block fin %}
+                    {% if etat.value == 'non_validee' %}
+                        <p class="small muted">{{ 'commande_gestion.non_validee_texte'|trans }}</p>
+                    {% endif %}
+                {% endblock %}
+            {% endembed %}
+        </turbo-frame>
+    </div>
+{% endblock %}

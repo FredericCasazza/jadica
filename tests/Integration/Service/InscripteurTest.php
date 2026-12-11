@@ -103,7 +103,7 @@ final class InscripteurTest extends KernelTestCase
         $inscripteur = new Inscripteur(
             $entityManager,
             self::getContainer()->get(UserPasswordHasherInterface::class),
-            new Notificateur(self::getContainer()->get(UtilisateurRepository::class), $entityManager, $traducteur, $horloge),
+            new Notificateur(self::getContainer()->get(UtilisateurRepository::class), $entityManager, $traducteur, $horloge, self::getContainer()->get(UrlGeneratorInterface::class)),
             self::getContainer()->get(DemandesClient::class),
             self::getContainer()->get(UrlGeneratorInterface::class),
         );

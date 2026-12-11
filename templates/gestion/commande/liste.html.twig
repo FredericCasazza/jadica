@@ -1,0 +1,141 @@
+{#
+    Liste des commandes (F5.1). Maquette : #gestion-commandes, « Liste des commandes », sans case à cocher ni validation
+    en masse (hors périmètre), sans export (F5.3) ni onglet « Modifications & annulations » (décision de F5.1).
+    Onglets « Liste des commandes » et « Synthèse de production » (sans lien jusqu'à F5.2) ; semaine (flèches, « Aller à
+    la semaine du… ») ; filtres en GET (recherche, période, établissement) ; statut en boutons avec compteurs ; tableau
+    paginé (cartes sur mobile, .stack) ; une commande ouvre son détail dans un dialogue (contrôleur Stimulus fiche-plat,
+    Turbo Frame « detail-commande »).
+    Variables : filtres (formulaire GET), filtre (valeurs choisies), lundi, ecart (semaines depuis la semaine en cours),
+    precedente, suivante (lundis), ListeCommandes::construire() (compteurs, lignes, total, page, pages).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'commandes' %}
+{% set parametres = filtre.versParametres %}
+{% set semaine = {annee: lundi|date('o'), semaine: lundi|date('W') * 1} %}
+{% set semaineDu = 'planning.semaine_du'|trans({'%date%': lundi|format_date(pattern: 'd MMMM y', locale: 'fr')}) %}
+
+{% block title %}{{ 'commande_gestion.titre'|trans }} · {{ semaineDu }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="g-head">
+        <div>
+            <h1>{{ 'commande_gestion.titre'|trans }}</h1>
+            <p class="muted">{{ semaineDu }} · {{ 'commande_gestion.nombre'|trans({'%count%': compteurs.tous}) }} · {{ 'commande_gestion.validees'|trans({'%count%': compteurs.validee}) }}</p>
+        </div>
+    </div>
+
+    <nav class="tabs" aria-label="{{ 'commande_gestion.onglets'|trans }}">
+        <a href="{{ path('gestion_commandes_semaine', semaine) }}" class="on" aria-current="page">{{ 'commande_gestion.onglet_liste'|trans }}</a>
+        {# « Synthèse de production » : reliée par F5.2. #}
+        <a class="inactif" aria-disabled="true">{{ 'commande_gestion.onglet_synthese'|trans }}</a>
+    </nav>
+
+    <div class="filters planning-filtres">
+        <div class="weeknav">
+            <a class="icon-btn" href="{{ path('gestion_commandes_semaine', {annee: precedente|date('o'), semaine: precedente|date('W') * 1}|merge(parametres)) }}" title="{{ 'planning.precedente'|trans }}"><twig:Icone nom="left" /><span class="sr-only">{{ 'planning.precedente'|trans }}</span></a>
+            <span class="wk-l">
+                {%- if ecart == 0 %}{{ 'planning.cette_semaine'|trans }}
+                {%- elseif ecart == 1 %}{{ 'planning.semaine_prochaine'|trans }}
+                {%- elseif ecart == -1 %}{{ 'planning.semaine_derniere'|trans }}
+                {%- elseif ecart > 1 %}{{ 'planning.dans'|trans({'%count%': ecart}) }}
+                {%- else %}{{ 'planning.il_y_a'|trans({'%count%': -ecart}) }}{% endif -%}
+            </span>
+            <a class="icon-btn" href="{{ path('gestion_commandes_semaine', {annee: suivante|date('o'), semaine: suivante|date('W') * 1}|merge(parametres)) }}" title="{{ 'planning.suivante'|trans }}"><twig:Icone nom="right" /><span class="sr-only">{{ 'planning.suivante'|trans }}</span></a>
+            {% if ecart != 0 %}
+                <twig:Lien href="{{ path('gestion_commandes', parametres) }}" taille="sm">{{ 'planning.revenir'|trans }}</twig:Lien>
+            {% endif %}
+        </div>
+        <twig:AllerASemaine action="{{ path('gestion_commandes') }}" date="{{ lundi|date('Y-m-d') }}" :parametres="parametres" />
+    </div>
+
+    <div class="filters">
+        {{ form_start(filtres, {action: path('gestion_commandes_semaine', semaine), attr: {class: 'filters-recherche', role: 'search', 'aria-label': 'commande_gestion.filtre.titre'|trans}}) }}
+            <label class="search" for="{{ filtres.q.vars.id }}">
+                <twig:Icone nom="search" taille="16" />
+                <span class="sr-only">{{ 'commande_gestion.filtre.recherche'|trans }}</span>
+                {{ form_widget(filtres.q) }}
+            </label>
+            {{ form_widget(filtres.periode, {attr: {'aria-label': 'commande_gestion.filtre.periode'|trans}}) }}
+            {{ form_widget(filtres.etablissement, {attr: {'aria-label': 'commande_gestion.filtre.etablissement'|trans}}) }}
+            {% if filtre.statut %}<input type="hidden" name="statut" value="{{ filtre.statut.value }}">{% endif %}
+            <twig:Bouton type="submit" variante="ghost" icone="filter">{{ 'commande_gestion.filtre.appliquer'|trans }}</twig:Bouton>
+        {{ form_end(filtres, {render_rest: false}) }}
+        <nav class="seg" aria-label="{{ 'commande_gestion.filtre.statut'|trans }}">
+            {% for valeur, libelle in {'': 'commande_gestion.statut.tous', brouillon: 'commande_gestion.statut.brouillon', validee: 'commande_gestion.statut.validee', annulee: 'commande_gestion.statut.annulee'} %}
+                {% set choisi = (filtre.statut.value ?? '') == valeur %}
+                <a href="{{ path('gestion_commandes_semaine', semaine|merge(filtre.versParametres(false))|merge(valeur ? {statut: valeur} : {})) }}" class="{{ choisi ? 'on' : '' }}"{% if choisi %} aria-current="true"{% endif %}>
+                    {{- libelle|trans }} <em>{{ compteurs[valeur ?: 'tous'] }}</em>
+                </a>
+            {% endfor %}
+        </nav>
+        {% if parametres is not empty %}
+            <twig:Lien href="{{ path('gestion_commandes_semaine', semaine) }}">{{ 'commande_gestion.filtre.effacer'|trans }}</twig:Lien>
+        {% endif %}
+    </div>
+
+    <div data-controller="fiche-plat">
+        {% if lignes is empty %}
+            <div class="panel">
+                <twig:EtatVide icone="ticket" titre="{{ 'commande_gestion.vide_titre'|trans }}" texte="{{ (parametres is empty ? 'commande_gestion.vide_texte_semaine' : 'commande_gestion.vide_texte')|trans }}" niveau="2">
+                    {% if parametres is not empty %}
+                        <twig:Lien href="{{ path('gestion_commandes_semaine', semaine) }}" variante="ghost">{{ 'commande_gestion.filtre.effacer'|trans }}</twig:Lien>
+                    {% endif %}
+                </twig:EtatVide>
+            </div>
+        {% else %}
+            <div class="panel flush scroll">
+                <table class="tbl dense stack commandes-t">
+                    <caption class="sr-only">{{ 'commande_gestion.titre'|trans }} · {{ semaineDu }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'commande_gestion.colonne.numero'|trans }}</th>
+                            <th scope="col">{{ 'commande_gestion.colonne.convive'|trans }}</th>
+                            <th scope="col">{{ 'commande_gestion.colonne.etablissement'|trans }}</th>
+                            <th scope="col">{{ 'commande_gestion.colonne.repas'|trans }}</th>
+                            <th scope="col">{{ 'commande_gestion.colonne.composition'|trans }}</th>
+                            <th scope="col">{{ 'commande_gestion.colonne.statut'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ligne in lignes %}
+                            {% set commande = ligne.commande %}
+                            {% set repas = commande.repas %}
+                            <tr class="{{ ligne.etat.value in ['annulee', 'non_validee'] ? 'cancel' : '' }}">
+                                <td class="mono">
+                                    <a href="{{ path('gestion_commande', {id: commande.id}) }}" data-turbo-frame="detail-commande" data-action="fiche-plat#ouvrir">
+                                        <span class="sr-only">{{ 'commande_gestion.voir'|trans }} </span>{{ commande.id }}
+                                    </a>
+                                </td>
+                                <td data-l="{{ 'commande_gestion.colonne.convive'|trans }}">
+                                    <span><b>{{ commande.utilisateur.nomComplet }}</b>
+                                    {% if commande.remarque %}<small class="muted">« {{ commande.remarque }} »</small>{% endif %}</span>
+                                </td>
+                                <td data-l="{{ 'commande_gestion.colonne.etablissement'|trans }}">{{ commande.etablissement.libelle }}</td>
+                                <td data-l="{{ 'commande_gestion.colonne.repas'|trans }}" class="nowrap">
+                                    <span>{{ repas.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }} <small class="muted">{{ repas.periode.libelle }} · {{ repas.debut|format_time(pattern: "H 'h' mm", locale: 'fr') }}</small></span>
+                                </td>
+                                <td data-l="{{ 'commande_gestion.colonne.composition'|trans }}" class="comp">
+                                    {{- ligne.plats|map(propose => propose.plat.libelle)|join(', ') ?: 'mes_commandes.aucun_plat'|trans -}}
+                                </td>
+                                <td data-l="{{ 'commande_gestion.colonne.statut'|trans }}">
+                                    <span class="statuts">
+                                        <twig:Puce ton="{{ ligne.etat.ton }}">{{ ligne.etat|trans }}</twig:Puce>
+                                        {% if ligne.menuRetire %}<twig:Puce ton="muted">{{ 'mes_commandes.menu_retire'|trans }}</twig:Puce>{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <twig:Pagination route="gestion_commandes_semaine" :parametres="semaine|merge(parametres)" :page="page" :pages="pages" :total="total" />
+        {% endif %}
+
+        <dialog class="modal drawer" data-fiche-plat-target="dialogue" aria-label="{{ 'commande_gestion.detail'|trans }}">
+            <button type="button" class="x" data-action="fiche-plat#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+            <turbo-frame id="detail-commande" data-fiche-plat-target="cadre"></turbo-frame>
+            <template data-fiche-plat-target="chargement"><twig:Squelette lignes="4" /></template>
+        </dialog>
+    </div>
+{% endblock %}

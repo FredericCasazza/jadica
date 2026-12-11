@@ -648,3 +648,20 @@ turbo-frame:empty { display: none; }
     .ed-list li { flex-wrap: wrap; }
     .ed-actions { width: 100%; }
 }
+
+/* Liste des commandes (F5.1) : maquette .tbl.orders (.comp, tr.cancel, .d-block), statut en boutons avec compteurs (.seg em). */
+.commandes-t {
+    & small { display: block; }
+    & .comp { max-width: 320px; font-size: 13.5px; color: var(--ink2); }
+    & tr.cancel td { color: var(--muted); }
+    & tr.cancel .comp { text-decoration: line-through; }
+    & .statuts { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+}
+
+.seg a em { margin-left: 6px; font-style: normal; font-weight: 500; color: var(--muted); }
+
+.commande-seule { max-width: 640px; }
+
+@media (max-width: 760px) {
+    .commandes-t .comp { max-width: none; }
+}

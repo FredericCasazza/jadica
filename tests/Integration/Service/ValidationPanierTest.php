@@ -152,6 +152,7 @@ final class ValidationPanierTest extends KernelTestCase
         self::assertSame(TypeNotification::CommandeValidee, $notifications[0]->getType());
         self::assertSame('Camille Martin a validé sa commande du jeudi 17 décembre Déjeuner', $notifications[0]->getMessage());
         self::assertSame('Camille Martin a validé sa commande du vendredi 18 décembre Déjeuner', $notifications[3]->getMessage());
+        self::assertSame('/gestion/commandes/'.$jeudi->getId(), $notifications[0]->getLien(), 'Détail de la commande dans la gestion (F5.1).');
     }
 
     /** Critère : tout ou rien. Une commande incomplète (RG-8) empêche de valider les autres. */

@@ -105,6 +105,7 @@ gestion:
         referentiels: Référentiels
     rubrique:
         tableau_de_bord: Tableau de bord
+        commandes: Commandes
         repas: Menus
         etablissements: Établissements
         periodes: Périodes
@@ -472,6 +473,45 @@ panier:
         total: Total
         accueil: Retour à l'accueil
         mes_commandes: Mes commandes
+
+commande_gestion:
+    titre: Commandes
+    nombre: "{0} Aucune commande|{1} 1 commande|]1,Inf[ %count% commandes"
+    validees: "{0} aucune validée|{1} 1 validée|]1,Inf[ %count% validées"
+    onglets: Commandes et production
+    onglet_liste: Liste des commandes
+    onglet_synthese: Synthèse de production
+    detail: Détail de la commande
+    voir: Voir la commande n°
+    retour: Liste des commandes
+    convive: Convive
+    non_validee_texte: 'Cette commande n''a pas été validée avant la date limite : elle ne sera pas servie.'
+    vide_titre: Aucune commande
+    vide_texte_semaine: Aucune commande pour les repas de cette semaine.
+    vide_texte: Aucune commande ne correspond à ces filtres.
+    filtre:
+        titre: Filtrer les commandes
+        recherche: Rechercher une commande
+        recherche_exemple: Convive, n° de commande, plat…
+        periode: Période
+        toutes_periodes: Toutes les périodes
+        etablissement: Établissement
+        tous_etablissements: Tous les établissements
+        statut: Statut
+        appliquer: Filtrer
+        effacer: Effacer les filtres
+    statut:
+        tous: Tous
+        brouillon: Brouillons
+        validee: Validées
+        annulee: Annulées
+    colonne:
+        numero: N°
+        convive: Convive
+        etablissement: Établissement
+        repas: Date et période
+        composition: Composition
+        statut: Statut
 
 mes_commandes:
     titre: Mes commandes

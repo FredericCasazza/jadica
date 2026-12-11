@@ -10,6 +10,7 @@ use App\Enum\TypeNotification;
 use App\Repository\UtilisateurRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -26,6 +27,7 @@ final readonly class Notificateur
         private EntityManagerInterface $entityManager,
         private TranslatorInterface $traducteur,
         private ClockInterface $horloge,
+        private UrlGeneratorInterface $routeur,
     ) {
     }
 
@@ -51,7 +53,7 @@ final readonly class Notificateur
 
     /**
      * Notification d'une commande validée ou annulée (§9) : « Prénom Nom a validé sa commande du jeudi 17 décembre
-     * Déjeuner ». Sans lien tant que le détail en gestion (F5.1) n'existe pas (décision de F4.4).
+     * Déjeuner », avec un lien vers le détail de la commande dans la gestion (F5.1).
      *
      * @return int nombre de notifications créées
      */
@@ -63,6 +65,6 @@ final readonly class Notificateur
             '%utilisateur%' => $commande->getUtilisateur()->getNomComplet(),
             '%date%' => LibelleRepas::jour($repas),
             '%periode%' => (string) $repas->getPeriode()?->getLibelle(),
-        ]);
+        ], $this->routeur->generate('gestion_commande', ['id' => $commande->getId()]));
     }
 }

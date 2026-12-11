@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -159,6 +160,7 @@ final class NotificateurTest extends KernelTestCase
             $conteneur->get(EntityManagerInterface::class),
             $conteneur->get(TranslatorInterface::class),
             Clock::get(),
+            $conteneur->get(UrlGeneratorInterface::class),
         );
     }
 

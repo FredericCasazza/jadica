@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F4.6** : Modification et annulation |
-| Fonctionnalité suivante, **à réaliser** | **F5.1** : Liste des commandes |
+| Dernière fonctionnalité terminée, **à vérifier** | **F5.1** : Liste des commandes |
+| Fonctionnalité suivante, **à réaliser** | **F5.2** : Synthèse de production |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -858,13 +858,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 ### Lot L5 : cuisine et pilotage
 
-#### F5.1 ⬜ Liste des commandes
+#### F5.1 ✅ Liste des commandes
 
 - **Dépend de** : F4.6
 - **URL** : `/gestion/commandes`, `/gestion/commandes/{id}`
 - **Écran maquette** : `#gestion-commandes`, « Liste des commandes » (sans validation en masse)
 - **Description** : recherche (convive, numéro, plat) ; filtres semaine, période, établissement, statut (onglets Tous, Brouillons, Validées, Annulées) ; tableau paginé : numéro, convive, établissement, date et période, composition, statut ; détail en lecture seule ; affichage en cartes sur mobile.
-- **Critères** : [ ] 50 commandes par page sans requête N+1 ; [ ] les filtres sont conservés dans l'URL.
+- **Critères** : [x] 50 commandes par page sans requête N+1 (`Paginator` ; test : autant de requêtes pour 50 commandes que pour une) ; [x] les filtres sont conservés dans l'URL (semaine dans l'adresse, filtres en paramètres, gardés par les onglets, les flèches, « Aller à la semaine du… » et la pagination).
+- **Décisions** (responsable du projet, analyse de F5.1) : (1) pas de recherche globale dans l'en-tête de la gestion (point ouvert du §13 laissé ouvert) ; (2) filtre de date à la semaine seulement, sans choix du jour ; (3) pas d'onglet « Modifications & annulations » (absent du document) ; (4) onglet « Synthèse de production » affiché sans lien jusqu'à F5.2 ; (5) filtres de période et d'établissement limités aux actifs (RG-19) : les commandes d'un établissement désactivé restent sous « Tous les établissements ».
+- **Fait aussi** (validé à l'analyse) : accès chefs et administrateurs (`GestionVoter::ACCES`), détail aussi par `CommandeVoter::VOIR` ; entrée « Commandes » dans le groupe « Activité » de la barre latérale, visible du chef ; URL de semaine `/gestion/commandes/{annee}-S{semaine}` comme le planning (404 pour une semaine inexistante), flèches et composant `AllerASemaine` sans limite (`?date=`, date invalide : semaine en cours) ; filtres en GET (`FiltreCommandes`, `FiltreCommandesType`, valeurs inconnues ignorées) ; recherche : un numéro (« 9006 », « #9006 », « n° 9006 ») cherche cette commande seulement, sinon convive (« prénom nom » ou « nom prénom ») ou intitulé d'un plat choisi (sous-requête : tous les plats de la commande restent chargés) ; statut en boutons avec compteurs (Tous, Brouillons, Validées, Annulées ; une requête) ; tri par repas (date, période), puis nom et prénom ; colonnes N°, convive et remarque, établissement de la commande (RG-6), date et période, composition dans l'ordre des catégories, statut (`EtatCommande` : « Non validée à temps », mention « Menu retiré ») ; cartes sur mobile (`.tbl.stack`) ; en-tête « N commandes · N validées » ; états vides ; détail en lecture seule dans un dialogue (Turbo Frame `detail-commande`) ou seul : convive et e-mail, corps partagé avec « Mes commandes » (`commandes/_detail.html.twig`, `MesCommandes::detailDe()`) ; service `ListeCommandes` ; `CommandeRepository::rechercherPourLaGestion()`, `compterParStatutPourLaGestion()`, `trouverPourLaGestion()` ; les notifications `commande_validee` et `commande_annulee` mènent au détail (`Notificateur::notifierCommande()`) ; pas de migration.
 
 #### F5.2 ⬜ Synthèse de production
 
@@ -965,7 +967,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
 | F5.2 | Depuis F3.6, un repas dépublié garde ses commandes (validées comprises), que leurs convives peuvent encore annuler. Faut-il les compter dans la synthèse de production (RG-11 ne regarde que le statut « validée ») ? « Mes commandes » les affiche avec la mention « Menu retiré » (décision de F4.5). |
-| F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
+| F5.4 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 (décision de l'analyse : la recherche de la liste des commandes suffit pour l'instant) ; à revoir avec le tableau de bord. |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
 | F6.4 | Le libellé des catégories de plats est unique depuis F3.3 (sans tenir compte des majuscules ni des accents) et leur limite de choix va de 0 à 10 : vérifier que l'ancienne table `dish_category` n'a ni doublon de libellé ni `dish_limit` supérieur à 10, sinon décider comment les reprendre à l'import. |
@@ -990,6 +992,24 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-11 · F5.1 Liste des commandes · Claude
+
+- **Réalisé** :
+  - `Gestion\CommandeController` : `GET /gestion/commandes` (semaine en cours, `?date=` pour « Aller à la semaine du… »), `GET /gestion/commandes/{annee}-S{semaine}`, `GET /gestion/commandes/{id}` ; accès `GestionVoter::ACCES`.
+  - Filtres `FiltreCommandes` et `FiltreCommandesType` (GET sans préfixe) ; service `ListeCommandes` (50 par page) ; `CommandeRepository::rechercherPourLaGestion()`, `compterParStatutPourLaGestion()`, `trouverPourLaGestion()`, et `requeteDetaillee()` partagée avec `trouverUneDe()`.
+  - Gabarits `gestion/commande/liste.html.twig` et `detail.html.twig` ; corps du détail partagé avec « Mes commandes » (`commandes/_detail.html.twig`, blocs `convive`, `fin`, `pied`) et `MesCommandes::detailDe()`. Styles `.commandes-t`, compteurs `.seg a em`, `.commande-seule` dans `gestion.css`.
+  - Barre latérale : groupe « Activité » avec « Commandes » pour chefs et administrateurs (« Menus » reste aux administrateurs).
+  - `Notificateur::notifierCommande()` : lien vers le détail en gestion (nouvelles notifications seulement).
+- **Revue de F4.6** : voir l'entrée « Revue de F4.6 » ci-dessous (commit 35f6a27).
+- **Critères** : remplis et testés (voir F5.1 au §12). Pas de migration.
+- **Tests** : unitaires (`FiltreCommandesTest` : numéro recherché, paramètres d'URL) ; intégration (`CommandeGestionRepositoryTest` : semaine et bornes, ordre, filtres de période, d'établissement de la commande (RG-6) et de statut, compteurs, recherche par convive, numéro et plat (tous les plats restent chargés), LIKE échappé, pagination, associations chargées, détail ; liens des notifications dans `AnnulationCommandeTest` et `ValidationPanierTest`) ; fonctionnels (`GestionCommandesTest` : accès (anonyme, client même propriétaire, chef, administrateur), barre latérale, onglets, tableau et états, données des cartes mobiles, filtres conservés partout, `?date=` valide ou non, semaine inexistante, valeurs inconnues ignorées, semaines et états vides, 52 commandes : 50 par page avec autant de requêtes que pour une, page trop grande, détail en lecture seule, 404). `composer qualite` vert (855 tests).
+- **Vérifié dans le navigateur** (chef, client et commande de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : liste et détail dans le dialogue sur ordinateur, détail seul, détail en thème sombre dans un volet étroit, recherche et cartes sur mobile en thème clair, sans débordement. Corrigé en passant : compteurs collés au libellé des boutons de statut.
+- **Décisions prises** : voir F5.1 au §12. La question de la recherche globale (§13) est rattachée à F5.4. En cours de développement, une recherche numérique ne cherche que le numéro de commande (elle trouvait aussi les plats ou noms contenant ces chiffres).
+- **Points d'attention pour la suite** :
+  - F5.2 : relier l'onglet « Synthèse de production » (`gestion/commande/liste.html.twig`, lien `inactif`) ; `CommandeRepository::requeteDetaillee()` et `LibelleRepas` sont réutilisables ; le point ouvert sur les repas dépubliés (§13) est à trancher.
+  - Les notifications de commande créées avant F5.1 restent sans lien.
+  - Le volet du navigateur intégré masqué ralentit fortement les pages (dialogues qui semblent ne pas se charger) : l'afficher avant de vérifier.
 
 ### 2026-12-11 · Revue de F4.6 Modification et annulation · Claude
 

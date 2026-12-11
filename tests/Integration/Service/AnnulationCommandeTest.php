@@ -68,7 +68,7 @@ final class AnnulationCommandeTest extends KernelTestCase
         self::assertCount(2, $notifications, 'Le chef et l\'administrateur ; pas le chef qui l\'a désactivée.');
         self::assertSame(TypeNotification::CommandeAnnulee, $notifications[0]->getType());
         self::assertSame('Camille Martin a annulé sa commande du vendredi 18 décembre Déjeuner', $notifications[0]->getMessage());
-        self::assertNull($notifications[0]->getLien(), 'Pas de lien tant que F5.1 n\'existe pas.');
+        self::assertSame('/gestion/commandes/'.$commande->getId(), $notifications[0]->getLien(), 'Détail de la commande dans la gestion (F5.1).');
         self::assertContains($chef->getId(), array_map(static fn (Notification $n): ?int => $n->getDestinataire()->getId(), $notifications));
     }
 

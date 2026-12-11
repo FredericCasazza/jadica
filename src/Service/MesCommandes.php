@@ -100,11 +100,25 @@ final readonly class MesCommandes
     public function detail(Utilisateur $utilisateur, int $id): ?array
     {
         $commande = $this->commandes->trouverUneDe($utilisateur, $id);
-        if (null === $commande) {
-            return null;
-        }
-        $maintenant = $this->maintenant();
-        $etat = EtatCommande::de($commande, $maintenant);
+
+        return null === $commande ? null : $this->detailDe($commande);
+    }
+
+    /**
+     * Détail d'une commande déjà chargée avec ses plats et leurs catégories : son état, la mention « Menu retiré », ses
+     * plats par catégorie et son historique. Partagé avec le détail de la gestion (F5.1).
+     *
+     * @return array{
+     *     commande: Commande,
+     *     etat: EtatCommande,
+     *     menuRetire: bool,
+     *     categories: list<array{categorie: CategoriePlat|null, plats: list<PlatRepas>}>,
+     *     historique: list<array{evenement: string, date: \DateTimeImmutable}>,
+     * }
+     */
+    public function detailDe(Commande $commande): array
+    {
+        $etat = EtatCommande::de($commande, $this->maintenant());
 
         $categories = [];
         foreach (Panier::platsDansLOrdre($commande) as $propose) {

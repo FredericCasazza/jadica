@@ -8,10 +8,14 @@
 {% set groupes = [
     {cle: 'pilotage', entrees: [{cle: 'tableau_de_bord', route: 'gestion_accueil', icone: 'chart'}]},
 ] %}
+{# « Commandes » (F5.1) : chefs et administrateurs ; « Menus » mène au planning de la semaine (F3.8), administrateurs. #}
+{% set activite = [{cle: 'commandes', route: 'gestion_commandes', icone: 'ticket'}] %}
+{% if is_granted('GESTION_CATALOGUE') %}
+    {% set activite = activite|merge([{cle: 'repas', route: 'gestion_planning', icone: 'cal'}]) %}
+{% endif %}
+{% set groupes = groupes|merge([{cle: 'activite', entrees: activite}]) %}
 {% set referentiels = [] %}
 {% if is_granted('GESTION_CATALOGUE') %}
-    {# « Menus » mène au planning de la semaine (F3.8). #}
-    {% set groupes = groupes|merge([{cle: 'activite', entrees: [{cle: 'repas', route: 'gestion_planning', icone: 'cal'}]}]) %}
     {% set referentiels = referentiels|merge([
         {cle: 'etablissements', route: 'gestion_etablissements', icone: 'building'},
         {cle: 'periodes', route: 'gestion_periodes', icone: 'clock'},

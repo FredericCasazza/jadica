@@ -10,9 +10,11 @@ use App\Entity\Repas;
 use App\Entity\Utilisateur;
 use App\Enum\OngletCommandes;
 use App\Enum\StatutCommande;
+use App\Form\Donnees\FiltreCommandes;
 use App\Kernel;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -464,14 +466,7 @@ class CommandeRepository extends ServiceEntityRepository
     public function trouverUneDe(Utilisateur $utilisateur, int $id): ?Commande
     {
         /** @var Commande|null $commande */
-        $commande = $this->createQueryBuilder('commande')
-            ->addSelect('repas', 'periode', 'etablissement', 'choisi', 'plat', 'categorie')
-            ->join('commande.repas', 'repas')
-            ->join('repas.periode', 'periode')
-            ->leftJoin('repas.etablissements', 'etablissement')
-            ->leftJoin('commande.platsChoisis', 'choisi')
-            ->leftJoin('choisi.plat', 'plat')
-            ->leftJoin('plat.categorie', 'categorie')
+        $commande = $this->requeteDetaillee()
             ->where('commande.id = :id')
             ->andWhere('commande.utilisateur = :utilisateur')
             ->setParameter('id', $id)
@@ -480,6 +475,134 @@ class CommandeRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
 
         return $commande;
+    }
+
+    /**
+     * Liste des commandes de la gestion (F5.1, détail) : une commande, quel qu'en soit le convive, avec lui, le repas, sa
+     * période, ses établissements, les plats choisis, leurs fiches et catégories, en une requête ; null si elle n'existe
+     * pas.
+     */
+    public function trouverPourLaGestion(int $id): ?Commande
+    {
+        /** @var Commande|null $commande */
+        $commande = $this->requeteDetaillee()
+            ->addSelect('utilisateur')
+            ->join('commande.utilisateur', 'utilisateur')
+            ->where('commande.id = :id')
+            ->setParameter('id', $id)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $commande;
+    }
+
+    /**
+     * Liste des commandes de la gestion (F5.1) : une page des commandes des repas de la semaine qui commence à ce lundi,
+     * selon les filtres, avec le convive, l'établissement de la commande, le repas, sa période, ses établissements, les
+     * plats choisis, leurs fiches et catégories (sans N+1). Triées par repas (date, période), puis par convive (nom,
+     * prénom).
+     *
+     * @return list<Commande>
+     */
+    public function rechercherPourLaGestion(FiltreCommandes $filtre, \DateTimeImmutable $lundi, int $nombre, int $decalage = 0): array
+    {
+        $requete = $this->requeteDetaillee()
+            ->addSelect('utilisateur', 'etablissementCommande')
+            ->join('commande.utilisateur', 'utilisateur')
+            ->join('commande.etablissement', 'etablissementCommande')
+            ->orderBy('repas.date')
+            ->addOrderBy('periode.heureDebut')
+            ->addOrderBy('periode.position')
+            ->addOrderBy('utilisateur.nom')
+            ->addOrderBy('utilisateur.prenom')
+            ->addOrderBy('commande.id')
+            ->setFirstResult($decalage)
+            ->setMaxResults($nombre);
+        $this->filtrerPourLaGestion($requete, $filtre, $lundi);
+        if (null !== $filtre->statut) {
+            $requete->andWhere('commande.statut = :statut')->setParameter('statut', $filtre->statut);
+        }
+
+        // Les collections jointes faussent une limite SQL : le Paginator choisit d'abord les commandes de la page.
+        return array_values(iterator_to_array(new Paginator($requete->getQuery(), fetchJoinCollection: true)));
+    }
+
+    /**
+     * Liste des commandes de la gestion (F5.1) : nombre de commandes de la semaine selon les filtres, par statut (onglets
+     * et pagination), en une requête. Le filtre de statut n'y est pas appliqué.
+     *
+     * @return array{brouillon: int, validee: int, annulee: int}
+     */
+    public function compterParStatutPourLaGestion(FiltreCommandes $filtre, \DateTimeImmutable $lundi): array
+    {
+        $requete = $this->createQueryBuilder('commande')
+            ->select('commande.statut AS statut', 'COUNT(commande.id) AS nombre')
+            ->join('commande.repas', 'repas')
+            ->join('commande.utilisateur', 'utilisateur')
+            ->groupBy('commande.statut');
+        $this->filtrerPourLaGestion($requete, $filtre, $lundi);
+
+        $compteurs = [StatutCommande::Brouillon->value => 0, StatutCommande::Validee->value => 0, StatutCommande::Annulee->value => 0];
+        /** @var list<array{statut: StatutCommande, nombre: int|string}> $lignes */
+        $lignes = $requete->getQuery()->getResult();
+        foreach ($lignes as $ligne) {
+            $compteurs[$ligne['statut']->value] = (int) $ligne['nombre'];
+        }
+
+        return $compteurs;
+    }
+
+    /**
+     * Filtres de la liste de la gestion (F5.1) : repas de la semaine qui commence à ce lundi ; période ; établissement
+     * de la commande (RG-6) ; numéro de commande, ou bien convive (« prénom nom » ou « nom prénom ») ou intitulé d'un plat
+     * choisi.
+     * Alias attendus : commande, repas, utilisateur.
+     */
+    private function filtrerPourLaGestion(QueryBuilder $requete, FiltreCommandes $filtre, \DateTimeImmutable $lundi): void
+    {
+        $lundi = $lundi->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
+        $requete->andWhere('repas.date BETWEEN :lundi AND :dimanche')
+            ->setParameter('lundi', $lundi, Types::DATE_IMMUTABLE)
+            ->setParameter('dimanche', $lundi->modify('+6 days'), Types::DATE_IMMUTABLE);
+
+        if (null !== $filtre->periode) {
+            $requete->andWhere('repas.periode = :periode')->setParameter('periode', (int) $filtre->periode);
+        }
+        if (null !== $filtre->etablissement) {
+            $requete->andWhere('commande.etablissement = :etablissementFiltre')->setParameter('etablissementFiltre', (int) $filtre->etablissement);
+        }
+
+        $texte = $filtre->getTexteRecherche();
+        $numero = $filtre->getNumeroRecherche();
+        if (null !== $numero) {
+            // Un numéro cherche la commande de ce numéro seulement (pas les plats ou les noms qui contiennent ces chiffres).
+            $requete->andWhere('commande.id = :numero')->setParameter('numero', $numero);
+        } elseif (null !== $texte) {
+            // Plats cherchés par sous-requête : une condition sur la jointure ne chargerait que les plats trouvés.
+            $requete->andWhere(
+                "CONCAT(utilisateur.prenom, ' ', utilisateur.nom) LIKE :texte"
+                ." OR CONCAT(utilisateur.nom, ' ', utilisateur.prenom) LIKE :texte"
+                .' OR commande.id IN (SELECT commandeAvecPlat.id FROM '.Commande::class.' commandeAvecPlat'
+                .' JOIN commandeAvecPlat.platsChoisis proposeCherche JOIN proposeCherche.plat platCherche'
+                .' WHERE platCherche.libelle LIKE :texte)',
+            )->setParameter('texte', '%'.addcslashes($texte, '%_\\').'%');
+        }
+    }
+
+    /**
+     * Commande avec le repas, sa période, ses établissements, les plats choisis, leurs fiches et catégories (détail et
+     * listes, sans N+1).
+     */
+    private function requeteDetaillee(): QueryBuilder
+    {
+        return $this->createQueryBuilder('commande')
+            ->addSelect('repas', 'periode', 'etablissement', 'choisi', 'plat', 'categorie')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->leftJoin('repas.etablissements', 'etablissement')
+            ->leftJoin('commande.platsChoisis', 'choisi')
+            ->leftJoin('choisi.plat', 'plat')
+            ->leftJoin('plat.categorie', 'categorie');
     }
 
     /**

@@ -17,3 +17,10 @@ framework:
         # Namespaced pools use the above "app" backend by default
         #pools:
             #my.dedicated.cache: null
+
+when@test:
+    framework:
+        cache:
+            # Avec ParaTest, les processus de test partagent le cache de Symfony mais pas le cache applicatif : les
+            # compteurs des limites de débit (RateLimiter) d'un test ne doivent pas être modifiés par un autre.
+            directory: '%kernel.cache_dir%/pools/app%env(default::TEST_TOKEN)%'

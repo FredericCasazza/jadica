@@ -36,6 +36,7 @@
         "twig/intl-extra": "^3.31"
     },
     "require-dev": {
+        "brianium/paratest": "^7.20",
         "dama/doctrine-test-bundle": "^8.8",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpstan/extension-installer": "^1.4",
@@ -100,7 +101,7 @@
         "analyse": "phpstan analyse --memory-limit=1G",
         "tests": [
             "Composer\\Config::disableProcessTimeout",
-            "phpunit"
+            "paratest --processes=6"
         ],
         "qualite": [
             "@style",
@@ -112,7 +113,7 @@
         "style": "Vérifie le style du code (sans rien modifier)",
         "style-corriger": "Corrige le style du code",
         "analyse": "Analyse statique avec PHPStan",
-        "tests": "Lance les tests PHPUnit",
+        "tests": "Lance les tests PHPUnit, sur 6 processus en parallèle (ParaTest)",
         "qualite": "Lance tous les contrôles qualité"
     },
     "conflict": {

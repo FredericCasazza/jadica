@@ -4,6 +4,7 @@
     sur mobile, la grille défile horizontalement, la colonne des catégories reste visible (décision de F4.2).
     Un plat ouvre sa fiche dans un dialogue (Turbo Frame « fiche-plat », contrôleur Stimulus fiche-plat), ou seule sans
     JavaScript. Les actions d'un jour (composer, modifier, voir) mènent à la composition (F4.3).
+    « Aller à la semaine du… » (composant AllerASemaine, ajout à F4.5) : à partir de la semaine en cours (RG-4).
     Variables : vue, et MenusSemaine::construire() (maintenant, lundi, ecart, suivante, periodes, periode, jours,
     categories, alertes, allergenesSignales, vide).
 #}
@@ -72,6 +73,7 @@
                     <a class="icon-btn" href="{{ _self.lienSemaine(lundi|date_modify('+7 days'), filtres) }}" title="{{ 'menus.suivante'|trans }}"><twig:Icone nom="right" /><span class="sr-only">{{ 'menus.suivante'|trans }}</span></a>
                 {% endif %}
             </nav>
+            <twig:AllerASemaine action="{{ path('client_menus') }}" date="{{ lundi|date('Y-m-d') }}" min="{{ lundi|date_modify('-' ~ ecart * 7 ~ ' days')|date('Y-m-d') }}" :parametres="filtres" />
             {% if periodes|length > 1 %}
                 <nav class="seg" aria-label="{{ 'menus.periodes'|trans }}">
                     {% for unePeriode in periodes %}

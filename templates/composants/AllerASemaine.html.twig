@@ -1,0 +1,16 @@
+{#
+    « Aller à la semaine du… » (ajout à F4.5) : un jour à choisir, puis la page de la semaine qui le contient. Formulaire
+    GET, sans JavaScript ; le contrôleur redirige vers l'adresse de la semaine.
+    Menus du client (min : lundi de la semaine en cours, RG-4) et planning de la gestion (sans limite).
+    Props : action (adresse de la semaine en cours), date (lundi affiché, AAAA-MM-JJ), min (facultatif), parametres
+    (filtres à conserver, en champs cachés).
+#}
+{% props action, date, min = null, parametres = {} %}
+<form method="get" action="{{ action }}" {{ attributes.defaults({class: 'weekjump'}) }}>
+    {% for nom, valeur in parametres %}
+        <input type="hidden" name="{{ nom }}" value="{{ valeur }}">
+    {% endfor %}
+    <label for="aller-semaine">{{ 'semaine.aller_a'|trans }}</label>
+    <input type="date" id="aller-semaine" name="date" value="{{ date }}"{% if min %} min="{{ min }}"{% endif %} required>
+    <twig:Bouton type="submit" variante="ghost" taille="sm">{{ 'semaine.afficher'|trans }}</twig:Bouton>
+</form>

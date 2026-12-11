@@ -174,6 +174,29 @@ final class PlanningTest extends WebTestCase
         }
     }
 
+    /** « Aller à la semaine du… » (ajout à F4.5) : sans limite, filtre d'établissement conservé. */
+    public function testAllerAUneSemaine(): void
+    {
+        $magnan = EtablissementFactory::createOne(['libelle' => 'Magnan']);
+        RepasFactory::new()->pour($magnan)->create(['date' => new \DateTimeImmutable('2025-03-12'), 'periode' => PeriodeFactory::new()->dejeuner()]);
+
+        $page = $this->page(self::PAGE.'/2026-S53?etablissement='.$magnan->getId());
+        $champ = $page->filter('form.weekjump input[type="date"]');
+        self::assertSame('2026-12-28', $champ->attr('value'));
+        self::assertNull($champ->attr('min'), 'Aucune limite dans la gestion.');
+
+        $this->navigateur->submit($page->filter('form.weekjump button')->form(['date' => '2025-03-15']));
+        self::assertResponseRedirects(self::PAGE.'/2025-S11?etablissement='.$magnan->getId(), message: 'Une semaine passée, filtre conservé.');
+        $page = $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.g-head', 'Semaine du 10 mars 2025 · Magnan');
+        self::assertCount(1, $page->filter('a.pl-cell'));
+
+        $this->navigateur->request('GET', self::PAGE.'?date=2027-01-01');
+        self::assertResponseRedirects(self::PAGE.'/2026-S53', message: 'Semaine ISO à cheval sur deux années.');
+        $this->navigateur->request('GET', self::PAGE.'?date=pas-une-date&etablissement='.$magnan->getId());
+        self::assertResponseRedirects(self::PAGE.'?etablissement='.$magnan->getId(), message: 'Date invalide : la semaine en cours.');
+    }
+
     /** Semaine vide : message et raccourci « Dupliquer la semaine précédente » si celle-ci a des repas. */
     public function testUneSemaineVideProposeDeDupliquerLaPrecedente(): void
     {

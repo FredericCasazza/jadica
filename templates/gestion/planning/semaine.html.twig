@@ -3,6 +3,7 @@
     sans service). Grille de la semaine : jours en colonnes, périodes en lignes ; chaque repas de la case avec son statut,
     son plat du jour, son nombre de plats et d'établissements ; « Créer » dans une case où un établissement actif n'est
     pas encore servi (création pré-remplie). « Publier la semaine » (F3.6) et « Dupliquer la semaine » (RG-12).
+    « Aller à la semaine du… » (composant AllerASemaine, ajout à F4.5) : n'importe quelle semaine, filtre conservé.
     Variables : lundi, ecart (semaines depuis la semaine en cours), precedente, suivante (lundis), precedenteRemplie,
     filtre (établissement ou null), etablissements (tous, actifs d'abord), grille (PlanningSemaine::construire()).
 #}
@@ -58,6 +59,7 @@
                 <twig:Lien href="{{ path('gestion_planning', filtreParam) }}" taille="sm">{{ 'planning.revenir'|trans }}</twig:Lien>
             {% endif %}
         </div>
+        <twig:AllerASemaine action="{{ path('gestion_planning') }}" date="{{ lundi|date('Y-m-d') }}" :parametres="filtreParam" />
         <form method="get" action="{{ path('gestion_planning_semaine', semaine) }}" class="planning-filtre" role="search" aria-label="{{ 'planning.filtre'|trans }}">
             <select name="etablissement" aria-label="{{ 'planning.filtre'|trans }}">
                 <option value="">{{ 'planning.tous_etablissements'|trans }}</option>

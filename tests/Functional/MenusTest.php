@@ -196,6 +196,39 @@ final class MenusTest extends WebTestCase
         }
     }
 
+    /** « Aller à la semaine du… » (ajout à F4.5) : au plus tôt la semaine en cours (RG-4), filtres conservés. */
+    public function testAllerAUneSemaine(): void
+    {
+        $dejeuner = PeriodeFactory::new()->dejeuner()->create();
+        $magnan = EtablissementFactory::createOne();
+        RepasFactory::new()->publie()->avecPlats(PlatFactory::createOne(['libelle' => 'Gratin']))->pour($magnan)->create(['date' => new \DateTimeImmutable('2027-02-03'), 'periode' => $dejeuner]);
+        $this->navigateur->loginUser(UtilisateurFactory::new()->client($magnan)->create(), 'principal');
+
+        $page = $this->navigateur->request('GET', '/menus/2026-S52?vue=jour');
+        $champ = $page->filter('form.weekjump input[type="date"]');
+        self::assertSame('2026-12-21', $champ->attr('value'), 'Le lundi affiché.');
+        self::assertSame('2026-12-14', $champ->attr('min'), 'RG-4 : pas avant la semaine en cours.');
+        self::assertSelectorTextContains('form.weekjump label[for="aller-semaine"]', 'Aller à la semaine du');
+        $formulaire = $page->filter('form.weekjump button')->form(['date' => '2027-02-04']);
+        self::assertSame('/menus', parse_url($formulaire->getUri(), \PHP_URL_PATH));
+
+        $this->navigateur->submit($formulaire);
+        self::assertResponseRedirects('/menus/2027-S5?periode='.$dejeuner->getId().'&vue=jour', message: 'La semaine du jour choisi, filtres conservés.');
+        $page = $this->navigateur->followRedirect();
+        self::assertStringContainsString('Gratin', $page->filter('main')->text());
+
+        $this->navigateur->request('GET', '/menus?date=2026-12-18');
+        self::assertResponseRedirects('/menus', message: 'Un jour de la semaine en cours : la semaine en cours.');
+        $this->navigateur->request('GET', '/menus?date=2026-11-02&periode='.$dejeuner->getId());
+        self::assertResponseRedirects('/menus?periode='.$dejeuner->getId(), message: 'RG-4 : une date passée ramène à la semaine en cours.');
+        $this->navigateur->request('GET', '/menus?date=2026-02-30');
+        self::assertResponseRedirects('/menus', message: 'Date invalide : la semaine en cours.');
+        $this->navigateur->request('GET', '/menus?date=2028-06-14');
+        self::assertResponseRedirects('/menus/2028-S24');
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.empty h3', 'Menus pas encore publiés', 'Une semaine lointaine sans menu : l\'état vide.');
+    }
+
     public function testLaFicheDUnPlat(): void
     {
         $dejeuner = PeriodeFactory::new()->dejeuner()->create();

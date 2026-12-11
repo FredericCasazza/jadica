@@ -170,3 +170,20 @@ select {
     .form-grid { grid-template-columns: minmax(0, 1fr); }
     .form-grid .span2 { grid-column: auto; }
 }
+
+/* « Aller à la semaine du… » (ajout à F4.5) : menus du client, planning. */
+.weekjump {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+
+    & label { font-size: 14px; font-weight: 600; color: var(--ink2); }
+    & input[type=date] { width: auto; padding-block: 6px; }
+}
+
+@media (max-width: 600px) {
+    .weekjump { display: flex; width: 100%; }
+    .weekjump label { flex-basis: 100%; }
+    .weekjump input[type=date] { flex: 1; min-width: 0; }
+}

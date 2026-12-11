@@ -27,6 +27,20 @@ final class SemaineIso
     }
 
     /**
+     * « Aller à la semaine du… » (ajout à F4.5) : lundi de la semaine qui contient ce jour saisi (`AAAA-MM-JJ`, année de
+     * 1000 à 9999, heure de Paris) ; null si la saisie n'est pas une date valide.
+     */
+    public static function lundiDeSaisie(string $saisie): ?\DateTimeImmutable
+    {
+        if (1 !== preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/', $saisie)) {
+            return null;
+        }
+        $jour = \DateTimeImmutable::createFromFormat('!Y-m-d', $saisie, new \DateTimeZone(Kernel::FUSEAU));
+
+        return false !== $jour && $jour->format('Y-m-d') === $saisie ? self::lundiDe($jour) : null;
+    }
+
+    /**
      * Paramètres de route d'une semaine : ['annee' => 2026, 'semaine' => 51].
      *
      * @return array{annee: int, semaine: int}

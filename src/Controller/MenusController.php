@@ -45,7 +45,19 @@ final class MenusController extends AbstractController
         #[CurrentUser] Utilisateur $utilisateur,
         #[MapQueryParameter] ?int $periode = null,
         #[MapQueryParameter] ?string $vue = null,
+        #[MapQueryParameter] ?string $date = null,
     ): Response {
+        $filtres = array_filter(['periode' => $periode, 'vue' => $vue]);
+        // « Aller à la semaine du… » (ajout à F4.5) : la semaine du jour choisi, au plus tôt la semaine en cours (RG-4) ;
+        // une date invalide ou passée ramène à la semaine en cours.
+        if (null !== $date) {
+            $lundi = SemaineIso::lundiDeSaisie($date);
+
+            return null !== $lundi && SemaineIso::ecart($lundi, $this->horloge->now()) > 0
+                ? $this->redirectToRoute('client_menus_semaine', SemaineIso::parametres($lundi) + $filtres)
+                : $this->redirectToRoute('client_menus', $filtres);
+        }
+
         return $this->afficher($utilisateur, SemaineIso::lundiDe($this->horloge->now()), $periode, $vue);
     }
 

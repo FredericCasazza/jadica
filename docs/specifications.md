@@ -54,7 +54,7 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F4.5** : Mes commandes |
+| Dernière fonctionnalité terminée, **à vérifier** | **F4.5** : Mes commandes, **avec son ajout** « Aller à une semaine » (voir F4.5) |
 | Fonctionnalité suivante, **à réaliser** | **F4.6** : Modification et annulation |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
@@ -839,6 +839,11 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Critères** : [x] un client ne voit que ses commandes (RG-10 : requêtes limitées à l'utilisateur, détail d'une commande d'autrui ou inexistante en 404) ; [x] pagination des commandes passées (20 par page, `Pagination`).
 - **Décisions** (responsable du projet, analyse de F4.5) : (1) les commandes d'un repas dépublié, retiré à l'établissement de la commande ou d'une période suspendue sont affichées, avec la mention « Menu retiré » (point ouvert de F3.6, résolu pour F4.5) ; (2) un brouillon dont la date limite est atteinte est « Non validée à temps » : dans « À venir » tant que le repas n'a pas commencé, puis dans « Passées » ; il ne compte pas dans les repas servis (RG-11) ; (3) `/mes-commandes/{id}` ne montre que les commandes de l'utilisateur, même à un chef ou un administrateur (404 sinon) : ils consultent les autres dans l'espace gestion (F5.1) ; (4) « Passées » et « Annulées » paginées par 20, « À venir » sur une seule page ; (5) en-tête : « N repas servis ces trois dernières semaines », sans montant.
 - **Fait aussi** (validé à l'analyse) : service `MesCommandes` (heure de Paris ; un repas commence à sa date et à l'heure de début de sa période) ; `CommandeRepository::compterParOngletDe()` (compteurs et repas servis en une requête), `trouverParOngletDe()` (avec repas, période, établissements, plats et catégories ; `Paginator` pour la page, sans N+1), `trouverUneDe()` ; condition partagée `REPAS_A_VENIR` (reprise par `trouverProchaineDe()` et `trouverBrouillonsDe()`) ; enums `OngletCommandes` (`?onglet=a-venir|passees|annulees`, inconnu : « À venir ») et `EtatCommande` (puce et libellé) ; « À venir » dans l'ordre des repas, les autres du plus récent au plus ancien ; semaines « Semaine du 14 au 20 décembre » ; ligne `.ol` (date, jour, période, heure, plats, état, « Voir le panier » pour un brouillon) ; détail dans un dialogue latéral (Turbo Frame `detail-commande`, contrôleur Stimulus `fiche-plat` réutilisé) ou seul sans JavaScript : état, établissement et heure, plats par catégorie, remarque, historique (création, validation, annulation ; dernière modification seulement si elle suit les autres d'au moins une minute), « Modifiable jusqu'au … » avant la date limite ; états vides de la maquette ; entrée « Mes commandes » dans la navigation, la barre d'onglets mobile et le menu du compte ; « Mes commandes » relié sur la confirmation du panier, « Détail de la commande » sur l'accueil ; style `.tabs` déplacé dans `composants/onglets.css` (partagé avec le planning) ; pas de migration ; « Modifier » et « Annuler » laissés à F4.6.
+- **Ajout : aller à une semaine** (demandé par le responsable du projet après F4.5, le 2026-12-11 ; à contrôler avec la revue de F4.5) :
+  - **Description** : sur les menus de la semaine du client (F4.2) et sur le planning de la gestion (F3.8), un champ date « Aller à la semaine du… » et un bouton « Afficher », à côté des flèches de semaine, mènent à la semaine qui contient le jour choisi.
+  - **Critères** : [x] la semaine du jour choisi s'affiche, filtres conservés (période et vue du client, établissement du planning) ; [x] côté client, pas avant la semaine en cours (RG-4 : champ `min`, et une date passée ramène à la semaine en cours) ; une semaine à venir sans menu montre l'état vide ; [x] côté gestion, aucune limite ; [x] une date invalide ramène à la semaine en cours ; [x] sans JavaScript, sur ordinateur et sur mobile.
+  - **Décisions** (responsable du projet) : (1) champ date plutôt qu'une liste de semaines ou le sélecteur `type="week"` (absent de Firefox et Safari) ; (2) pas de limite côté client vers les semaines lointaines ; (3) pas de champ sur le bandeau de la composition (F4.3).
+  - **Réalisé** : paramètre `?date=` sur `/menus` et `/gestion/planning`, qui redirige vers l'adresse de la semaine (`MenusController::semaineCourante()`, `PlanningController::semaineCourante()`) ; `SemaineIso::lundiDeSaisie()` (date `AAAA-MM-JJ` stricte, année de 1000 à 9999) ; composant Twig `AllerASemaine` (formulaire GET, filtres en champs cachés) ; style `.weekjump` dans `composants/formulaires.css` ; pas de migration.
 
 #### F4.6 ⬜ Modification et annulation
 
@@ -981,6 +986,13 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-11 · Ajout à F4.5 : aller à une semaine · Claude
+
+- **Réalisé** : à la demande du responsable du projet, champ « Aller à la semaine du… » sur les menus de la semaine du client et sur le planning de la gestion (voir « Ajout : aller à une semaine » sous F4.5 au §12). Le développeur suivant le contrôle avec la revue de F4.5.
+- **Tests** : unitaires (`SemaineIsoTest::testLeLundiDUnJourSaisi` : dimanche, semaine à cheval sur deux années, saisies invalides) ; fonctionnels (`MenusTest::testAllerAUneSemaine` : champ et `min`, semaine atteinte avec période et vue, semaine en cours, date passée, date invalide, semaine lointaine sans menu ; `PlanningTest::testAllerAUneSemaine` : sans `min`, semaine passée avec filtre, semaine 53, date invalide). `composer qualite` vert (823 tests).
+- **Vérifié dans le navigateur** (compte administrateur de test supprimé ensuite) : menus et planning sur ordinateur en thème clair ; les deux pages sur mobile en thème sombre, sans débordement (le libellé passe au-dessus du champ et du bouton).
+- **Points d'attention pour la suite** : F4.6 et les suivantes ne sont pas concernées ; un futur écran organisé par semaine (F5.1, F5.2) peut reprendre le composant `AllerASemaine`.
 
 ### 2026-12-11 · F4.5 Mes commandes · Claude
 

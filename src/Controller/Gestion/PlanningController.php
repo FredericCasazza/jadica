@@ -40,8 +40,19 @@ final class PlanningController extends AbstractController
     }
 
     #[Route('/gestion/planning', name: 'gestion_planning', methods: ['GET'])]
-    public function semaineCourante(PlanningSemaine $planning, #[MapQueryParameter] ?int $etablissement = null): Response
+    public function semaineCourante(PlanningSemaine $planning, #[MapQueryParameter] ?int $etablissement = null, #[MapQueryParameter] ?string $date = null): Response
     {
+        // « Aller à la semaine du… » (ajout à F4.5) : la semaine du jour choisi, sans limite ; une date invalide ramène à
+        // la semaine en cours.
+        if (null !== $date) {
+            $lundi = SemaineIso::lundiDeSaisie($date);
+            $filtre = array_filter(['etablissement' => $etablissement]);
+
+            return null !== $lundi
+                ? $this->redirectToRoute('gestion_planning_semaine', SemaineIso::parametres($lundi) + $filtre)
+                : $this->redirectToRoute('gestion_planning', $filtre);
+        }
+
         return $this->afficher($planning, SemaineIso::lundiDe($this->horloge->now()), $etablissement);
     }
 

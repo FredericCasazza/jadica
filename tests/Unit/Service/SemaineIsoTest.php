@@ -53,6 +53,22 @@ final class SemaineIsoTest extends TestCase
         self::assertSame(-1, SemaineIso::ecart(new \DateTimeImmutable('2026-03-16', new \DateTimeZone(self::PARIS)), $reference));
     }
 
+    /** « Aller à la semaine du… » (ajout à F4.5). */
+    public function testLeLundiDUnJourSaisi(): void
+    {
+        self::assertSame('2026-12-14 00:00 Europe/Paris', SemaineIso::lundiDeSaisie('2026-12-20')?->format('Y-m-d H:i e'), 'Un dimanche : le lundi précédent.');
+        self::assertSame('2026-12-14', SemaineIso::lundiDeSaisie('2026-12-14')?->format('Y-m-d'));
+        $nouvelAn = SemaineIso::lundiDeSaisie('2026-01-01');
+        self::assertNotNull($nouvelAn);
+        self::assertSame('2025-12-29', $nouvelAn->format('Y-m-d'), 'Semaine à cheval sur deux années.');
+        self::assertSame(['annee' => 2026, 'semaine' => 1], SemaineIso::parametres($nouvelAn));
+        self::assertSame(['annee' => 1000, 'semaine' => 1], SemaineIso::parametres(SemaineIso::lundiDeSaisie('1000-01-01') ?? self::fail()), 'Plus petite année acceptée : une adresse de semaine valide.');
+
+        foreach (['', 'demain', '2026-02-30', '2026-13-01', '16/12/2026', '2026-12-16T10:00', '0999-12-16', '20260-12-16', ' 2026-12-16'] as $saisie) {
+            self::assertNull(SemaineIso::lundiDeSaisie($saisie), \sprintf('« %s »', $saisie));
+        }
+    }
+
     public function testLesParametresDeRoute(): void
     {
         self::assertSame(['annee' => 2026, 'semaine' => 1], SemaineIso::parametres(new \DateTimeImmutable('2025-12-31')), 'L\'année ISO, pas l\'année civile.');

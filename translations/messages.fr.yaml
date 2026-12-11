@@ -1138,3 +1138,7 @@ utilisateur:
         catalogue: Gérer établissements, catalogue et menus
         utilisateurs: Gérer utilisateurs et demandes
         parametres: Gérer les paramètres
+
+semaine:
+    aller_a: Aller à la semaine du
+    afficher: Afficher

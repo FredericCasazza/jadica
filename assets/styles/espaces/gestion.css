@@ -586,7 +586,9 @@ turbo-frame:empty { display: none; }
 .planning-vide { margin-bottom: 16px; text-align: center; }
 .planning-vide-action { display: flex; justify-content: center; margin-top: 4px; }
 
-.planner-cadre { overflow-x: auto; padding-bottom: 8px; }
+/* « position: relative » : les .sr-only (position absolue) des cases ont le cadre pour bloc conteneur et restent
+   rognés par son défilement ; sans lui, ils se placent au niveau de la grille de 860px et élargissent la page sur mobile. */
+.planner-cadre { position: relative; overflow-x: auto; padding-bottom: 8px; }
 
 .planner {
     width: 100%;

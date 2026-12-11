@@ -96,7 +96,8 @@
 .tbl .chip { margin: 0; }
 .tbl form { margin: 0; }
 
-.scroll { overflow-x: auto; }
+/* Bloc conteneur des .sr-only du tableau : sans lui, ils échappent au défilement et élargissent la page sur mobile. */
+.scroll { position: relative; overflow-x: auto; }
 
 .cell-user { display: flex; align-items: center; gap: 10px; }
 

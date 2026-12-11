@@ -118,6 +118,7 @@ final class ControleAccesTest extends WebTestCase
 
     public function testUnClientValideAccedeALAccueilEtVoitSonEtablissement(): void
     {
+        self::mockTime(new \DateTimeImmutable('2026-12-16 09:00', new \DateTimeZone('Europe/Paris'))); // « Bonjour » avant 18 h (F4.1)
         $etablissement = EtablissementFactory::createOne(['libelle' => 'Caserne de Nice']);
         $this->navigateur->loginUser(UtilisateurFactory::new()->client($etablissement)->create(['prenom' => 'Camille']), 'principal');
 

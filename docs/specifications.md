@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F3.8** : Planning de la semaine et duplication |
-| Fonctionnalité suivante, **à réaliser** | **F4.1** : Accueil client |
+| Dernière fonctionnalité terminée, **à vérifier** | **F4.1** : Accueil client |
+| Fonctionnalité suivante, **à réaliser** | **F4.2** : Menus de la semaine |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -781,13 +781,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 ### Lot L4 : réservation
 
-#### F4.1 ⬜ Accueil client
+#### F4.1 ✅ Accueil client
 
 - **Dépend de** : F3.8, F2.7
 - **URL** : `/` (client)
 - **Écran maquette** : `#client-accueil`
 - **Description** : salutation selon l'heure (« Bonjour » / « Bonsoir ») et établissement ; carte « Votre prochain repas » (illustration, date, période, plats choisis, statut, lien vers la commande) ; carte « Prochaine clôture » (compte à rebours jusqu'à la prochaine date limite, plat du jour, bouton « Composer ce repas ») ; bandeau « Cette semaine » : un jour par colonne, état de chaque période (à commander, brouillon, commandé, clos, passé) ; dernières notifications.
-- **Critères** : [ ] un utilisateur non client est redirigé vers « Mon compte » ; [ ] le compte à rebours se met à jour sans recharger (Stimulus).
+- **Critères** : [x] un utilisateur non client est redirigé vers « Mon compte » (`RepasVoter::CONSULTER`, `GestionnaireAccesRefuse`) ; [x] le compte à rebours se met à jour sans recharger (composant `CompteARebours`, contrôleur Stimulus `compte-a-rebours`, réutilisable par F4.3).
+- **Décisions** (responsable du projet, analyse de F4.1) : (1) les actions vers des pages pas encore faites (« Voir les menus » : F4.2 ; « Composer ce repas » et les jours du bandeau : F4.3 ; « Détail de la commande » : F4.5) sont affichées sans lien (`aria-disabled`, classe `inactif`), à relier par ces fonctionnalités ; (2) seuls les repas publiés comptent, pour le prochain repas comme pour le bandeau ; (3) état « Menu à venir » quand aucun repas n'est publié pour une période (`EtatCreneau::SansMenu`) ; (4) illustration du prochain repas : le plat du jour s'il a été choisi, sinon le premier plat choisi dans l'ordre des catégories ; (5) « Informations » : les 3 dernières notifications du compte, avec un état vide (aucun type de §9 ne vise les simples clients) ; (6) non repris de la maquette : « Derniers repas » (F4.5), places disponibles (capacité hors périmètre).
+- **Fait aussi** (validé à l'analyse) : service `AccueilClient` (heure de Paris, une requête par bloc, sans N+1) ; « Bonjour » avant 18 h, « Bonsoir » ensuite ; prochain repas : commande non annulée d'un repas publié pas encore commencé, avec ses plats dans l'ordre des catégories et son statut (un brouillon dont la date limite est atteinte n'est pas servi, RG-11 : il ne compte pas) ; prochaine clôture : le repas réservable (RG-3) qui ferme le plus tôt, sans commande en cours du client (une commande annulée ne compte pas), avec son plat du jour ; bandeau du lundi au dimanche, une ligne par période active (RG-19), états `EtatCreneau` (passé, commandé, clos, brouillon, à commander, menu à venir) ; compte à rebours « dans 2 j 4 h », « dans 3 h 12 min », « dans 8 min 30 s », puis « Clos », texte calculé par le serveur et `role="timer"`.
 
 #### F4.2 ⬜ Menus de la semaine
 
@@ -968,6 +970,23 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-11 · F4.1 Accueil client · Claude
+
+- **Réalisé** :
+  - `AccueilClient::construire()` : salutation, prochaine commande et ses plats ordonnés (`ordonner()`), illustration, prochaine clôture, bandeau de la semaine, 3 dernières notifications ; `AccueilController` (`/`, `RepasVoter::CONSULTER`) rend `accueil/accueil.html.twig` (maquette `#client-accueil`), styles dans `client.css` (`.hero-band`, `.next-meal`, `.deadline`, `.week-strip`, `.day-tile`, `.tag`, `.inactif`).
+  - Enum `EtatCreneau` et `EtatCreneau::determiner(repas, commande, maintenant)`, testée seule.
+  - `CommandeRepository` : `trouverProchaineDe()`, `chargerPlatsChoisis()`, `trouverDeLUtilisateurEntre()` ; `RepasRepository::trouverProchainACommander()` (RG-3, sans commande en cours) ; le bandeau reprend `trouverSemaine()` (F3.8), repas publiés seulement.
+  - Composant Twig `CompteARebours` (`<twig:CompteARebours :fin="…" />`) et contrôleur Stimulus `compte-a-rebours` : mêmes formats (`compte_a_rebours.*`) et même calcul (`CompteARebours::formater()`).
+- **Revue de F3.8** : voir l'entrée « Revue de F3.8 » ci-dessous (commit c6ea8e6).
+- **Critères** : remplis et testés. Pas de migration.
+- **Tests** : unitaires (`EtatCreneauTest` : chaque état et ses bornes ; `CompteAReboursTest` : formats et bornes ; `AccueilClientTest` : salutation à 18 h de Paris, ordre des plats, illustration) ; intégration (`AccueilClientRequetesTest` : prochaine commande à l'heure de Paris, brouillon clos, annulée, non publiée, autre client ; plats chargés en une requête ; commandes de la semaine ; prochain repas à commander et RG-3 / D-2 ; `AccueilClientTest` : scénario d'une semaine complète et accueil vide) ; fonctionnels (`AccueilClientTest` : anonyme, quatre cas de compte non client envoyés sur « Mon compte », page complète, données du compte à rebours, accueil vide le soir). `ControleAccesTest` fixe désormais l'heure (« Bonjour » avant 18 h).
+- **Vérifié dans le navigateur** (client, repas et commande de test supprimés ensuite ; les repas du 11 décembre déjà en base n'ont pas été touchés) : sur ordinateur en thème clair (compte à rebours qui avance sans recharger), sur mobile en thème sombre (bandeau à défilement horizontal).
+- **Décisions prises** : voir F4.1 au §12. Précision apportée en développant, dans l'esprit de la décision (2) : un brouillon dont la date limite est atteinte n'est plus « votre prochain repas » (il ne sera pas servi, RG-11).
+- **Points d'attention pour la suite** :
+  - F4.2, F4.3, F4.5 : relier les actions affichées sans lien sur l'accueil (classe `inactif`, `aria-disabled`) : « Voir les menus », « Composer ce repas », les jours du bandeau (vers le premier créneau à commander, sinon le premier repas), « Détail de la commande ».
+  - F4.3 : l'alerte « Clôture dans … » peut reprendre `<twig:CompteARebours>`.
+  - L'entrée « Menus » de la navigation client viendra avec F4.2 (`templates/espaces/client.html.twig`, tableau `navigation`).
 
 ### 2026-12-11 · Revue de F3.8 Planning de la semaine et duplication · Claude
 

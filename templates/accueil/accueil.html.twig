@@ -1,15 +1,136 @@
+{#
+    Accueil du client (F4.1). Maquette : #client-accueil, sans prix, plateaux, retrait ni « Derniers repas » (F4.5).
+    Variables : AccueilClient::construire() (maintenant, salutation, prochaineCommande, platsChoisis, illustration,
+    prochaineCloture, lundi, semaine, notifications).
+    Décision de F4.1 : les pages des menus (F4.2), de la composition (F4.3) et du détail d'une commande (F4.5)
+    n'existent pas encore ; leurs actions sont affichées sans lien (aria-disabled) et seront reliées par ces
+    fonctionnalités.
+#}
 {% extends 'espaces/client.html.twig' %}
 
 {% set rubrique = 'accueil' %}
+{% set demain = maintenant|date_modify('+1 day')|date('Y-m-d') %}
+{% set tags = {
+    sans_menu: {classe: 'none', icone: null},
+    a_commander: {classe: 'open', icone: null},
+    brouillon: {classe: 'cart', icone: 'bag'},
+    commande: {classe: 'ok', icone: 'check'},
+    clos: {classe: 'none', icone: null},
+    passe: {classe: 'none', icone: null},
+} %}
+
+{% macro jourRelatif(date, maintenant, demain) -%}
+    {%- if date|date('Y-m-d') == maintenant|date('Y-m-d') -%}{{ 'accueil.aujourdhui'|trans }}
+    {%- elseif date|date('Y-m-d') == demain -%}{{ 'accueil.demain'|trans }}
+    {%- else -%}{{ date|format_date(pattern: 'EEEE', locale: 'fr')|capitalize }}{%- endif -%}
+{%- endmacro %}
 
 {% block contenu %}
-    <div class="wrap">
-        <div class="page-head">
-            <div>
-                <h1>{{ 'accueil.bonjour'|trans({'%prenom%': app.user.prenom}) }}</h1>
-                <p class="muted">{{ 'accueil.provisoire'|trans }}</p>
+    <section class="hero-band">
+        <div class="wrap hero-grid">
+            <div class="hero-hello">
+                <h1>{{ ('accueil.' ~ salutation)|trans({'%prenom%': app.user.prenom}) }}</h1>
+                <p>{{ app.user.etablissement.libelle }}</p>
             </div>
+
+            {% if prochaineCommande %}
+                {% set repas = prochaineCommande.repas %}
+                <article class="next-meal" aria-labelledby="prochain-repas">
+                    {% if illustration %}<div class="nm-pic"><twig:VisuelPlat :plat="illustration" decoratif /></div>{% endif %}
+                    <div class="nm-body">
+                        <p class="eyebrow">{{ 'accueil.prochain_repas'|trans }}</p>
+                        <h2 id="prochain-repas">
+                            {{ _self.jourRelatif(repas.date, maintenant, demain) }}, {{ repas.periode.libelle|lower }}
+                            <span>{{ repas.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr') }} · {{ repas.debut|format_time(pattern: "H 'h' mm", locale: 'fr') }}</span>
+                        </h2>
+                        {% if platsChoisis is not empty %}
+                            <ul class="nm-list">
+                                {% for choisi in platsChoisis %}
+                                    <li><span>{{ choisi.plat.categorie.libelle }}</span>{{ choisi.plat.libelle }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="nm-vide">{{ 'accueil.aucun_plat_choisi'|trans }}</p>
+                        {% endif %}
+                        <div class="nm-foot">
+                            <twig:Puce ton="{{ prochaineCommande.statut.value == 'validee' ? 'green' : 'ochre' }}">{{ prochaineCommande.statut|trans }}</twig:Puce>
+                            <span class="tlink inactif" aria-disabled="true">{{ 'accueil.detail_commande'|trans }}</span>
+                        </div>
+                    </div>
+                </article>
+            {% else %}
+                <article class="next-meal empty-next" aria-labelledby="prochain-repas">
+                    <div class="nm-body">
+                        <p class="eyebrow">{{ 'accueil.prochain_repas'|trans }}</p>
+                        <h2 id="prochain-repas">{{ 'accueil.aucun_repas_titre'|trans }}</h2>
+                        <p>{{ 'accueil.aucun_repas_texte'|trans }}</p>
+                        <span class="btn light inactif" aria-disabled="true">{{ 'accueil.voir_menus'|trans }}</span>
+                    </div>
+                </article>
+            {% endif %}
+
+            <aside class="deadline" aria-labelledby="prochaine-cloture">
+                <p class="eyebrow" id="prochaine-cloture">{{ 'accueil.prochaine_cloture'|trans }}</p>
+                {% if prochaineCloture %}
+                    {% set platDuJour = prochaineCloture.platDuJour %}
+                    <p class="dl-when"><twig:Icone nom="clock" taille="20" /><twig:CompteARebours :fin="prochaineCloture.dateLimite" /></p>
+                    <p>
+                        {{ prochaineCloture.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }}, {{ prochaineCloture.periode.libelle|lower }}.
+                        {{ 'accueil.commandes_jusqua'|trans({'%date%': prochaineCloture.dateLimite|format_datetime(pattern: "EEEE d MMMM 'à' H 'h' mm", locale: 'fr')}) }}
+                    </p>
+                    {% if platDuJour %}
+                        <div class="dl-pdj">
+                            <span class="tl-pic"><twig:VisuelPlat :plat="platDuJour.plat" decoratif /></span>
+                            <span><small>{{ 'accueil.plat_du_jour'|trans }}</small>{{ platDuJour.plat.libelle }}</span>
+                        </div>
+                    {% endif %}
+                    <span class="btn terra block inactif" aria-disabled="true">{{ 'accueil.composer'|trans }}<twig:Icone nom="right" taille="16" /></span>
+                {% else %}
+                    <p>{{ 'accueil.aucune_cloture'|trans }}</p>
+                {% endif %}
+            </aside>
         </div>
-        <twig:EtatVide icone="cal" titre="{{ 'accueil.vide_titre'|trans }}" texte="{{ 'accueil.vide_texte'|trans }}" />
-    </div>
+    </section>
+
+    <section class="wrap blk" aria-labelledby="cette-semaine">
+        <div class="sec-head">
+            <h2 id="cette-semaine">{{ 'accueil.cette_semaine'|trans }}</h2>
+            <p class="muted">{{ 'accueil.semaine_du'|trans({'%date%': lundi|format_date(pattern: 'd MMMM', locale: 'fr')}) }}</p>
+        </div>
+        <ul class="week-strip" tabindex="0" aria-labelledby="cette-semaine">
+            {% for jour in semaine %}
+                <li class="day-tile{{ jour.aujourdhui ? ' today' : '' }}"{% if jour.aujourdhui %} aria-current="date"{% endif %}>
+                    <span class="dt-d">{{ jour.date|format_date(pattern: 'EEE', locale: 'fr')|trim('.')|capitalize }}<span class="sr-only"> {{ jour.date|format_date(pattern: 'd MMMM', locale: 'fr') }}</span></span>
+                    <span class="dt-n" aria-hidden="true">{{ jour.date|date('j') }}</span>
+                    {% for creneau in jour.creneaux %}
+                        {% set tag = tags[creneau.etat.value] %}
+                        <span class="dt-s">
+                            <small>{{ creneau.periode.libelle }}</small>
+                            <span class="tag {{ tag.classe }}">{% if tag.icone %}<twig:Icone nom="{{ tag.icone }}" taille="13" />{% endif %}{{ creneau.etat|trans }}</span>
+                        </span>
+                    {% else %}
+                        <span class="dt-s"><span class="tag none">{{ 'accueil.etat.sans_menu'|trans }}</span></span>
+                    {% endfor %}
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="wrap blk" aria-labelledby="informations">
+        <div class="sec-head">
+            <h2 id="informations">{{ 'accueil.informations'|trans }}</h2>
+            {% if notifications is not empty %}
+                <twig:Lien href="{{ path('notifications') }}" iconeApres="right">{{ 'notification.voir_toutes'|trans }}</twig:Lien>
+            {% endif %}
+        </div>
+        {% if notifications is not empty %}
+            <ul class="notif-list accueil-notifs">
+                {% for notification in notifications %}
+                    <li>{{ include('notification/_notification.html.twig') }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <twig:EtatVide icone="bell" titre="{{ 'accueil.aucune_notification_titre'|trans }}" texte="{{ 'accueil.aucune_notification_texte'|trans }}" />
+        {% endif %}
+    </section>
 {% endblock %}

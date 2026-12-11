@@ -297,9 +297,38 @@ inscription:
 
 accueil:
     bonjour: 'Bonjour %prenom%'
-    provisoire: La réservation des repas arrivera ici.
-    vide_titre: Aucun menu pour l'instant
-    vide_texte: Les menus de votre établissement s'afficheront ici dès leur publication.
+    bonsoir: 'Bonsoir %prenom%'
+    prochain_repas: Votre prochain repas
+    aujourdhui: Aujourd'hui
+    demain: Demain
+    aucun_plat_choisi: Aucun plat choisi pour l'instant.
+    detail_commande: Détail de la commande
+    aucun_repas_titre: Aucun repas commandé pour les prochains jours
+    aucun_repas_texte: Consultez les menus pour réserver votre repas.
+    voir_menus: Voir les menus
+    prochaine_cloture: Prochaine clôture
+    commandes_jusqua: 'Commandes acceptées jusqu''au %date%.'
+    plat_du_jour: Plat du jour
+    composer: Composer ce repas
+    aucune_cloture: Aucun autre repas n'est ouvert à la commande pour le moment.
+    cette_semaine: Cette semaine
+    semaine_du: Semaine du %date%
+    informations: Informations
+    aucune_notification_titre: Aucune information
+    aucune_notification_texte: Les informations qui vous concernent s'afficheront ici.
+    etat:
+        sans_menu: Menu à venir
+        a_commander: À commander
+        brouillon: Brouillon
+        commande: Commandé
+        clos: Clos
+        passe: Passé
+
+compte_a_rebours:
+    jours: 'dans %j% j %h% h'
+    heures: 'dans %h% h %m% min'
+    minutes: 'dans %m% min %s% s'
+    clos: Clos
 
 erreur:
     retour_accueil: Revenir à l'accueil

@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Commande;
 use App\Entity\Etablissement;
 use App\Entity\Periode;
 use App\Entity\Repas;
+use App\Entity\Utilisateur;
+use App\Enum\StatutCommande;
+use App\Kernel;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -176,6 +180,37 @@ class RepasRepository extends ServiceEntityRepository
     public static function cleCase(\DateTimeInterface $date, int $periode): string
     {
         return $date->format('Y-m-d').'|'.$periode;
+    }
+
+    /**
+     * Accueil client (F4.1, « Prochaine clôture ») : le repas réservable (RG-3 : publié, date limite non atteinte,
+     * proposé à cet établissement) dont la date limite tombe le plus tôt, et pour lequel l'utilisateur n'a pas de
+     * commande en cours (une commande annulée ne compte pas). L'appelant vérifie que l'utilisateur est un client validé
+     * (RepasVoter::CONSULTER).
+     */
+    public function trouverProchainACommander(Utilisateur $utilisateur, Etablissement $etablissement, \DateTimeImmutable $maintenant): ?Repas
+    {
+        /** @var Repas|null $repas */
+        $repas = $this->createQueryBuilder('repas')
+            ->addSelect('periode')
+            ->join('repas.periode', 'periode')
+            ->where('repas.publie = true')
+            ->andWhere('repas.dateLimite > :maintenant')
+            ->andWhere(':etablissement MEMBER OF repas.etablissements')
+            ->andWhere('NOT EXISTS (SELECT commande.id FROM '.Commande::class.' commande WHERE commande.repas = repas AND commande.utilisateur = :utilisateur AND commande.statut <> :annulee)')
+            ->setParameter('maintenant', $maintenant->setTimezone(new \DateTimeZone(Kernel::FUSEAU)), Types::DATETIME_IMMUTABLE)
+            ->setParameter('etablissement', $etablissement)
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('annulee', StatutCommande::Annulee)
+            ->orderBy('repas.dateLimite')
+            ->addOrderBy('repas.date')
+            ->addOrderBy('periode.heureDebut')
+            ->addOrderBy('repas.id')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $repas;
     }
 
     /**

@@ -9,7 +9,9 @@ use App\Entity\Etablissement;
 use App\Entity\Repas;
 use App\Entity\Utilisateur;
 use App\Enum\StatutCommande;
+use App\Kernel;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -141,6 +143,80 @@ class CommandeRepository extends ServiceEntityRepository
             ->execute();
 
         return $nombre;
+    }
+
+    /**
+     * Accueil client (F4.1, « Votre prochain repas ») : la première commande non annulée de l'utilisateur pour un repas
+     * publié (décision de F4.1) qui n'a pas encore commencé (date et heure de début de la période, heure de Paris), avec
+     * le repas et sa période. Un brouillon dont la date limite est atteinte n'est pas servi (RG-11) : il ne compte pas.
+     */
+    public function trouverProchaineDe(Utilisateur $utilisateur, \DateTimeImmutable $maintenant): ?Commande
+    {
+        $maintenant = $maintenant->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
+
+        /** @var Commande|null $commande */
+        $commande = $this->createQueryBuilder('commande')
+            ->addSelect('repas', 'periode')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->where('commande.utilisateur = :utilisateur')
+            ->andWhere('commande.statut <> :annulee')
+            ->andWhere('repas.publie = true')
+            ->andWhere('repas.date > :aujourdhui OR (repas.date = :aujourdhui AND periode.heureDebut > :heure)')
+            ->andWhere('commande.statut = :validee OR repas.dateLimite > :maintenant')
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('annulee', StatutCommande::Annulee)
+            ->setParameter('aujourdhui', $maintenant, Types::DATE_IMMUTABLE)
+            ->setParameter('heure', $maintenant, Types::TIME_IMMUTABLE)
+            ->setParameter('validee', StatutCommande::Validee)
+            ->setParameter('maintenant', $maintenant, Types::DATETIME_IMMUTABLE)
+            ->orderBy('repas.date')
+            ->addOrderBy('periode.heureDebut')
+            ->addOrderBy('periode.position')
+            ->addOrderBy('repas.id')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $commande;
+    }
+
+    /** Accueil client (F4.1) : charge en une requête les plats choisis d'une commande, avec leurs fiches et catégories. */
+    public function chargerPlatsChoisis(Commande $commande): void
+    {
+        $this->createQueryBuilder('commande')
+            ->addSelect('choisi', 'plat', 'categorie')
+            ->leftJoin('commande.platsChoisis', 'choisi')
+            ->leftJoin('choisi.plat', 'plat')
+            ->leftJoin('plat.categorie', 'categorie')
+            ->where('commande = :commande')
+            ->setParameter('commande', $commande)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Accueil client (F4.1, bandeau « Cette semaine ») : commandes non annulées de l'utilisateur pour des repas entre
+     * deux dates incluses, en une requête.
+     *
+     * @return list<Commande>
+     */
+    public function trouverDeLUtilisateurEntre(Utilisateur $utilisateur, \DateTimeImmutable $du, \DateTimeImmutable $au): array
+    {
+        /** @var list<Commande> $commandes */
+        $commandes = $this->createQueryBuilder('commande')
+            ->join('commande.repas', 'repas')
+            ->where('commande.utilisateur = :utilisateur')
+            ->andWhere('commande.statut <> :annulee')
+            ->andWhere('repas.date BETWEEN :du AND :au')
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('annulee', StatutCommande::Annulee)
+            ->setParameter('du', $du, Types::DATE_IMMUTABLE)
+            ->setParameter('au', $au, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+
+        return $commandes;
     }
 
     /**

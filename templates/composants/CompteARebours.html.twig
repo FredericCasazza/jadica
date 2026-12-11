@@ -1,0 +1,11 @@
+{#
+    Compte à rebours jusqu'à « fin » (F4.1) : texte calculé par le serveur, mis à jour chaque seconde par le contrôleur
+    Stimulus « compte-a-rebours ». role="timer" : les lecteurs d'écran ne l'annoncent pas à chaque seconde.
+#}
+<time {{ attributes.defaults({
+    datetime: fin|date('c'),
+    role: 'timer',
+    'data-controller': 'compte-a-rebours',
+    'data-compte-a-rebours-fin-value': fin|date('c'),
+    'data-compte-a-rebours-formats-value': computed.formats|json_encode,
+}) }}>{{ computed.texte }}</time>

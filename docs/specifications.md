@@ -975,6 +975,14 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-11 · Revue de F4.3 Composition du repas · Claude
+
+- **Conforme** : la description, les quatre critères et les six décisions de l'analyse sont réalisés et testés ; RG-3, RG-5, RG-6, RG-7, RG-9, RG-10 et RG-20 respectées ; contrôleur fin, logique dans `ReservationRepas` (changement essayé sur une copie, workflow, transaction et verrou contre le double clic) et `CompositionRepas` (sans N+1) ; droits par `RepasVoter` et `CommandeVoter` ; jetons CSRF sur chaque action ; textes traduits. Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (client et repas de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : choix d'un plat, suggestion du chef, plateau, alerte de clôture avec compte à rebours, sur ordinateur en thème sombre ; sur mobile en thème clair, barre « Ajouter » fixe, sans débordement de la page.
+- **Défauts trouvés** : aucun dans le code.
+- **Tests ajoutés** : après la date limite, « Retirer » une catégorie et la remarque sont aussi refusés (403) et la remarque n'est pas changée (`testApresLaDateLimiteLaPageEstEnLectureSeule`) ; « Retirer » une catégorie absente du repas, suspendue ou inconnue donne 404 (`testRetirerUneCategorieAbsenteDuRepasEstIntrouvable`) ; une remarque sans jeton CSRF valide est refusée (422) sans être enregistrée (`testUneRemarqueSansJetonValideEstRefusee`).
+- **Remarque soumise au responsable du projet** : dans les bandeaux de jours (accueil, composition), un jour passé sans menu publié porte l'état « Menu à venir » (`EtatCreneau::SansMenu`, décision 3 de F4.1), lu tel quel par les lecteurs d'écran sur la composition.
+
 ### 2026-12-11 · F4.3 Composition du repas · Claude
 
 - **Réalisé** :

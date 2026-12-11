@@ -266,7 +266,9 @@ final class CompositionTest extends WebTestCase
     {
         CommandeFactory::new()->avecPlats($this->proposes['Gratin'])->create(['utilisateur' => $this->client, 'repas' => $this->repas, 'remarque' => 'Sans sel']);
         $this->navigateur->loginUser($this->client, 'principal');
-        $jeton = $this->jeton($this->navigateur->request('GET', $this->adresse()));
+        $avant = $this->navigateur->request('GET', $this->adresse());
+        $jeton = $this->jeton($avant);
+        $jetonRemarque = (string) $avant->filter('.tray-opts input[name$="[_token]"]')->attr('value');
         self::mockTime(new \DateTimeImmutable('2026-12-16 12:00', new \DateTimeZone('Europe/Paris')));
 
         $page = $this->navigateur->request('GET', $this->adresse());
@@ -277,11 +279,50 @@ final class CompositionTest extends WebTestCase
         self::assertCount(0, $page->filter('.cb-retirer, .tray form, .m-bar'));
         self::assertSelectorTextContains('.tray-remarque', 'Sans sel');
 
-        foreach ([$this->action('Soupe', 'choisir'), $this->action('Gratin', 'retirer'), '/menus/repas/'.$this->repas->getId().'/suggestion'] as $adresse) {
-            $this->navigateur->request('POST', $adresse, ['_token' => $jeton]);
+        $categorie = $this->proposes['Gratin']->getPlat()->getCategorie() ?? self::fail();
+        $requetes = [
+            [$this->action('Soupe', 'choisir'), ['_token' => $jeton]],
+            [$this->action('Gratin', 'retirer'), ['_token' => $jeton]],
+            ['/menus/repas/'.$this->repas->getId().'/categories/'.$categorie->getId().'/retirer', ['_token' => $jeton]],
+            ['/menus/repas/'.$this->repas->getId().'/suggestion', ['_token' => $jeton]],
+            ['/menus/repas/'.$this->repas->getId().'/remarque', ['remarque_'.$this->repas->getId() => ['remarque' => 'Trop tard', '_token' => $jetonRemarque]]],
+        ];
+        foreach ($requetes as [$adresse, $donnees]) {
+            $this->navigateur->request('POST', $adresse, $donnees);
             self::assertResponseStatusCodeSame(403, $adresse);
         }
         self::assertSame(['Gratin'], $this->libelles());
+        self::assertSame('Sans sel', $this->commande()?->getRemarque());
+    }
+
+    /** D-2 : « Retirer » ne vise qu'une catégorie active proposée dans ce repas. */
+    public function testRetirerUneCategorieAbsenteDuRepasEstIntrouvable(): void
+    {
+        CommandeFactory::new()->avecPlats($this->proposes['Gratin'])->create(['utilisateur' => $this->client, 'repas' => $this->repas]);
+        $this->navigateur->loginUser($this->client, 'principal');
+        $jeton = $this->jeton($this->navigateur->request('GET', $this->adresse()));
+        $absente = CategoriePlatFactory::createOne();
+        $suspendue = CategoriePlatFactory::new()->inactive()->create();
+        $this->repas->proposerPlat(PlatFactory::createOne(['categorie' => $suspendue]));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        foreach ([$absente->getId(), $suspendue->getId(), 999999] as $categorie) {
+            $this->navigateur->request('POST', '/menus/repas/'.$this->repas->getId().'/categories/'.$categorie.'/retirer', ['_token' => $jeton]);
+            self::assertResponseStatusCodeSame(404, (string) $categorie);
+        }
+        self::assertSame(['Gratin'], $this->libelles());
+    }
+
+    /** La remarque passe par un formulaire Symfony : sans jeton CSRF valide, elle n'est pas enregistrée. */
+    public function testUneRemarqueSansJetonValideEstRefusee(): void
+    {
+        CommandeFactory::new()->avecPlats($this->proposes['Gratin'])->create(['utilisateur' => $this->client, 'repas' => $this->repas]);
+        $this->navigateur->loginUser($this->client, 'principal');
+
+        $this->navigateur->request('POST', '/menus/repas/'.$this->repas->getId().'/remarque', ['remarque_'.$this->repas->getId() => ['remarque' => 'Sans sauce', '_token' => 'faux']]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull($this->commande()?->getRemarque());
     }
 
     /** Critère D-2 : un plat non proposé dans ce repas, ou un repas d'un autre établissement, sont refusés par le serveur. */

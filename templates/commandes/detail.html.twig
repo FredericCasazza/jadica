@@ -1,0 +1,68 @@
+{#
+    Détail d'une commande (F4.5). Maquette : tiroir « order-detail » de #client-commandes, sans plateaux, retrait, prix
+    ni validation par la cuisine ; « Modifier » et « Annuler » viennent avec F4.6. Chargé dans le dialogue de la liste
+    (Turbo Frame « detail-commande », seule la trame est reprise), ou affiché seul sans JavaScript.
+    Variables : MesCommandes::detail() (commande, etat, menuRetire, categories, historique, modifiableJusquau).
+#}
+{% extends 'espaces/client.html.twig' %}
+
+{% set rubrique = 'commandes' %}
+{% set repas = commande.repas %}
+{% set formatDateHeure = "EEEE d MMMM 'à' H 'h' mm" %}
+
+{% block title %}{{ 'mes_commandes.commande_numero'|trans({'%numero%': commande.id}) }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="wrap narrow-l fiche-seule">
+        <p class="fiche-retour"><twig:Lien href="{{ path('client_commandes') }}" icone="left">{{ 'mes_commandes.retour'|trans }}</twig:Lien></p>
+        <turbo-frame id="detail-commande">
+            <article class="order-detail">
+                <div class="m-head">
+                    <div>
+                        <p class="eyebrow">{{ 'mes_commandes.commande_numero'|trans({'%numero%': commande.id}) }}</p>
+                        <h1>{{ repas.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }} · {{ repas.periode.libelle }}</h1>
+                    </div>
+                </div>
+                <div class="m-body">
+                    <div class="od-head">
+                        <twig:Puce ton="{{ etat.ton }}">{{ etat|trans }}</twig:Puce>
+                        {% if menuRetire %}<twig:Puce ton="muted">{{ 'mes_commandes.menu_retire'|trans }}</twig:Puce>{% endif %}
+                        <span>{{ commande.etablissement.libelle }} · {{ repas.debut|format_time(pattern: "H 'h' mm", locale: 'fr') }}</span>
+                    </div>
+
+                    {% if categories is empty %}
+                        <p class="muted">{{ 'mes_commandes.aucun_plat'|trans }}</p>
+                    {% else %}
+                        <ul class="od-list">
+                            {% for groupe in categories %}
+                                {% for propose in groupe.plats %}
+                                    <li>
+                                        <span class="tl-pic"><twig:VisuelPlat :plat="propose.plat" decoratif /></span>
+                                        <span><small>{{ groupe.categorie ? groupe.categorie.libelle }}</small>{{ propose.plat.libelle }}</span>
+                                    </li>
+                                {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+
+                    {% if commande.remarque %}
+                        <dl class="od-meta"><div class="wide"><dt>{{ 'mes_commandes.remarque'|trans }}</dt><dd>« {{ commande.remarque }} »</dd></div></dl>
+                    {% endif %}
+
+                    <h2>{{ 'mes_commandes.historique'|trans }}</h2>
+                    <ol class="timeline">
+                        {% for evenement in historique %}
+                            <li class="done"><b>{{ ('mes_commandes.evenement.' ~ evenement.evenement)|trans }}</b><small>{{ evenement.date|format_datetime(pattern: formatDateHeure, locale: 'fr')|capitalize }}</small></li>
+                        {% endfor %}
+                    </ol>
+
+                    {% if modifiableJusquau %}
+                        <p class="small muted">{{ 'mes_commandes.modifiable'|trans({'%date%': modifiableJusquau|format_datetime(pattern: formatDateHeure, locale: 'fr')}) }}</p>
+                    {% elseif etat.value == 'non_validee' %}
+                        <p class="small muted">{{ 'mes_commandes.non_validee_texte'|trans }}</p>
+                    {% endif %}
+                </div>
+            </article>
+        </turbo-frame>
+    </div>
+{% endblock %}

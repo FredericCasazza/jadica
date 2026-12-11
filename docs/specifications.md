@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F4.4** : Panier et validation |
-| Fonctionnalité suivante, **à réaliser** | **F4.5** : Mes commandes |
+| Dernière fonctionnalité terminée, **à vérifier** | **F4.5** : Mes commandes |
+| Fonctionnalité suivante, **à réaliser** | **F4.6** : Modification et annulation |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -830,13 +830,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F4.4) : (1) les brouillons qui ne peuvent plus être validés (date limite atteinte, repas dépublié ou retiré à l'établissement, période suspendue) sont montrés à part, « Non validés à temps », tant que le repas n'a pas commencé ; ni comptés, ni validés, ni retirables (RG-9), ils ne bloquent pas la validation des autres ; (2) un brouillon incomplet (RG-8) bloque la validation : « Vérifier ma commande » désactivé, message par commande et lien « Compléter » ; (3) vérification à `/panier?etape=verification` (renvoie au panier s'il est incomplet), validation par `POST /panier/valider`, confirmation retrouvée par la session (sans elle, retour au panier) ; (4) « Ajouter au panier » de la composition mène au panier (une commande validée, « Enregistrer les modifications », mène toujours aux menus de la semaine) ; (5) si l'e-mail ne part pas, les commandes restent validées, l'erreur est journalisée et un message prévient le client ; la notification `commande_validee` n'a pas de lien tant que F5.1 n'existe pas.
 - **Fait aussi** (validé à l'analyse) : bouton « Ma commande » dans l'en-tête client avec le nombre de brouillons validables (fonction Twig `repas_au_panier()`, une requête), icône seule sur mobile ; étapes Vos repas → Vérification → Confirmation (`panier/_etapes.html.twig`) ; cartes des repas (date, illustrations, plats dans l'ordre des catégories, remarque, « À valider avant le … », clôture proche signalée), « Modifier » / « Compléter » vers la composition, « Retirer » (brouillon supprimé, `ReservationRepas::retirerDuPanier()`, `CommandeVoter::MODIFIER`, jeton CSRF) ; récapitulatif sans prix ; état vide ; tableau de vérification ; la validation porte sur les commandes vérifiées (identifiants envoyés) : un panier changé depuis ne valide rien ; une notification `commande_validee` par commande, dans la transaction ; écran de confirmation (ticket, numéro de commande, date limite de modification, « Mes commandes » sans lien jusqu'à F4.5) ; pas de migration.
 
-#### F4.5 ⬜ Mes commandes
+#### F4.5 ✅ Mes commandes
 
 - **Dépend de** : F4.4
 - **URL** : `/mes-commandes`, `/mes-commandes/{id}`
 - **Écran maquette** : `#client-commandes`
 - **Description** : onglets « À venir », « Passées », « Annulées » avec compteurs ; regroupement par semaine ; pour chaque commande : date, période, heure, plats, statut ; détail d'une commande (plats par catégorie, remarque, historique des dates : création, validation, modification, annulation).
-- **Critères** : [ ] un client ne voit que ses commandes (RG-10) ; [ ] pagination des commandes passées.
+- **Critères** : [x] un client ne voit que ses commandes (RG-10 : requêtes limitées à l'utilisateur, détail d'une commande d'autrui ou inexistante en 404) ; [x] pagination des commandes passées (20 par page, `Pagination`).
+- **Décisions** (responsable du projet, analyse de F4.5) : (1) les commandes d'un repas dépublié, retiré à l'établissement de la commande ou d'une période suspendue sont affichées, avec la mention « Menu retiré » (point ouvert de F3.6, résolu pour F4.5) ; (2) un brouillon dont la date limite est atteinte est « Non validée à temps » : dans « À venir » tant que le repas n'a pas commencé, puis dans « Passées » ; il ne compte pas dans les repas servis (RG-11) ; (3) `/mes-commandes/{id}` ne montre que les commandes de l'utilisateur, même à un chef ou un administrateur (404 sinon) : ils consultent les autres dans l'espace gestion (F5.1) ; (4) « Passées » et « Annulées » paginées par 20, « À venir » sur une seule page ; (5) en-tête : « N repas servis ces trois dernières semaines », sans montant.
+- **Fait aussi** (validé à l'analyse) : service `MesCommandes` (heure de Paris ; un repas commence à sa date et à l'heure de début de sa période) ; `CommandeRepository::compterParOngletDe()` (compteurs et repas servis en une requête), `trouverParOngletDe()` (avec repas, période, établissements, plats et catégories ; `Paginator` pour la page, sans N+1), `trouverUneDe()` ; condition partagée `REPAS_A_VENIR` (reprise par `trouverProchaineDe()` et `trouverBrouillonsDe()`) ; enums `OngletCommandes` (`?onglet=a-venir|passees|annulees`, inconnu : « À venir ») et `EtatCommande` (puce et libellé) ; « À venir » dans l'ordre des repas, les autres du plus récent au plus ancien ; semaines « Semaine du 14 au 20 décembre » ; ligne `.ol` (date, jour, période, heure, plats, état, « Voir le panier » pour un brouillon) ; détail dans un dialogue latéral (Turbo Frame `detail-commande`, contrôleur Stimulus `fiche-plat` réutilisé) ou seul sans JavaScript : état, établissement et heure, plats par catégorie, remarque, historique (création, validation, annulation ; dernière modification seulement si elle suit les autres d'au moins une minute), « Modifiable jusqu'au … » avant la date limite ; états vides de la maquette ; entrée « Mes commandes » dans la navigation, la barre d'onglets mobile et le menu du compte ; « Mes commandes » relié sur la confirmation du panier, « Détail de la commande » sur l'accueil ; style `.tabs` déplacé dans `composants/onglets.css` (partagé avec le planning) ; pas de migration ; « Modifier » et « Annuler » laissés à F4.6.
 
 #### F4.6 ⬜ Modification et annulation
 
@@ -953,7 +955,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | --- | --- |
 | F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
-| F4.5, F5.2 | Depuis F3.6, un repas dépublié garde ses commandes (validées comprises), que leurs convives peuvent encore annuler. Faut-il les afficher dans « Mes commandes » et les compter dans la synthèse de production (RG-11 ne regarde que le statut « validée ») ? |
+| F5.2 | Depuis F3.6, un repas dépublié garde ses commandes (validées comprises), que leurs convives peuvent encore annuler. Faut-il les compter dans la synthèse de production (RG-11 ne regarde que le statut « validée ») ? « Mes commandes » les affiche avec la mention « Menu retiré » (décision de F4.5). |
 | F5.1 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
@@ -979,6 +981,22 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-11 · F4.5 Mes commandes · Claude
+
+- **Réalisé** :
+  - `MesCommandesController` : `GET /mes-commandes` (`?onglet=`, `?page=`) et `GET /mes-commandes/{id}`, accès `RepasVoter::CONSULTER`. Gabarits `commandes/liste.html.twig`, `commandes/_ligne.html.twig`, `commandes/detail.html.twig` ; styles dans `client.css` (`.narrow-l`, `.order-list`, `.og`, `.ol*`, `dialog.modal.drawer`, `.order-detail`, `.od-*`, `.timeline`) ; `.tabs` déplacé de `gestion.css` dans `composants/onglets.css`, avec le compteur `em`.
+  - Service `MesCommandes` (`construire()`, `detail()`, `menuRetire()`, `historique()`) ; enums `OngletCommandes` et `EtatCommande` ; `CommandeRepository::compterParOngletDe()`, `trouverParOngletDe()`, `trouverUneDe()` et la constante `REPAS_A_VENIR`, reprise par deux requêtes existantes.
+  - Navigation client (entrée « Mes commandes », barre d'onglets mobile, menu du compte) ; liens « Mes commandes » de la confirmation du panier et « Détail de la commande » de l'accueil.
+- **Revue de F4.4** : voir l'entrée « Revue de F4.4 » ci-dessous (commit a284eb9).
+- **Critères** : remplis et testés (voir F4.5 au §12). Pas de migration.
+- **Tests** : intégration (`MesCommandesTest` : onglets, compteurs, commandes d'autrui exclues, repas servis sur trois semaines, ordre et semaines, états dont « Non validée à temps », menu retiré (dépublié, retiré à l'établissement, période suspendue), passage dans « Passées » à l'heure de début, pagination et bornes de page, associations chargées sans N+1, détail, historique à la minute près) ; fonctionnels (`MesCommandesTest` : anonyme, non-clients, « À venir » complet (compteurs, semaines, puces, liens), « Passées » et « Annulées », onglet inconnu, états vides, pagination, détail seul, détail d'un brouillon non validé, commande d'autrui ou inexistante en 404, même pour un administrateur client) ; `AccueilClientTest` et `PanierTest` : liens vers le détail et la liste. `composer qualite` vert (820 tests).
+- **Vérifié dans le navigateur** (client, repas et commandes de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : liste « À venir » (validée, brouillon avec « Voir le panier », menu retiré), dialogue de détail (historique avec dernière modification, remarque, « Modifiable jusqu'au »), fermeture par Échap avec retour du focus, sur ordinateur en thème clair ; onglet « Annulées » et dialogue sur mobile en thème sombre, sans débordement de la page ; détail seul (sans dialogue).
+- **Décisions prises** : voir F4.5 au §12 ; le point ouvert sur les repas dépubliés ne vise plus que F5.2 (§13).
+- **Points d'attention pour la suite** :
+  - F4.6 : ajouter « Modifier » et « Annuler » sur les lignes (`commandes/_ligne.html.twig`, `.ol-acts` de la maquette) et dans le pied du détail (`.m-foot`), seulement avant la date limite ; `CommandeVoter::ANNULER` autorise déjà l'annulation d'une commande d'un repas dépublié. Le détail s'ouvre dans un dialogue chargé par Turbo Frame : un formulaire d'annulation qui s'y trouve doit viser `_top` (`data-turbo-frame="_top"`) pour recharger la liste.
+  - F5.1 : `/mes-commandes/{id}` reste réservé au propriétaire ; le détail en gestion est à faire à part.
+  - Un brouillon passé (jamais validé) apparaît dans « Passées » comme « Non validée à temps » tant que la purge (F6.2) ne l'a pas supprimé.
 
 ### 2026-12-11 · Revue de F4.4 Panier et validation · Claude
 

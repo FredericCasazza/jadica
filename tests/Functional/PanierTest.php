@@ -219,6 +219,7 @@ final class PanierTest extends WebTestCase
         self::assertStringContainsString('Daube, Flan', $tickets->eq(0)->text());
         self::assertStringContainsString('N° '.$jeudi->getId(), $tickets->eq(0)->text());
         self::assertSelectorTextContains('.tk-tot', '2 repas');
+        self::assertSame('/mes-commandes', $page->filter('.cf-acts a')->last()->attr('href'), '« Mes commandes » relié (F4.5).');
         self::assertSame('Ma commande, aucun repas', $page->filter('.basket-btn')->attr('aria-label'));
 
         $this->navigateur->request('GET', '/panier/confirmation');

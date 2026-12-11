@@ -72,7 +72,7 @@ final class AccueilClientTest extends WebTestCase
         $daube = PlatFactory::createOne(['libelle' => 'Daube niçoise', 'categorie' => $plats]);
         $jeudi = RepasFactory::new()->publie()->avecPlats($tarte, $daube)->pour($magnan)->create(['date' => new \DateTimeImmutable('2026-12-17'), 'periode' => $dejeuner]);
         RepasFactory::new()->publie()->avecPlats(PlatFactory::createOne(['libelle' => 'Soupe au pistou']))->pour($magnan)->create(['date' => new \DateTimeImmutable('2026-12-17'), 'periode' => $diner]);
-        CommandeFactory::new()->avecPlats(...$jeudi->getPlatsProposes()->toArray())->create(['utilisateur' => $client, 'repas' => $jeudi]);
+        $commande = CommandeFactory::new()->avecPlats(...$jeudi->getPlatsProposes()->toArray())->create(['utilisateur' => $client, 'repas' => $jeudi]);
         NotificationFactory::createOne(['destinataire' => $client, 'message' => 'Votre commande du jeudi est enregistrée']);
         $this->navigateur->loginUser($client, 'principal');
 
@@ -85,6 +85,7 @@ final class AccueilClientTest extends WebTestCase
         self::assertSelectorTextContains('.next-meal h2 span', 'jeudi 17 décembre · 12 h 00');
         self::assertSame([['Plats', 'PlatsDaube niçoise'], ['Desserts', 'DessertsTarte aux pommes']], $page->filter('.nm-list li')->each(static fn ($li): array => [$li->filter('span')->text(), $li->text()]), 'Dans l\'ordre des catégories.');
         self::assertSelectorTextContains('.nm-foot .chip', 'Brouillon');
+        self::assertSame('/mes-commandes/'.$commande->getId(), $page->filter('.nm-foot a')->attr('href'), 'Détail de la commande (F4.5).');
         self::assertSelectorExists('.next-meal .nm-pic .visuel-plat');
 
         $compte = $page->filter('.deadline time[data-controller="compte-a-rebours"]');

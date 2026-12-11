@@ -14,6 +14,8 @@ navigation:
     accueil_court: Accueil
     menus: Menus
     menus_court: Menus
+    commandes: Mes commandes
+    commandes_court: Commandes
     compte: Mon compte
     compte_court: Compte
 
@@ -470,6 +472,45 @@ panier:
         total: Total
         accueil: Retour à l'accueil
         mes_commandes: Mes commandes
+
+mes_commandes:
+    titre: Mes commandes
+    servis: '{0} Aucun repas servi ces trois dernières semaines|{1} 1 repas servi ces trois dernières semaines|]1,Inf[ %count% repas servis ces trois dernières semaines'
+    commander: Commander
+    commander_repas: Commander un repas
+    onglets: Mes commandes par période
+    onglet:
+        a-venir: À venir
+        passees: Passées
+        annulees: Annulées
+    etat:
+        brouillon: Brouillon
+        validee: Validée
+        annulee: Annulée
+        non_validee: Non validée à temps
+    semaine: 'Semaine du %du% au %au%'
+    menu_retire: Menu retiré
+    voir_panier: Voir le panier
+    aucun_plat: Aucun plat choisi
+    vide:
+        a_venir_titre: Aucun repas à venir
+        a_venir_texte: Les menus des prochains jours sont ouverts à la commande.
+        passees_titre: Aucun repas passé
+        passees_texte: Votre historique apparaîtra après votre premier repas.
+        annulees_titre: Aucune annulation
+        annulees_texte: Les repas que vous annulez apparaîtront ici.
+    detail: Détail de la commande
+    commande_numero: 'Commande n° %numero%'
+    retour: Toutes mes commandes
+    remarque: Remarque pour la cuisine
+    historique: Historique
+    evenement:
+        creation: Commande créée
+        validation: Commande validée
+        modification: Dernière modification
+        annulation: Commande annulée
+    modifiable: 'Modifiable jusqu''au %date%.'
+    non_validee_texte: 'Cette commande n''a pas été validée avant la date limite : ce repas ne sera pas servi.'
 
 compte_a_rebours:
     jours: 'dans %j% j %h% h'

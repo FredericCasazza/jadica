@@ -2,9 +2,8 @@
     Accueil du client (F4.1). Maquette : #client-accueil, sans prix, plateaux, retrait ni « Derniers repas » (F4.5).
     Variables : AccueilClient::construire() (maintenant, salutation, prochaineCommande, platsChoisis, illustration,
     prochaineCloture, lundi, semaine, notifications).
-    Décision de F4.1 : la page du détail d'une commande (F4.5) n'existe pas encore ; « Détail de la commande » est
-    affiché sans lien (aria-disabled) et sera relié par F4.5. Les menus (F4.2) et la composition (F4.3 : « Composer ce
-    repas », jours du bandeau vers leur période « cible ») sont reliés.
+    Liens : les menus (F4.2), la composition (F4.3 : « Composer ce repas », jours du bandeau vers leur période « cible »)
+    et le détail de la prochaine commande (F4.5).
 #}
 {% extends 'espaces/client.html.twig' %}
 
@@ -46,7 +45,7 @@
                         {% endif %}
                         <div class="nm-foot">
                             <twig:Puce ton="{{ prochaineCommande.statut.value == 'validee' ? 'green' : 'ochre' }}">{{ prochaineCommande.statut|trans }}</twig:Puce>
-                            <span class="tlink inactif" aria-disabled="true">{{ 'accueil.detail_commande'|trans }}</span>
+                            <a class="tlink" href="{{ path('client_commande', {id: prochaineCommande.id}) }}">{{ 'accueil.detail_commande'|trans }}</a>
                         </div>
                     </div>
                 </article>

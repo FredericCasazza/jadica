@@ -9,6 +9,7 @@
 {% set navigation = [
     {cle: 'accueil', route: 'accueil', icone: 'home'},
     {cle: 'menus', route: 'client_menus', icone: 'cal'},
+    {cle: 'commandes', route: 'client_commandes', icone: 'list'},
     {cle: 'compte', route: 'compte', icone: 'user'},
 ] %}
 
@@ -40,6 +41,7 @@
                     <div id="menu-compte" class="pop" popover data-menu-target="menu">
                         <div class="pop-head"><b>{{ app.user.nomComplet }}</b><small>{{ app.user.email }}</small></div>
                         <a href="{{ path('compte') }}"><twig:Icone nom="user" taille="16" />{{ 'navigation.compte'|trans }}</a>
+                        <a href="{{ path('client_commandes') }}"><twig:Icone nom="list" taille="16" />{{ 'navigation.commandes'|trans }}</a>
                         {% if is_granted('GESTION_ACCES') %}
                             <a href="{{ path('gestion_accueil') }}"><twig:Icone nom="swap" taille="16" />{{ 'compte.espace_gestion'|trans }}</a>
                         {% endif %}

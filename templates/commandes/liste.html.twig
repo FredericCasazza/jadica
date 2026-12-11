@@ -1,0 +1,69 @@
+{#
+    Mes commandes (F4.5). Maquette : #client-commandes, sans prix ni actions (« Modifier » et « Annuler » : F4.6).
+    Onglets « À venir », « Passées », « Annulées » avec leurs compteurs, commandes regroupées par semaine, pagination
+    des onglets « Passées » et « Annulées ». Une commande ouvre son détail dans un dialogue (contrôleur Stimulus
+    fiche-plat, Turbo Frame « detail-commande »).
+    Variables : MesCommandes::construire() (onglet, compteurs, servis, semaines, page, pages).
+#}
+{% extends 'espaces/client.html.twig' %}
+
+{% set rubrique = 'commandes' %}
+
+{% block title %}{{ 'mes_commandes.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <div class="wrap page-head">
+        <div>
+            <h1>{{ 'mes_commandes.titre'|trans }}</h1>
+            <p class="muted">{{ 'mes_commandes.servis'|trans({'%count%': servis}) }}</p>
+        </div>
+        <twig:Lien href="{{ path('client_menus') }}" variante="primary" icone="plus">{{ 'mes_commandes.commander'|trans }}</twig:Lien>
+    </div>
+
+    <div class="wrap narrow-l" data-controller="fiche-plat">
+        <nav class="tabs" aria-label="{{ 'mes_commandes.onglets'|trans }}">
+            {% for cas in enum('App\\Enum\\OngletCommandes').cases() %}
+                <a href="{{ path('client_commandes', cas.value == 'a-venir' ? {} : {onglet: cas.value}) }}"{% if cas == onglet %} class="on" aria-current="page"{% endif %}>
+                    {{- cas|trans }} <em>{{ compteurs[cas.value] }}</em>
+                </a>
+            {% endfor %}
+        </nav>
+
+        {% if semaines is empty %}
+            {% if onglet.value == 'a-venir' %}
+                <twig:EtatVide icone="cal" titre="{{ 'mes_commandes.vide.a_venir_titre'|trans }}" texte="{{ 'mes_commandes.vide.a_venir_texte'|trans }}">
+                    <twig:Lien href="{{ path('client_menus') }}" variante="primary">{{ 'mes_commandes.commander_repas'|trans }}</twig:Lien>
+                </twig:EtatVide>
+            {% elseif onglet.value == 'passees' %}
+                <twig:EtatVide icone="list" titre="{{ 'mes_commandes.vide.passees_titre'|trans }}" texte="{{ 'mes_commandes.vide.passees_texte'|trans }}" />
+            {% else %}
+                <twig:EtatVide icone="list" titre="{{ 'mes_commandes.vide.annulees_titre'|trans }}" texte="{{ 'mes_commandes.vide.annulees_texte'|trans }}" />
+            {% endif %}
+        {% else %}
+            <div class="order-list">
+                {% for semaine in semaines %}
+                    {% set dimanche = semaine.lundi|date_modify('+6 days') %}
+                    <section class="og" aria-labelledby="semaine-{{ semaine.lundi|date('Y-m-d') }}">
+                        <h2 id="semaine-{{ semaine.lundi|date('Y-m-d') }}">
+                            {%- if semaine.lundi|date('m') == dimanche|date('m') -%}
+                                {{ 'mes_commandes.semaine'|trans({'%du%': semaine.lundi|date('j'), '%au%': dimanche|format_date(pattern: 'd MMMM', locale: 'fr')}) }}
+                            {%- else -%}
+                                {{ 'mes_commandes.semaine'|trans({'%du%': semaine.lundi|format_date(pattern: 'd MMMM', locale: 'fr'), '%au%': dimanche|format_date(pattern: 'd MMMM', locale: 'fr')}) }}
+                            {%- endif -%}
+                        </h2>
+                        {% for ligne in semaine.commandes %}
+                            {{ include('commandes/_ligne.html.twig') }}
+                        {% endfor %}
+                    </section>
+                {% endfor %}
+            </div>
+            <twig:Pagination route="client_commandes" :parametres="{onglet: onglet.value}" :page="page" :pages="pages" :total="compteurs[onglet.value]" />
+        {% endif %}
+
+        <dialog class="modal drawer" data-fiche-plat-target="dialogue" aria-label="{{ 'mes_commandes.detail'|trans }}">
+            <button type="button" class="x" data-action="fiche-plat#fermer"><twig:Icone nom="x" /><span class="sr-only">{{ 'commun.fermer'|trans }}</span></button>
+            <turbo-frame id="detail-commande" data-fiche-plat-target="cadre"></turbo-frame>
+            <template data-fiche-plat-target="chargement"><twig:Squelette lignes="4" /></template>
+        </dialog>
+    </div>
+{% endblock %}

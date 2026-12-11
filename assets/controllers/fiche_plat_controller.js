@@ -1,7 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Fiche d'un plat dans un dialogue (menus du client, F4.2). Un lien vers la fiche, avec data-turbo-frame="fiche-plat",
+ * Fiche d'un plat dans un dialogue (menus du client, F4.2), repris pour le détail d'une commande (« Mes commandes »,
+ * F4.5, trame « detail-commande »). Un lien vers la fiche, avec data-turbo-frame="fiche-plat",
  * ouvre le dialogue : Turbo charge la fiche dans la trame (un squelette s'affiche en attendant), puis le titre reçoit le
  * focus. Sans JavaScript, le lien ouvre la fiche seule. Échap, le bouton « Fermer » ou un clic sur le fond ferment le
  * dialogue ; le focus revient alors au plat.

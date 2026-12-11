@@ -537,32 +537,8 @@ turbo-frame:empty { display: none; }
 
 .recalculer { margin-top: 10px; display: grid; gap: 8px; justify-items: start; }
 
-/* Planning des menus (F3.8) : maquette .tabs, .weeknav, .legend-i, .planner, .pl-* ; grille en tableau. */
+/* Planning des menus (F3.8) : maquette .weeknav, .legend-i, .planner, .pl-* ; grille en tableau (onglets : composants/onglets.css). */
 .row-g { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-
-.tabs {
-    display: flex;
-    gap: 4px;
-    border-bottom: 1px solid var(--line);
-    margin-bottom: 20px;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    & a {
-        padding: 12px 4px;
-        margin-right: 18px;
-        margin-bottom: -1px;
-        border-bottom: 2px solid transparent;
-        font-weight: 600;
-        font-size: 15px;
-        color: var(--muted);
-        text-decoration: none;
-        white-space: nowrap;
-
-        &:hover { color: var(--ink); }
-        &.on { color: var(--ink); border-color: var(--terra); }
-    }
-}
 
 .planning-filtres { justify-content: space-between; }
 .planning-filtre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -40,7 +40,7 @@
 
         <div class="cf-acts">
             <twig:Lien href="{{ path('accueil') }}" variante="primary">{{ 'panier.confirmation.accueil'|trans }}</twig:Lien>
-            <span class="btn ghost inactif" aria-disabled="true">{{ 'panier.confirmation.mes_commandes'|trans }}</span>
+            <twig:Lien href="{{ path('client_commandes') }}" variante="ghost">{{ 'panier.confirmation.mes_commandes'|trans }}</twig:Lien>
         </div>
     </div>
 {% endblock %}

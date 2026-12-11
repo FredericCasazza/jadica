@@ -1,0 +1,32 @@
+/* Onglets de navigation (maquette : .tabs) : planning et fiches plats (F3.8), « Mes commandes » (F4.5). */
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    & a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+        padding: 12px 4px;
+        margin-right: 18px;
+        margin-bottom: -1px;
+        border-bottom: 2px solid transparent;
+        font-weight: 600;
+        font-size: 15px;
+        color: var(--muted);
+        text-decoration: none;
+        white-space: nowrap;
+
+        &:hover { color: var(--ink); }
+        &.on { color: var(--ink); border-color: var(--terra); }
+    }
+
+    /* Compteur */
+    & em { font-style: normal; font-size: 12.5px; background: var(--paper2); padding: 1px 7px; border-radius: 10px; color: var(--ink2); }
+}

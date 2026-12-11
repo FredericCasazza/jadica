@@ -8,10 +8,12 @@ use App\Entity\Commande;
 use App\Entity\Etablissement;
 use App\Entity\Repas;
 use App\Entity\Utilisateur;
+use App\Enum\OngletCommandes;
 use App\Enum\StatutCommande;
 use App\Kernel;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -19,6 +21,12 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class CommandeRepository extends ServiceEntityRepository
 {
+    /**
+     * Le repas n'a pas encore commencé (date et heure de début de la période, heure de Paris). Paramètres : aujourdhui
+     * (Types::DATE_IMMUTABLE) et heure (Types::TIME_IMMUTABLE), tirés du même instant.
+     */
+    private const string REPAS_A_VENIR = 'repas.date > :aujourdhui OR (repas.date = :aujourdhui AND periode.heureDebut > :heure)';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Commande::class);
@@ -164,7 +172,7 @@ class CommandeRepository extends ServiceEntityRepository
             ->andWhere('commande.statut <> :annulee')
             ->andWhere('repas.publie = true')
             ->andWhere('periode.actif = true')
-            ->andWhere('repas.date > :aujourdhui OR (repas.date = :aujourdhui AND periode.heureDebut > :heure)')
+            ->andWhere(self::REPAS_A_VENIR)
             ->andWhere('commande.statut = :validee OR repas.dateLimite > :maintenant')
             ->setParameter('utilisateur', $utilisateur)
             ->setParameter('annulee', StatutCommande::Annulee)
@@ -224,7 +232,7 @@ class CommandeRepository extends ServiceEntityRepository
             ->leftJoin('plat.categorie', 'categorie')
             ->where('commande.utilisateur = :utilisateur')
             ->andWhere('commande.statut = :brouillon')
-            ->andWhere('repas.date > :aujourdhui OR (repas.date = :aujourdhui AND periode.heureDebut > :heure)')
+            ->andWhere(self::REPAS_A_VENIR)
             ->setParameter('utilisateur', $utilisateur)
             ->setParameter('brouillon', StatutCommande::Brouillon)
             ->setParameter('aujourdhui', $maintenant, Types::DATE_IMMUTABLE)
@@ -356,6 +364,122 @@ class CommandeRepository extends ServiceEntityRepository
             ->getResult();
 
         return $commandes;
+    }
+
+    /**
+     * « Mes commandes » (F4.5) : le nombre de commandes de chaque onglet, et le nombre de repas servis (commandes
+     * validées dont le repas a commencé) depuis cette date, en une requête. Un repas a commencé à sa date et à l'heure de
+     * début de sa période (heure de Paris).
+     *
+     * @return array{a-venir: int, passees: int, annulees: int, servis: int}
+     */
+    public function compterParOngletDe(Utilisateur $utilisateur, \DateTimeImmutable $maintenant, \DateTimeImmutable $servisDepuis): array
+    {
+        $maintenant = $maintenant->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
+        $aVenir = self::REPAS_A_VENIR;
+
+        /** @var array{a_venir: string|int|null, passees: string|int|null, annulees: string|int|null, servis: string|int|null} $ligne */
+        $ligne = $this->createQueryBuilder('commande')
+            ->select(
+                "SUM(CASE WHEN commande.statut <> :annulee AND ($aVenir) THEN 1 ELSE 0 END) AS a_venir",
+                "SUM(CASE WHEN commande.statut <> :annulee AND NOT ($aVenir) THEN 1 ELSE 0 END) AS passees",
+                'SUM(CASE WHEN commande.statut = :annulee THEN 1 ELSE 0 END) AS annulees',
+                "SUM(CASE WHEN commande.statut = :validee AND NOT ($aVenir) AND repas.date >= :depuis THEN 1 ELSE 0 END) AS servis",
+            )
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->where('commande.utilisateur = :utilisateur')
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('annulee', StatutCommande::Annulee)
+            ->setParameter('validee', StatutCommande::Validee)
+            ->setParameter('aujourdhui', $maintenant, Types::DATE_IMMUTABLE)
+            ->setParameter('heure', $maintenant, Types::TIME_IMMUTABLE)
+            ->setParameter('depuis', $servisDepuis, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getSingleResult();
+
+        return [
+            OngletCommandes::AVenir->value => (int) $ligne['a_venir'],
+            OngletCommandes::Passees->value => (int) $ligne['passees'],
+            OngletCommandes::Annulees->value => (int) $ligne['annulees'],
+            'servis' => (int) $ligne['servis'],
+        ];
+    }
+
+    /**
+     * « Mes commandes » (F4.5) : les commandes d'un onglet, avec le repas, sa période, ses établissements, les plats
+     * choisis, leurs fiches et catégories (sans N+1). « À venir » dans l'ordre des repas, les autres onglets du plus
+     * récent au plus ancien. Sans nombre, toutes les commandes de l'onglet.
+     *
+     * @return list<Commande>
+     */
+    public function trouverParOngletDe(Utilisateur $utilisateur, OngletCommandes $onglet, \DateTimeImmutable $maintenant, ?int $nombre = null, int $decalage = 0): array
+    {
+        $maintenant = $maintenant->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
+        $sens = OngletCommandes::AVenir === $onglet ? 'ASC' : 'DESC';
+
+        $requete = $this->createQueryBuilder('commande')
+            ->addSelect('repas', 'periode', 'etablissement', 'choisi', 'plat', 'categorie')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->leftJoin('repas.etablissements', 'etablissement')
+            ->leftJoin('commande.platsChoisis', 'choisi')
+            ->leftJoin('choisi.plat', 'plat')
+            ->leftJoin('plat.categorie', 'categorie')
+            ->where('commande.utilisateur = :utilisateur')
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('annulee', StatutCommande::Annulee)
+            ->orderBy('repas.date', $sens)
+            ->addOrderBy('periode.heureDebut', $sens)
+            ->addOrderBy('periode.position', $sens)
+            ->addOrderBy('commande.id', $sens);
+
+        if (OngletCommandes::Annulees === $onglet) {
+            $requete->andWhere('commande.statut = :annulee');
+        } else {
+            $requete->andWhere('commande.statut <> :annulee')
+                ->andWhere(OngletCommandes::AVenir === $onglet ? self::REPAS_A_VENIR : 'NOT ('.self::REPAS_A_VENIR.')')
+                ->setParameter('aujourdhui', $maintenant, Types::DATE_IMMUTABLE)
+                ->setParameter('heure', $maintenant, Types::TIME_IMMUTABLE);
+        }
+
+        if (null === $nombre) {
+            /** @var list<Commande> $commandes */
+            $commandes = $requete->getQuery()->getResult();
+
+            return $commandes;
+        }
+
+        // Les collections jointes faussent une limite SQL : le Paginator choisit d'abord les commandes de la page.
+        $requete->setFirstResult($decalage)->setMaxResults($nombre);
+
+        return array_values(iterator_to_array(new Paginator($requete->getQuery(), fetchJoinCollection: true)));
+    }
+
+    /**
+     * « Mes commandes » (F4.5, détail) : une commande de l'utilisateur, avec le repas, sa période, ses établissements,
+     * les plats choisis, leurs fiches et catégories, en une requête ; null si elle n'existe pas ou n'est pas à lui
+     * (RG-10).
+     */
+    public function trouverUneDe(Utilisateur $utilisateur, int $id): ?Commande
+    {
+        /** @var Commande|null $commande */
+        $commande = $this->createQueryBuilder('commande')
+            ->addSelect('repas', 'periode', 'etablissement', 'choisi', 'plat', 'categorie')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->leftJoin('repas.etablissements', 'etablissement')
+            ->leftJoin('commande.platsChoisis', 'choisi')
+            ->leftJoin('choisi.plat', 'plat')
+            ->leftJoin('plat.categorie', 'categorie')
+            ->where('commande.id = :id')
+            ->andWhere('commande.utilisateur = :utilisateur')
+            ->setParameter('id', $id)
+            ->setParameter('utilisateur', $utilisateur)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $commande;
     }
 
     /**

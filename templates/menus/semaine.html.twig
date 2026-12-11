@@ -3,8 +3,7 @@
     Grille semaine × catégories pour une période (vue « semaine ») ou liste des jours (vue « jour », décision de F4.2) ;
     sur mobile, la grille défile horizontalement, la colonne des catégories reste visible (décision de F4.2).
     Un plat ouvre sa fiche dans un dialogue (Turbo Frame « fiche-plat », contrôleur Stimulus fiche-plat), ou seule sans
-    JavaScript. Les actions d'un jour (composer, modifier, voir) mèneront à la composition (F4.3) : affichées sans lien
-    d'ici là (aria-disabled), comme sur l'accueil (décision de F4.1).
+    JavaScript. Les actions d'un jour (composer, modifier, voir) mènent à la composition (F4.3).
     Variables : vue, et MenusSemaine::construire() (maintenant, lundi, ecart, suivante, periodes, periode, jours,
     categories, alertes, allergenesSignales, vide).
 #}
@@ -37,12 +36,12 @@
     </a>
 {% endmacro %}
 
-{% macro action(jour) %}
+{% macro action(jour, periode) %}
     {% if jour.action %}
-        <span class="btn sm {{ jour.action == 'composer' ? 'primary' : 'ghost' }} inactif" aria-disabled="true">
+        <a class="btn sm {{ jour.action == 'composer' ? 'primary' : 'ghost' }}" href="{{ path('client_composition', {date: jour.date|date('Y-m-d'), periode: periode.id}) }}">
             {{- ('menus.action.' ~ jour.action)|trans -}}
             <span class="sr-only"> {{ jour.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr') }}</span>
-        </span>
+        </a>
     {% endif %}
 {% endmacro %}
 
@@ -136,7 +135,7 @@
                         <tfoot>
                             <tr>
                                 <td class="mc-cat"></td>
-                                {% for jour in jours %}<td class="mc-act">{{ _self.action(jour) }}</td>{% endfor %}
+                                {% for jour in jours %}<td class="mc-act">{{ _self.action(jour, periode) }}</td>{% endfor %}
                             </tr>
                         </tfoot>
                     </table>
@@ -150,7 +149,7 @@
                                     <h2 id="jour-{{ loop.index }}">{{ jour.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }}</h2>
                                     <twig:EtatCreneau :etat="jour.etat" />
                                 </div>
-                                {{ _self.action(jour) }}
+                                {{ _self.action(jour, periode) }}
                             </header>
                             {% if jour.repas %}
                                 {% for ligne in categories %}

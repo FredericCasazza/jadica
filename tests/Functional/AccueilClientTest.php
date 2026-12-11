@@ -95,13 +95,15 @@ final class AccueilClientTest extends WebTestCase
         self::assertSelectorTextContains('.deadline', 'Jeudi 17 décembre, dîner.');
         self::assertSelectorTextContains('.deadline', 'Commandes acceptées jusqu\'au mercredi 16 décembre à 19 h 00.');
         self::assertSelectorTextContains('.dl-pdj', 'Soupe au pistou');
-        self::assertSelectorTextContains('.deadline .btn[aria-disabled="true"]', 'Composer ce repas');
+        self::assertSelectorTextContains('.deadline a.btn[href="/menus/2026-12-17/'.$diner->getId().'"]', 'Composer ce repas', 'F4.3 : vers la composition du repas.');
 
         $jours = $page->filter('.week-strip .day-tile');
         self::assertCount(7, $jours);
         self::assertSame('date', $jours->eq(2)->attr('aria-current'), 'Mercredi est aujourd\'hui.');
         self::assertSame(['Déjeuner Brouillon', 'Dîner À commander'], $jours->eq(3)->filter('.dt-s')->each(static fn ($s): string => (string) preg_replace('/\s+/', ' ', trim($s->text()))));
         self::assertSame(['Déjeuner Menu à venir', 'Dîner Menu à venir'], $jours->eq(4)->filter('.dt-s')->each(static fn ($s): string => (string) preg_replace('/\s+/', ' ', trim($s->text()))));
+        self::assertSame('/menus/2026-12-17/'.$diner->getId(), $jours->eq(3)->filter('a.dt-d')->attr('href'), 'F4.3 : le jour ouvre la première période à commander.');
+        self::assertCount(0, $jours->eq(4)->filter('a'), 'Pas de menu, pas de lien.');
 
         self::assertSelectorTextContains('.accueil-notifs', 'Votre commande du jeudi est enregistrée');
         self::assertSelectorExists('.sec-head a[href="/notifications"]');

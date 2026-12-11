@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F4.2** : Menus de la semaine |
-| Fonctionnalité suivante, **à réaliser** | **F4.3** : Composition du repas |
+| Dernière fonctionnalité terminée, **à vérifier** | **F4.3** : Composition du repas |
+| Fonctionnalité suivante, **à réaliser** | **F4.4** : Panier et validation |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -802,7 +802,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F4.2) : (1) vue « Jour » : la liste des jours, l'un sous l'autre, dans la même page (`?vue=jour`), et non un lien vers la composition comme dans la maquette ; (2) sur mobile, la grille est gardée et défile horizontalement, la colonne des catégories restant visible (la maquette la remplaçait par une liste) ; (3) semaines : de la semaine en cours aux suivantes ; une semaine passée renvoie à la semaine en cours, une semaine inexistante donne 404 ; « Semaine suivante » tant qu'une semaine plus lointaine a un menu publié pour l'établissement du client ; une semaine à venir vide affiche l'état vide.
 - **Fait aussi** (validé à l'analyse) : service `MenusSemaine` (heure de Paris, sans N+1 : repas de la semaine, périodes, commandes, allergènes du profil et des plats, semaine suivante) ; repas publiés de l'établissement du client, périodes et catégories actives seulement (RG-19, y compris revue de F4.1) ; période choisie par `?periode=` (inconnue ou suspendue : la première période active qui a un menu dans la semaine, sinon la première) ; colonnes : les 7 jours avec leur état (`EtatCreneau`, composant Twig `EtatCreneau` partagé avec l'accueil) ; lignes : catégories actives qui ont un plat dans la semaine ; plat du jour, labels, avertissement RG-20 (icône et texte pour les lecteurs d'écran) ; bandeau des allergènes du profil avec lien vers « Mon compte » ; action de chaque jour (« Composer », « Modifier », « Voir ») affichée sans lien jusqu'à F4.3 ; fiche plat (`/menus/plats/{id}`, gabarit `plat/_fiche.html.twig` de F3.4 avec l'avertissement) dans un dialogue chargé par Turbo Frame (contrôleur Stimulus `fiche-plat`), ou seule sans JavaScript ; entrée « Menus » dans la navigation client ; « Voir les menus » et « Tous les menus » reliés sur l'accueil ; `SemaineIso` partagé avec le planning ; pas de migration.
 
-#### F4.3 ⬜ Composition du repas
+#### F4.3 ✅ Composition du repas
 
 - **Dépend de** : F4.2
 - **URL** : `/menus/{date}/{periode}`
@@ -810,10 +810,12 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Description** : bandeau de jours et choix de période ; en-tête (date, période, heure, date limite) ; alerte « Clôture dans … » quand la date limite approche (moins de 24 h) ; catégorie par catégorie, cartes de plats sélectionnables, avec la mention « Obligatoire » ou « Facultatif » et la limite de choix ; plat du jour signalé ; « Retirer » par catégorie ; panneau « Votre plateau » : récapitulatif, bouton « Suggestion du chef » (applique la composition suggérée en écartant les plats contenant un allergène du profil), remarque pour la cuisine (140 caractères), bouton « Ajouter au panier » ou « Enregistrer les modifications ».
 - **Règles** : RG-3, RG-5, RG-6, RG-7, RG-9, RG-10, RG-20. Le premier plat choisi crée la commande en brouillon.
 - **Critères** :
-  - [ ] Dépasser la limite d'une catégorie est impossible (D-1).
-  - [ ] Après la date limite, la page est en lecture seule (D-1).
-  - [ ] Un plat non proposé dans ce repas ou un repas d'un autre établissement est refusé côté serveur (D-2).
-  - [ ] Les sélections se font sans rechargement de page (Turbo Frames ou Live Component).
+  - [x] Dépasser la limite d'une catégorie est impossible (D-1) : plats désactivés dans la page, et refus du serveur (`Commande::choisirPlat()`, message « « Entrées » : 2 plats au plus. »).
+  - [x] Après la date limite, la page est en lecture seule (D-1) : bandeau, plats désactivés, ni formulaire ni barre mobile ; toute requête de modification donne 403 (`CommandeVoter::MODIFIER`, `RepasVoter::RESERVER`), et le workflow la refuse en dernier recours (RG-9).
+  - [x] Un plat non proposé dans ce repas ou un repas d'un autre établissement est refusé côté serveur (D-2) : 404 pour un plat d'un autre repas ou d'une catégorie suspendue, 403 pour un repas d'un autre établissement ou non publié, 404 pour une période suspendue.
+  - [x] Les sélections se font sans rechargement de page : formulaires POST et page rafraîchie en place par Turbo (morphing, défilement conservé, remarque en cours de saisie gardée par `data-turbo-permanent`), décision (1).
+- **Décisions** (responsable du projet, analyse de F4.3) : (1) chaque choix est enregistré aussitôt (formulaire POST, page rafraîchie en place par Turbo, morphing, comme F3.5) ; « Ajouter au panier » enregistre la remarque, annonce « Repas ajouté à votre commande » et renvoie aux menus de la semaine (le panier vient avec F4.4) ; (2) une commande validée est modifiée aussitôt aussi, mais un changement qui la rendrait invalide (RG-7, RG-8) est refusé avec un message (remplacer le seul plat d'une catégorie obligatoire reste possible) ; (3) catégorie limitée à un plat : en choisir un autre remplace le premier ; limite supérieure atteinte : les autres plats de la catégorie sont désactivés, avec la raison ; (4) retirer le dernier plat d'un brouillon supprime le brouillon ; (5) « Suggestion du chef » remplace la sélection ; une catégorie dont le plat suggéré contient un allergène du profil reste vide, et le message le nomme ; bouton présent seulement si le repas a une suggestion et reste modifiable ; (6) choisir un plat dans une commande annulée la reprend en brouillon (§8, transition `reprendre`).
+- **Fait aussi** (validé à l'analyse) : service `ReservationRepas` (chaque changement est essayé sur une copie non enregistrée de la commande, puis appliqué par le workflow `modifier` ou `reprendre`, dans une transaction avec verrou sur l'utilisateur contre le double clic, RG-5) ; service `CompositionRepas` (page : bandeau de la semaine repris de `MenusSemaine`, catégories actives dans l'ordre, plats choisis ou désactivés, allergènes du profil, plateau, calories connues, clôture proche, sans N+1) ; `CommandeRepository::trouverDeLUtilisateurPour()` ; exception `CompositionInvalideException` ; formulaire `RemarqueType` (140 caractères, erreur affichée sous le champ, statut 422) ; « Ajouter au panier » d'un brouillon incomplet l'enregistre et dit ce qu'il reste à compléter (RG-8, vérifié à la validation en F4.4) ; une semaine passée renvoie aux menus de la semaine en cours (RG-4), une date ou une période inconnue ou suspendue donne 404 ; bandeau des jours avec l'état de chaque jour, flèches de semaine, choix de période et lien « Vue semaine » ; fiche plat en dialogue comme en F4.2 ; barre « Ajouter au panier » fixe sur mobile ; actions « Composer », « Modifier », « Voir » des menus de la semaine, « Composer ce repas » et jours du bandeau de l'accueil reliés (le jour ouvre la première période à commander, sinon la première qui a un menu) ; pas de migration.
 
 #### F4.4 ⬜ Panier et validation
 
@@ -972,6 +974,23 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-11 · F4.3 Composition du repas · Claude
+
+- **Réalisé** :
+  - `CompositionController` : `GET /menus/{date}/{periode}` (page), et en POST : choisir ou retirer un plat (`/menus/repas/{id}/plats/{proposition}/choisir|retirer`), retirer une catégorie, appliquer la suggestion du chef, enregistrer la remarque (« Ajouter au panier » ou « Enregistrer les modifications »). Accès `RepasVoter::CONSULTER` ; chaque modification passe par `RepasVoter::RESERVER` (sans commande ou commande annulée) ou `CommandeVoter::MODIFIER`, avec un jeton CSRF. Gabarit `menus/composition.html.twig`, styles dans `client.css` (`.ribbon`, `.rb*`, `.day-*`, `.cat-block`, `.cb-head`, `.pick*`, `.tray*`, `.m-bar`).
+  - `ReservationRepas` : `choisir()`, `retirer()`, `retirerCategorie()`, `appliquerSuggestion()`, `enregistrerRemarque()` ; `CompositionRepas::construire()` ; `CommandeRepository::trouverDeLUtilisateurPour()` ; `CompositionInvalideException` ; `RemarqueType`.
+  - Menus de la semaine : « Composer », « Modifier », « Voir » reliés ; accueil : « Composer ce repas » et les jours du bandeau reliés (`AccueilClient` donne la période `cible` de chaque jour).
+- **Revue de F4.2** : voir l'entrée « Revue de F4.2 » ci-dessous (commit 1d66a3f).
+- **Critères** : remplis et testés (voir F4.3 au §12). Pas de migration.
+- **Tests** : intégration (`ReservationRepasTest` : création du brouillon et RG-6, remplacement à la limite de 1, refus au-delà d'une limite supérieure, plat déjà choisi, brouillon vidé supprimé, retrait sans commande, commande validée qui reste complète et refus sans effet, reprise d'une commande annulée, suggestion sans les allergènes du profil ou entièrement écartée, remarque, garde du workflow après la date limite ; `CompositionRepasTest` : page complète, D-2 et RG-2, commande annulée, clôture proche ; `AccueilClientTest` : période cible de chaque jour) ; fonctionnels (`CompositionTest` : anonyme, non-clients, page, adresses invalides et semaine passée, parcours complet, brouillon incomplet, remarque trop longue (422), limite imposée par le serveur, lecture seule et 403 après la date limite, D-2, jeton CSRF, commande validée, commande d'un autre client, reprise ; `MenusTest` et `AccueilClientTest` : liens vers la composition). `composer qualite` vert (783 tests).
+- **Vérifié dans le navigateur** (client et repas de test supprimés ensuite ; les données déjà en base n'ont pas été touchées) : choix, remplacement, suggestion du chef, remarque gardée pendant les rafraîchissements, « Ajouter au panier » puis retour aux menus avec « Modifier », alerte de clôture avec compte à rebours, sur ordinateur en thème sombre ; sur mobile en thème clair, sans débordement de la page.
+- **Décisions prises** : voir F4.3 au §12.
+- **Points d'attention pour la suite** :
+  - F4.4 : le panier liste les brouillons du client ; la validation passe par la transition `valider` (gardes de la date limite et de la composition déjà en place) ; « Ajouter au panier » renvoie pour l'instant aux menus de la semaine (`CompositionController::remarque()`), à faire pointer vers le panier ; l'en-tête n'affiche pas encore le nombre de repas du panier.
+  - F4.5 : « Détail de la commande » reste sans lien sur l'accueil.
+  - F4.6 : le second critère (commander de nouveau un repas annulé) est déjà assuré par `ReservationRepas` (transition `reprendre`) ; il reste à le tester depuis l'écran des commandes. Le bandeau « Vous avez annulé ce repas » s'affiche déjà sur la composition.
+  - Toute modification d'une commande doit passer par `ReservationRepas` : elle essaie le changement sur une copie, applique le workflow et verrouille l'utilisateur.
 
 ### 2026-12-11 · Revue de F4.2 Menus de la semaine · Claude
 

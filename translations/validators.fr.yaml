@@ -86,3 +86,7 @@ compte:
     email_obligatoire: Saisissez votre adresse e-mail.
     mot_de_passe_actuel_obligatoire: Saisissez votre mot de passe actuel.
     mot_de_passe_actuel_incorrect: Ce mot de passe n'est pas le bon.
+
+composition:
+    remarque:
+        trop_longue: La remarque ne doit pas dépasser {{ limit }} caractères.

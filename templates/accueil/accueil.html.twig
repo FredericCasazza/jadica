@@ -2,9 +2,9 @@
     Accueil du client (F4.1). Maquette : #client-accueil, sans prix, plateaux, retrait ni « Derniers repas » (F4.5).
     Variables : AccueilClient::construire() (maintenant, salutation, prochaineCommande, platsChoisis, illustration,
     prochaineCloture, lundi, semaine, notifications).
-    Décision de F4.1 : les pages de la composition (F4.3) et du détail d'une commande (F4.5) n'existent pas encore ;
-    leurs actions sont affichées sans lien (aria-disabled) et seront reliées par ces fonctionnalités. Les menus (F4.2)
-    sont reliés.
+    Décision de F4.1 : la page du détail d'une commande (F4.5) n'existe pas encore ; « Détail de la commande » est
+    affiché sans lien (aria-disabled) et sera relié par F4.5. Les menus (F4.2) et la composition (F4.3 : « Composer ce
+    repas », jours du bandeau vers leur période « cible ») sont reliés.
 #}
 {% extends 'espaces/client.html.twig' %}
 
@@ -76,7 +76,7 @@
                             <span><small>{{ 'accueil.plat_du_jour'|trans }}</small>{{ platDuJour.plat.libelle }}</span>
                         </div>
                     {% endif %}
-                    <span class="btn terra block inactif" aria-disabled="true">{{ 'accueil.composer'|trans }}<twig:Icone nom="right" taille="16" /></span>
+                    <twig:Lien href="{{ path('client_composition', {date: prochaineCloture.date|date('Y-m-d'), periode: prochaineCloture.periode.id}) }}" variante="terra block" iconeApres="right">{{ 'accueil.composer'|trans }}</twig:Lien>
                 {% else %}
                     <p>{{ 'accueil.aucune_cloture'|trans }}</p>
                 {% endif %}
@@ -92,8 +92,12 @@
         </div>
         <ul class="week-strip" tabindex="0" aria-labelledby="cette-semaine">
             {% for jour in semaine %}
-                <li class="day-tile{{ jour.aujourdhui ? ' today' : '' }}"{% if jour.aujourdhui %} aria-current="date"{% endif %}>
-                    <span class="dt-d">{{ jour.date|format_date(pattern: 'EEE', locale: 'fr')|trim('.')|capitalize }}<span class="sr-only"> {{ jour.date|format_date(pattern: 'd MMMM', locale: 'fr') }}</span></span>
+                <li class="day-tile{{ jour.aujourdhui ? ' today' : '' }}{{ jour.cible ? ' lien' : '' }}"{% if jour.aujourdhui %} aria-current="date"{% endif %}>
+                    {% if jour.cible %}
+                        <a class="dt-d" href="{{ path('client_composition', {date: jour.date|date('Y-m-d'), periode: jour.cible.id}) }}">{{ jour.date|format_date(pattern: 'EEE', locale: 'fr')|trim('.')|capitalize }}<span class="sr-only"> {{ jour.date|format_date(pattern: 'd MMMM', locale: 'fr') }}</span></a>
+                    {% else %}
+                        <span class="dt-d">{{ jour.date|format_date(pattern: 'EEE', locale: 'fr')|trim('.')|capitalize }}<span class="sr-only"> {{ jour.date|format_date(pattern: 'd MMMM', locale: 'fr') }}</span></span>
+                    {% endif %}
                     <span class="dt-n" aria-hidden="true">{{ jour.date|date('j') }}</span>
                     {% for creneau in jour.creneaux %}
                         <span class="dt-s">

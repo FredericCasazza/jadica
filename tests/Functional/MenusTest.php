@@ -121,7 +121,7 @@ final class MenusTest extends WebTestCase
         self::assertStringNotContainsString('Soupe du soir', $texte, 'Une autre période.');
 
         self::assertSame('Composer jeudi 17 décembre', $grille->filter('tfoot td')->eq(4)->filter('.btn')->text(), 'Le jour est précisé aux lecteurs d\'écran.');
-        self::assertSame('true', $grille->filter('tfoot td')->eq(4)->filter('.btn')->attr('aria-disabled'), 'La composition viendra avec F4.3.');
+        self::assertSame('/menus/2026-12-17/'.$dejeuner->getId(), $grille->filter('tfoot td')->eq(4)->filter('a.btn')->attr('href'), 'F4.3 : vers la composition.');
         self::assertCount(0, $grille->filter('tfoot td')->eq(5)->filter('.btn'), 'Pas de menu, pas d\'action.');
         self::assertSelectorExists('dialog.fiche-dialog turbo-frame#fiche-plat');
     }

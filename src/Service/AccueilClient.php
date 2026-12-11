@@ -53,7 +53,7 @@ final readonly class AccueilClient
      *     illustration: Plat|null,
      *     prochaineCloture: Repas|null,
      *     lundi: \DateTimeImmutable,
-     *     semaine: list<array{date: \DateTimeImmutable, aujourdhui: bool, creneaux: list<array{periode: Periode, etat: EtatCreneau}>}>,
+     *     semaine: list<array{date: \DateTimeImmutable, aujourdhui: bool, creneaux: list<array{periode: Periode, etat: EtatCreneau}>, cible: Periode|null}>,
      *     notifications: list<Notification>,
      * }
      */
@@ -128,9 +128,10 @@ final readonly class AccueilClient
     }
 
     /**
-     * Bandeau « Cette semaine » : du lundi au dimanche, l'état de chaque période active pour le client.
+     * Bandeau « Cette semaine » : du lundi au dimanche, l'état de chaque période active pour le client ; « cible » :
+     * la période que le jour ouvre dans la composition (F4.3), la première à commander, sinon la première qui a un menu.
      *
-     * @return list<array{date: \DateTimeImmutable, aujourdhui: bool, creneaux: list<array{periode: Periode, etat: EtatCreneau}>}>
+     * @return list<array{date: \DateTimeImmutable, aujourdhui: bool, creneaux: list<array{periode: Periode, etat: EtatCreneau}>, cible: Periode|null}>
      */
     private function semaine(Utilisateur $utilisateur, \DateTimeImmutable $lundi, \DateTimeImmutable $maintenant): array
     {
@@ -149,12 +150,21 @@ final readonly class AccueilClient
         $semaine = [];
         for ($jour = $lundi; $jour <= $dimanche; $jour = $jour->modify('+1 day')) {
             $creneaux = [];
+            $aCommander = null;
+            $avecMenu = null;
             foreach ($periodes as $periode) {
                 $repas = $repasParCase[RepasRepository::cleCase($jour, (int) $periode->getId())] ?? null;
                 $commande = null === $repas ? null : ($commandeParRepas[(int) $repas->getId()] ?? null);
-                $creneaux[] = ['periode' => $periode, 'etat' => EtatCreneau::determiner($repas, $commande, $maintenant)];
+                $etat = EtatCreneau::determiner($repas, $commande, $maintenant);
+                $creneaux[] = ['periode' => $periode, 'etat' => $etat];
+                if (null !== $repas) {
+                    $avecMenu ??= $periode;
+                }
+                if (EtatCreneau::ACommander === $etat) {
+                    $aCommander ??= $periode;
+                }
             }
-            $semaine[] = ['date' => $jour, 'aujourdhui' => $jour->format('Y-m-d') === $maintenant->format('Y-m-d'), 'creneaux' => $creneaux];
+            $semaine[] = ['date' => $jour, 'aujourdhui' => $jour->format('Y-m-d') === $maintenant->format('Y-m-d'), 'creneaux' => $creneaux, 'cible' => $aCommander ?? $avecMenu];
         }
 
         return $semaine;

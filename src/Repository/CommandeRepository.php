@@ -183,6 +183,26 @@ class CommandeRepository extends ServiceEntityRepository
         return $commande;
     }
 
+    /**
+     * Composition d'un repas (F4.3) : la commande de l'utilisateur pour ce repas, quel que soit son statut (RG-5 : une
+     * au plus), avec ses plats choisis, en une requête.
+     */
+    public function trouverDeLUtilisateurPour(Utilisateur $utilisateur, Repas $repas): ?Commande
+    {
+        /** @var Commande|null $commande */
+        $commande = $this->createQueryBuilder('commande')
+            ->addSelect('choisi')
+            ->leftJoin('commande.platsChoisis', 'choisi')
+            ->where('commande.utilisateur = :utilisateur')
+            ->andWhere('commande.repas = :repas')
+            ->setParameter('utilisateur', $utilisateur)
+            ->setParameter('repas', $repas)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $commande;
+    }
+
     /** Accueil client (F4.1) : charge en une requête les plats choisis d'une commande, avec leurs fiches et catégories. */
     public function chargerPlatsChoisis(Commande $commande): void
     {

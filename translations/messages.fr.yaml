@@ -364,6 +364,57 @@ menus:
     retour: Retour aux menus
     signale: 'Contient %allergenes%, signalé dans votre profil.'
 
+composition:
+    jours: Jours de la semaine
+    vue_semaine: Vue semaine
+    jusqua: Commande jusqu'au
+    vide_titre: Pas de menu pour ce repas
+    vide_texte: Aucun menu n'est publié pour votre établissement ce jour-là, pour cette période. Choisissez un autre jour dans le bandeau ci-dessus.
+    bandeau:
+        commande: Vous avez déjà commandé ce repas.
+        modifiable_jusqua: 'Vous pouvez le modifier jusqu''au %date%.'
+        commande_court: Repas commandé.
+        passe: Ce repas est passé.
+        modifications_closes: 'Les modifications sont closes depuis le %date%.'
+        clos: Commandes closes.
+        date_limite_etait: 'La date limite était le %date%.'
+        brouillon_non_servi: 'Votre commande n''a pas été validée à temps : elle ne sera pas servie.'
+        annulee: Vous avez annulé ce repas.
+        recommander: Choisissez vos plats pour le commander de nouveau.
+        cloture: Clôture
+        avant: 'Validez votre commande avant le %date%.'
+    obligatoire: Obligatoire
+    facultatif: Facultatif
+    limite: '{0} choix libre|{1} 1 choix|]1,Inf[ %count% choix au plus'
+    limite_aide: 'Vous avez choisi %count% plats, le maximum : retirez-en un pour en choisir un autre.'
+    limite_atteinte: '{1} « %categorie% » : un seul plat possible.|]1,Inf[ « %categorie% » : %count% plats au plus. Retirez-en un pour en choisir un autre.'
+    retirer: Retirer
+    kcal: '%count% kcal'
+    kcal_total: '%count% kcal au total'
+    fiche: 'Composition de %plat%'
+    plateau: Votre plateau
+    a_choisir: À choisir
+    plateau_vide: Choisissez vos plats dans la liste.
+    plateau_vide_suggestion: Choisissez vos plats dans la liste, ou laissez le chef composer pour vous.
+    aucun_plat: Aucun plat choisi.
+    plats: '{0} Aucun plat|{1} 1 plat|]1,Inf[ %count% plats'
+    ajouter: Ajouter au panier
+    ajouter_court: Ajouter
+    ajouter_aide: Choisissez au moins un plat pour l'ajouter au panier.
+    enregistrer: Enregistrer les modifications
+    enregistrer_court: Enregistrer
+    ajoutee: Repas ajouté à votre commande.
+    a_completer: 'Pour le valider, il reste à compléter : %manquements%'
+    enregistree: Modifications enregistrées.
+    remarque:
+        libelle: Remarque pour la cuisine (facultatif)
+        exemple: Ex. sans sauce, retour d'intervention tardif…
+    suggestion:
+        bouton: Suggestion du chef
+        appliquee: Plateau composé selon la suggestion du chef.
+        appliquee_sans: '{1} Plateau composé selon la suggestion du chef, sans %plats%, qui contient un allergène signalé dans votre profil.|]1,Inf[ Plateau composé selon la suggestion du chef, sans %plats%, qui contiennent un allergène signalé dans votre profil.'
+        inapplicable: 'Tous les plats suggérés par le chef contiennent un allergène signalé dans votre profil : composez votre plateau vous-même.'
+
 compte_a_rebours:
     jours: 'dans %j% j %h% h'
     heures: 'dans %h% h %m% min'

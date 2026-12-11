@@ -90,6 +90,11 @@ final class AccueilClientTest extends KernelTestCase
             [EtatCreneau::SansMenu, EtatCreneau::SansMenu],
             [EtatCreneau::SansMenu, EtatCreneau::SansMenu],
         ], $etats, 'Samedi non publié (RG-2), dimanche servi à Nice seulement (D-2).');
+        self::assertSame(
+            ['Déjeuner', 'Déjeuner', 'Déjeuner', 'Dîner', 'Déjeuner', null, null],
+            array_map(static fn (array $j): ?string => $j['cible']?->getLibelle(), $semaine),
+            'F4.3 : chaque jour ouvre la première période à commander, sinon la première qui a un menu.',
+        );
 
         self::assertCount(AccueilClient::NOTIFICATIONS, $accueil['notifications']);
         foreach ($accueil['notifications'] as $notification) {

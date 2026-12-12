@@ -41,6 +41,7 @@ enum FormeAssiette: string
     case Oeuf = 'oeuf';
     case Omelette = 'omelette';
     case Terrine = 'terrine';
+    case Charcuterie = 'charcuterie';
 
     /**
      * Couleurs proposées pour cette forme (principale, secondaire, accent, `#RRGGBB`), appliquées dans la fiche plat
@@ -52,37 +53,38 @@ enum FormeAssiette: string
     public function couleurs(): array
     {
         return match ($this) {
-            self::Soupe => ['#E8B04A', '#F7E3C6', '#6F8A3C'],
-            self::Creme => ['#F4EAD2', '#E5D3A8', '#9C5A2E'],
-            self::CremeBrulee => ['#E9B65A', '#F5E6B8', '#9C5A2E'],
-            self::Pot => ['#F4EFE4', '#E8C66A', '#9C5A2E'],
-            self::Mijote => ['#8B4A2B', '#C4623A', '#6F8A3C'],
+            self::Soupe => ['#F5981E', '#FBEACB', '#5E9A2E'],
+            self::Creme => ['#FBE6AE', '#F0D38C', '#9A5A2B'],
+            self::CremeBrulee => ['#F8C843', '#EC8A1F', '#A3380F'],
+            self::Pot => ['#FBE9BE', '#F5C51E', '#8A4A1F'],
+            self::Mijote => ['#8A3F24', '#B5441C', '#4E9A2E'],
             self::Rapee => ['#EE8A2E', '#F4A955', '#5E8C3A'],
-            self::Salade => ['#7FA650', '#B5CF7A', '#C4623A'],
-            self::Graine => ['#E3C88A', '#F2E2B8', '#6F8A3C'],
-            self::Puree => ['#F1DFA6', '#F8EDC8', '#6F8A3C'],
-            self::Pates => ['#EBCB7A', '#F5E0A8', '#B83A2E'],
-            self::Frites => ['#E9B74E', '#F3CF72', '#C4623A'],
-            self::LegumeLong => ['#6F9A3E', '#9DBF6B', '#C4623A'],
-            self::LegumeRond => ['#C4623A', '#E58B3A', '#6F8A3C'],
-            self::LegumeMix => ['#E58B3A', '#7FA650', '#C4623A'],
-            self::Poisson => ['#E8DCC8', '#F5EFE4', '#E8B04A'],
+            self::Salade => ['#6BAA2E', '#B9DC5A', '#F0623A'],
+            self::Graine => ['#F3CF48', '#F8F3E6', '#9A5A30'],
+            self::Puree => ['#F4D57E', '#FDEDB2', '#5BA03A'],
+            self::Pates => ['#FFF88F', '#FFFB7A', '#F7EFBB'],
+            self::Frites => ['#F8B823', '#FDD34B', '#D9840F'],
+            self::LegumeLong => ['#5E982C', '#9CC75A', '#E8622A'],
+            self::LegumeRond => ['#74AE30', '#8DC23E', '#4C8A1E'],
+            self::LegumeMix => ['#F27B1F', '#3F7E2B', '#F7EAC4'],
+            self::Poisson => ['#FBF6EA', '#F2C25A', '#F8D21C'],
             self::Viande => ['#8E2F23', '#B04A36', '#5E8C3A'],
-            self::Volaille => ['#EFE3C8', '#E2C49A', '#5E7F34'],
-            self::Boulettes => ['#8E2F23', '#B5432F', '#E8C66A'],
-            self::Gratin => ['#E0A84A', '#F3D58A', '#8B5A2B'],
+            self::Volaille => ['#EFE3C8', '#EE8E2A', '#5E8C3A'],
+            self::Boulettes => ['#B4532C', '#DC4A2C', '#5E9A3A'],
+            self::Gratin => ['#F8C536', '#E3862B', '#FCE5A0'],
             self::Tarte => ['#D9A55A', '#C4623A', '#F3D58A'],
-            self::TarteSalee => ['#E8C66A', '#D9A55A', '#6F8A3C'],
-            self::Gateau => ['#5A3424', '#8B5A3C', '#F4EFE4'],
-            self::Fromage => ['#F2D27A', '#F8E6B0', '#C9A25A'],
-            self::FromageRond => ['#F4EFE4', '#E8DCC8', '#C9A25A'],
+            self::TarteSalee => ['#F8DC4A', '#EBA43A', '#6DB33A'],
+            self::Gateau => ['#B0532D', '#87391D', '#F6E2C2'],
+            self::Fromage => ['#FADB74', '#FDEEAA', '#E59B35'],
+            self::FromageRond => ['#FBE8A8', '#F6EEDD', '#E8B565'],
             self::FruitAgrume => ['#F29A2E', '#F7C25A', '#5E8C3A'],
-            self::FruitPomme => ['#C9332E', '#E8584A', '#6F8A3C'],
-            self::FruitPoire => ['#C9C25A', '#E3DC8A', '#8B5A2B'],
-            self::SaladeFruits => ['#E8584A', '#F29A2E', '#7FA650'],
-            self::Oeuf => ['#F8F4EA', '#F2C14E', '#6F8A3C'],
-            self::Omelette => ['#F2D27A', '#F7E3A0', '#6F8A3C'],
-            self::Terrine => ['#B5654A', '#D48A6A', '#6F8A3C'],
+            self::FruitPomme => ['#E05540', '#FDEBCB', '#8A4A22'],
+            self::FruitPoire => ['#F2DC2A', '#FBF3D2', '#8A4A22'],
+            self::SaladeFruits => ['#EE4A36', '#FBC21E', '#8CB82A'],
+            self::Oeuf => ['#FBF8EE', '#FDBA14', '#5E9A3A'],
+            self::Omelette => ['#F9D42E', '#EFA02A', '#4E9A2E'],
+            self::Terrine => ['#DC8E45', '#EE9C92', '#7FB52E'],
+            self::Charcuterie => ['#F6A7A4', '#E06A5C', '#7FB52E'],
         };
     }
 

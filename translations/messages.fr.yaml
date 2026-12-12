@@ -943,6 +943,7 @@ forme_assiette:
     oeuf: Œuf
     omelette: Omelette
     terrine: Terrine
+    charcuterie: Charcuterie
 
 repas:
     titre: Menus

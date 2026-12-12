@@ -277,7 +277,7 @@ final class GestionPlatsTest extends WebTestCase
         $triees = $formes;
         new \Collator('fr_FR')->sort($triees);
         self::assertSame($triees, $formes, 'Formes par ordre alphabétique.');
-        self::assertSame(['Agrume', 'Boulettes', 'Crème'], \array_slice($formes, 0, 3));
+        self::assertSame(['Agrume', 'Boulettes', 'Charcuterie'], \array_slice($formes, 0, 3));
         self::assertCount(\count(FormeAssiette::cases()), $formes);
 
         self::assertSame(json_encode(FormeAssiette::Soupe->couleurs()), $page->filter('select[name="plat[forme]"] option[value="soupe"]')->attr('data-couleurs'));

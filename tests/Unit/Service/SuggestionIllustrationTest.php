@@ -33,6 +33,9 @@ final class SuggestionIllustrationTest extends TestCase
         yield 'salade de fruits plutôt que salade' => ['Salade de fruits frais', FormeAssiette::SaladeFruits];
         yield 'pâtes plutôt que pâté' => ['Pâtes carbonara', FormeAssiette::Pates];
         yield 'pâté' => ['Pâté de campagne', FormeAssiette::Terrine];
+        yield 'charcuterie' => ['Assiette de charcuterie', FormeAssiette::Charcuterie];
+        yield 'saucisson' => ['Saucisson sec et cornichons', FormeAssiette::Charcuterie];
+        yield 'jambon cru plutôt que jambon' => ['Jambon cru de Bayonne', FormeAssiette::Charcuterie];
         yield 'crème brûlée plutôt que crème' => ['Crème brûlée', FormeAssiette::CremeBrulee];
         yield 'riz au lait plutôt que riz' => ['Riz au lait à la cannelle', FormeAssiette::Creme];
         yield 'pommes de terre plutôt que pomme' => ['Pommes de terre vapeur', FormeAssiette::LegumeRond];

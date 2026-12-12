@@ -54,7 +54,8 @@ final class SuggestionIllustration
         'salade_fruits' => ['salade de fruit', 'macedoine de fruit', 'fruit frais', 'fruit rouge', 'ananas', 'fraise', 'melon', 'pasteque', 'raisin'],
         'oeuf' => ['oeuf', 'oeuf mimosa', 'oeuf dur', 'oeuf mayonnaise', 'oeuf cocotte', 'oeuf poche'],
         'omelette' => ['omelette', 'frittata', 'tortilla', 'oeuf brouille'],
-        'terrine' => ['terrine', 'pate', 'pate de campagne', 'pate en croute', 'rillette', 'foie gras', 'galantine', 'jambon persille', 'saucisson', 'charcuterie'],
+        'terrine' => ['terrine', 'pate', 'pate de campagne', 'pate en croute', 'rillette', 'foie gras', 'galantine', 'jambon persille'],
+        'charcuterie' => ['charcuterie', 'saucisson', 'saucisson sec', 'rosette', 'salami', 'chorizo', 'coppa', 'mortadelle', 'jambon cru', 'jambon blanc', 'jambon de bayonne', 'jambon de parme', 'viande des grison', 'assiette anglaise', 'planche mixte'],
     ];
 
     /** @var list<array{motif: string, longueur: int, forme: FormeAssiette}>|null */

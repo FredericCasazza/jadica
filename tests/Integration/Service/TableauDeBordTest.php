@@ -57,6 +57,7 @@ final class TableauDeBordTest extends KernelTestCase
         $this->commandes($this->repas('2026-12-18', $this->dejeuner), $this->magnan, 2, validee: false);
         CommandeFactory::new()->annulee()->create(['utilisateur' => UtilisateurFactory::new()->client($this->magnan), 'repas' => $lundi]);
         $this->commandes($this->repas('2026-12-17', $this->dejeuner, publie: false), $this->magnan, 4);
+        $this->commandes($this->repas('2026-12-15', $this->dejeuner), $this->cagnes, 5); // Repas retiré à Cagnes.
         $this->commandes($this->repas('2026-12-08', $this->dejeuner), $this->magnan, 3);
         $suspendue = PeriodeFactory::new()->inactive()->create(['libelle' => 'Goûter', 'position' => 3]);
         $this->commandes($this->repas('2026-11-04', $suspendue), $this->magnan, 2);
@@ -67,7 +68,7 @@ final class TableauDeBordTest extends KernelTestCase
         $tableau = $this->construire();
 
         self::assertEquals(new \DateTimeImmutable('2026-12-14', new \DateTimeZone('Europe/Paris')), $tableau['lundi']);
-        self::assertSame(4, $tableau['commandesSemaine'], 'Lundi (3) et vendredi soir (1) ; ni brouillons, ni annulée, ni menu dépublié.');
+        self::assertSame(4, $tableau['commandesSemaine'], 'Lundi (3) et vendredi soir (1) ; ni brouillons, ni annulée, ni menu dépublié, ni repas retiré à l\'établissement de la commande.');
         self::assertSame(3, $tableau['servisSemaineDerniere']);
 
         $graphique = $tableau['graphique'];
@@ -97,12 +98,19 @@ final class TableauDeBordTest extends KernelTestCase
         self::assertSame([], $tableau['production']['parEtablissement']);
     }
 
-    /** Décision 3 : brouillons d'un menu en place dont la date limite tombe dans les 24 h, bornes comprises. */
+    /**
+     * Décision 3 : brouillons d'un menu en place dont la date limite tombe dans les 24 h, bornes comprises ; ni repas
+     * dépublié, ni repas retiré à l'établissement de la commande, ni période suspendue (décision de F5.2).
+     */
     public function testLesBrouillonsDontLaClotureApproche(): void
     {
         $this->commandes($this->repas('2026-12-17', $this->dejeuner), $this->magnan, 2, validee: false); // Clos à 12 h aujourd'hui.
         $this->commandes($this->repas('2026-12-17', $this->dejeuner, [$this->cagnes]), $this->cagnes, 1); // Validé.
-        $this->commandes($this->repas('2026-12-17', $this->diner), $this->magnan, 1, validee: false); // Clos à 19 h aujourd'hui.
+        $jeudiSoir = $this->repas('2026-12-17', $this->diner);
+        $this->commandes($jeudiSoir, $this->magnan, 1, validee: false); // Clos à 19 h aujourd'hui.
+        $this->commandes($jeudiSoir, $this->cagnes, 1, validee: false); // Repas retiré à Cagnes : menu retiré.
+        $suspendue = PeriodeFactory::new()->inactive()->create(['heureDebut' => new \DateTimeImmutable('15:00'), 'delaiReservation' => 24]);
+        $this->commandes($this->repas('2026-12-17', $suspendue), $this->magnan, 1, validee: false); // Période suspendue : menu retiré.
         $this->commandes($this->repas('2026-12-18', $this->dejeuner), $this->magnan, 1, validee: false); // Clos demain à 12 h : 27 h.
         $this->commandes($this->repas('2026-12-16', $this->dejeuner), $this->magnan, 1, validee: false); // Clos hier.
         $this->commandes($this->repas('2026-12-17', $this->dejeuner, [EtablissementFactory::createOne()], publie: false), $this->magnan, 1, validee: false);

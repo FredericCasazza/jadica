@@ -1000,6 +1000,14 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-12 · Revue de F5.4 Tableau de bord · Claude
+
+- **Conforme** : la description, les deux critères et les huit décisions de F5.4 sont réalisés et testés ; RG-11 (commandes validées seulement), RG-6 (production par établissement de la commande) ; accès chefs et administrateurs (`GestionVoter::ACCES`), demandes et liens vers les menus réservés à l'administrateur ; une requête par bloc, sans N+1 (test du nombre de requêtes) ; contrôleur fin, logique dans `TableauDeBord` ; SVG sans JavaScript, caché aux lecteurs d'écran, avec un tableau des mêmes valeurs ; textes traduits. Rien hors périmètre. `composer qualite` vert (903 tests).
+- **Vérifié dans le navigateur** (administrateur de test supprimé ensuite ; les données déjà en base n'ont pas été touchées) : ordinateur en thème sombre, mobile en thème clair ; titre, indicateurs, graphique, échéance et production du jour.
+- **Défauts trouvés** : aucun dans le code.
+- **Tests manquants ajoutés** (`TableauDeBordTest`) : la condition « repas toujours proposé à l'établissement de la commande » (`MENU_PROPOSE`) n'était testée nulle part : commandes validées d'un repas retiré à leur établissement exclues du titre et du graphique ; brouillons d'un repas retiré à leur établissement et d'une période suspendue exclus de l'indicateur « Brouillons à valider ».
+- **Remarque sans correction** : « Prochaines échéances » compte toutes les commandes du repas (`compterParRepas()`), y compris celles d'un établissement à qui le repas a été retiré depuis ; cela concorde avec la liste des commandes vers laquelle mène le lien (qui les montre, avec la mention « Menu retiré »).
+
 ### 2026-12-12 · F5.4 Tableau de bord · Claude
 
 - **Réalisé** :

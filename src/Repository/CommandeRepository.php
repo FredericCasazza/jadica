@@ -29,9 +29,120 @@ class CommandeRepository extends ServiceEntityRepository
      */
     private const string REPAS_A_VENIR = 'repas.date > :aujourdhui OR (repas.date = :aujourdhui AND periode.heureDebut > :heure)';
 
+    /**
+     * Le repas de la commande est publié et toujours proposé à l'établissement de la commande. Historique du tableau de
+     * bord (F5.4, décision 6) : suspendre une période après coup n'efface pas ses repas servis. Alias : commande, repas.
+     */
+    private const string MENU_PROPOSE = 'repas.publie = true AND commande.etablissement MEMBER OF repas.etablissements';
+
+    /**
+     * Le menu de la commande est en place : MENU_PROPOSE et période active (contraire de MesCommandes::menuRetire() ;
+     * décision de F5.2 : une commande d'un menu retiré n'est pas comptée dans la production). Alias : commande, repas,
+     * periode.
+     */
+    private const string MENU_EN_PLACE = self::MENU_PROPOSE.' AND periode.actif = true';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Commande::class);
+    }
+
+    /**
+     * Tableau de bord (F5.4) : nombre de commandes validées (RG-11) d'un repas publié et proposé à leur établissement
+     * (MENU_PROPOSE, périodes suspendues comprises), par jour et par période, pour les repas entre deux dates incluses,
+     * en une requête. Sert au titre (semaine en cours), au sous-titre (semaine dernière) et au graphique.
+     *
+     * @return list<array{date: string, periode: int, nombre: int}> date au format AAAA-MM-JJ
+     */
+    public function compterValideesParJourEtPeriode(\DateTimeImmutable $du, \DateTimeImmutable $au): array
+    {
+        /** @var list<array{date: \DateTimeInterface|string, idPeriode: int|string, nombre: int|string}> $lignes */
+        $lignes = $this->createQueryBuilder('commande')
+            ->select('repas.date AS date', 'IDENTITY(repas.periode) AS idPeriode', 'COUNT(commande.id) AS nombre')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->where('commande.statut = :validee')
+            ->andWhere('repas.date BETWEEN :du AND :au')
+            ->andWhere(self::MENU_PROPOSE)
+            ->groupBy('repas.date', 'repas.periode')
+            ->setParameter('validee', StatutCommande::Validee)
+            ->setParameter('du', $du, Types::DATE_IMMUTABLE)
+            ->setParameter('au', $au, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_map(static fn (array $ligne): array => [
+            'date' => $ligne['date'] instanceof \DateTimeInterface ? $ligne['date']->format('Y-m-d') : substr($ligne['date'], 0, 10),
+            'periode' => (int) $ligne['idPeriode'],
+            'nombre' => (int) $ligne['nombre'],
+        ], $lignes);
+    }
+
+    /**
+     * Tableau de bord (F5.4) : brouillons d'un menu en place dont la date limite tombe après maintenant et au plus tard à
+     * cette échéance (ils seront perdus s'ils ne sont pas validés, RG-11), et la date du premier de leurs repas (lien
+     * vers la semaine de la liste des commandes), en une requête.
+     *
+     * @return array{nombre: int, premier: \DateTimeImmutable|null}
+     */
+    public function compterBrouillonsAvantCloture(\DateTimeImmutable $maintenant, \DateTimeImmutable $jusqua): array
+    {
+        $fuseau = new \DateTimeZone(Kernel::FUSEAU);
+
+        /** @var array{nombre: int|string, premier: string|null} $ligne */
+        $ligne = $this->createQueryBuilder('commande')
+            ->select('COUNT(commande.id) AS nombre', 'MIN(repas.date) AS premier')
+            ->join('commande.repas', 'repas')
+            ->join('repas.periode', 'periode')
+            ->where('commande.statut = :brouillon')
+            ->andWhere('repas.dateLimite > :maintenant')
+            ->andWhere('repas.dateLimite <= :jusqua')
+            ->andWhere(self::MENU_EN_PLACE)
+            ->setParameter('brouillon', StatutCommande::Brouillon)
+            ->setParameter('maintenant', $maintenant->setTimezone($fuseau), Types::DATETIME_IMMUTABLE)
+            ->setParameter('jusqua', $jusqua->setTimezone($fuseau), Types::DATETIME_IMMUTABLE)
+            ->getQuery()
+            ->getSingleResult();
+
+        return [
+            'nombre' => (int) $ligne['nombre'],
+            'premier' => null === $ligne['premier'] ? null : new \DateTimeImmutable(substr($ligne['premier'], 0, 10), $fuseau),
+        ];
+    }
+
+    /**
+     * Tableau de bord (F5.4, « Prochaines échéances ») : commandes validées et brouillons de chacun de ces repas, en une
+     * requête.
+     *
+     * @param list<Repas> $repas
+     *
+     * @return array<int, array{validees: int, brouillons: int}> par identifiant de repas (ceux qui ont des commandes)
+     */
+    public function compterParRepas(array $repas): array
+    {
+        if ([] === $repas) {
+            return [];
+        }
+
+        /** @var list<array{repas: int|string, validees: int|string, brouillons: int|string}> $lignes */
+        $lignes = $this->createQueryBuilder('commande')
+            ->select('IDENTITY(commande.repas) AS repas')
+            ->addSelect('SUM(CASE WHEN commande.statut = :validee THEN 1 ELSE 0 END) AS validees')
+            ->addSelect('SUM(CASE WHEN commande.statut = :brouillon THEN 1 ELSE 0 END) AS brouillons')
+            ->where('commande.repas IN (:repas)')
+            ->groupBy('commande.repas')
+            ->setParameter('repas', $repas)
+            ->setParameter('validee', StatutCommande::Validee)
+            ->setParameter('brouillon', StatutCommande::Brouillon)
+            ->getQuery()
+            ->getArrayResult();
+
+        $comptes = [];
+        foreach ($lignes as $ligne) {
+            $comptes[(int) $ligne['repas']] = ['validees' => (int) $ligne['validees'], 'brouillons' => (int) $ligne['brouillons']];
+        }
+
+        return $comptes;
     }
 
     /**

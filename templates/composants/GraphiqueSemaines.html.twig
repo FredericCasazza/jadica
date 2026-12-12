@@ -1,0 +1,50 @@
+{#
+    Graphique « Repas servis par semaine » (F5.4, maquette #gestion-accueil, .fig) : SVG calculé par le serveur
+    (GraphiqueSemaines). Le dessin est décoratif pour les lecteurs d'écran (aria-hidden) : le tableau masqué qui le suit
+    donne les mêmes valeurs. Les libellés d'une semaine sur deux sont masqués sur mobile (classe impaire).
+#}
+<figure {{ attributes.defaults({class: 'fig'}) }}>
+    <svg viewBox="0 0 {{ constant('App\\Twig\\Composants\\GraphiqueSemaines::LARGEUR') }} {{ constant('App\\Twig\\Composants\\GraphiqueSemaines::HAUTEUR') }}" aria-hidden="true" focusable="false">
+        {% for graduation in this.graduations %}
+            <line x1="{{ this.gauche }}" x2="{{ this.droite }}" y1="{{ graduation.y }}" y2="{{ graduation.y }}" class="grid"/>
+            <text x="{{ this.gauche - 8 }}" y="{{ graduation.y + 4 }}" text-anchor="end" class="ax">{{ graduation.valeur|format_number(locale: 'fr') }}</text>
+        {% endfor %}
+        {% for colonne in this.colonnes %}
+            {% if colonne.enCours %}
+                <rect x="{{ colonne.fondX }}" y="{{ this.haut - 20 }}" width="{{ colonne.fondLargeur }}" height="{{ this.bas - this.haut + 20 }}" rx="6" class="fond-en-cours"/>
+            {% endif %}
+            {% for segment in colonne.segments %}
+                <rect x="{{ colonne.x }}" y="{{ segment.y }}" width="{{ colonne.largeur }}" height="{{ segment.hauteur }}" class="serie-{{ segment.serie }}"/>
+            {% endfor %}
+            <text x="{{ colonne.milieu }}" y="{{ this.bas + 18 }}" text-anchor="middle" class="ax{{ colonne.enCours ? ' strong' }}{{ colonne.impaire ? ' impaire' }}">
+                {{- colonne.enCours ? 'tableau_de_bord.graphique.cette_semaine'|trans : colonne.lundi|format_date(pattern: 'd MMM', locale: 'fr') -}}
+            </text>
+            {% if colonne.enCours %}
+                <text x="{{ colonne.milieu }}" y="{{ colonne.sommet - 6 }}" text-anchor="middle" class="val">{{ colonne.total|format_number(locale: 'fr') }}</text>
+            {% endif %}
+        {% endfor %}
+    </svg>
+    <table class="sr-only">
+        <caption>{{ 'tableau_de_bord.graphique.titre'|trans }}</caption>
+        <thead>
+            <tr>
+                <th scope="col">{{ 'tableau_de_bord.graphique.semaine'|trans }}</th>
+                {% for periode in periodes %}
+                    <th scope="col">{{ periode.libelle }}</th>
+                {% endfor %}
+                <th scope="col">{{ 'tableau_de_bord.graphique.total'|trans }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for semaine in semaines %}
+                <tr>
+                    <th scope="row">{{ semaine.enCours ? 'tableau_de_bord.graphique.cette_semaine_long'|trans : 'tableau_de_bord.graphique.semaine_du'|trans({'%date%': semaine.lundi|format_date(pattern: 'd MMMM y', locale: 'fr')}) }}</th>
+                    {% for periode in periodes %}
+                        <td>{{ semaine.parPeriode[periode.id] ?? 0 }}</td>
+                    {% endfor %}
+                    <td>{{ semaine.total }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</figure>

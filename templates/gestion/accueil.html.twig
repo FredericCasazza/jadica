@@ -1,17 +1,134 @@
+{#
+    Tableau de bord (F5.4). Maquette : #gestion-accueil (.kpis, .dash, .fig, .ech, .bars), sans contrats, « Commandes à
+    valider », « Établissements actifs » ni « Plats les plus choisis ». Variables : TableauDeBord::construire().
+    Chaque indicateur mène à la liste correspondante (critère). Le chef ne traite pas les demandes et ne gère pas les
+    menus (§5) : l'indicateur des demandes lui est caché, celui des menus est affiché sans lien (décision de F5.4).
+#}
 {% extends 'espaces/gestion.html.twig' %}
 
 {% set rubrique = 'tableau_de_bord' %}
+{% set admin_menus = is_granted('GESTION_CATALOGUE') %}
+{% set admin_demandes = is_granted('GESTION_UTILISATEURS') %}
+{% set planning_suivant = path('gestion_planning_semaine', {annee: menusSuivants.lundi|date('o'), semaine: menusSuivants.lundi|date('W') * 1}) %}
 
 {% block title %}{{ 'gestion.rubrique.tableau_de_bord'|trans }} · {{ parent() }}{% endblock %}
 
 {% block contenu %}
     <div class="g-head">
         <div>
-            <h1>{{ 'gestion.rubrique.tableau_de_bord'|trans }}</h1>
-            <p class="muted">{{ 'gestion.provisoire'|trans }}</p>
+            <h1>{{ 'tableau_de_bord.titre'|trans({'%count%': commandesSemaine}) }}</h1>
+            <p class="muted">{{ 'tableau_de_bord.sous_titre'|trans({'%semaine%': ('tableau_de_bord.semaine_du'|trans({'%du%': lundi|format_date(pattern: 'd MMMM', locale: 'fr'), '%au%': lundi|date_modify('+6 days')|format_date(pattern: 'd MMMM', locale: 'fr')})), '%count%': servisSemaineDerniere}) }}</p>
+        </div>
+        <div class="row-g">
+            {% if admin_menus %}
+                <twig:Lien href="{{ path('gestion_planning') }}" variante="ghost" icone="cal">{{ 'gestion.rubrique.repas'|trans }}</twig:Lien>
+            {% endif %}
+            <twig:Lien href="{{ path('gestion_commandes') }}" variante="primary" icone="ticket">{{ 'gestion.rubrique.commandes'|trans }}</twig:Lien>
         </div>
     </div>
-    <div class="panel">
-        <twig:EtatVide icone="chart" titre="{{ 'gestion.vide_titre'|trans }}" texte="{{ 'gestion.vide_texte'|trans }}" />
+
+    <div class="kpis">
+        <a class="kpi" href="{{ path('gestion_production') }}">
+            <span class="k-l">{{ 'tableau_de_bord.kpi.couverts'|trans }}</span>
+            <b class="k-v">{{ production.couverts|format_number(locale: 'fr') }}</b>
+            <span class="k-s">{{ 'tableau_de_bord.kpi.couverts_detail'|trans }}</span>
+        </a>
+        {% set semaine_brouillons = brouillons.premier ?? lundi %}
+        <a class="kpi{{ brouillons.nombre > 0 ? ' accent' }}" href="{{ path('gestion_commandes_semaine', {annee: semaine_brouillons|date('o'), semaine: semaine_brouillons|date('W') * 1, statut: 'brouillon'}) }}">
+            <span class="k-l">{{ 'tableau_de_bord.kpi.brouillons'|trans }}</span>
+            <b class="k-v">{{ brouillons.nombre|format_number(locale: 'fr') }}</b>
+            <span class="k-s">{{ 'tableau_de_bord.kpi.brouillons_detail'|trans({'%heures%': constant('App\\Service\\TableauDeBord::CLOTURE_PROCHE')}) }}</span>
+        </a>
+        {% if admin_demandes %}
+            <a class="kpi{{ demandes > 0 ? ' accent' }}" href="{{ path('gestion_demandes') }}">
+                <span class="k-l">{{ 'tableau_de_bord.kpi.demandes'|trans }}</span>
+                <b class="k-v">{{ demandes|format_number(locale: 'fr') }}</b>
+                <span class="k-s">{{ 'tableau_de_bord.kpi.demandes_detail'|trans }}</span>
+            </a>
+        {% endif %}
+        {% set menus %}
+            <span class="k-l">{{ 'tableau_de_bord.kpi.menus'|trans }}</span>
+            <b class="k-v">{{ menusSuivants.publies }}<small> / {{ menusSuivants.publies + menusSuivants.brouillons }}</small></b>
+            <span class="k-s">{{ 'tableau_de_bord.kpi.menus_detail'|trans({'%count%': menusSuivants.brouillons}) }}</span>
+        {% endset %}
+        {% if admin_menus %}
+            <a class="kpi" href="{{ planning_suivant }}">{{ menus }}</a>
+        {% else %}
+            <div class="kpi">{{ menus }}</div>
+        {% endif %}
+    </div>
+
+    <div class="dash">
+        <section class="panel chart-panel" aria-labelledby="titre-graphique">
+            <div class="p-head">
+                <h2 id="titre-graphique">{{ 'tableau_de_bord.graphique.titre'|trans }}</h2>
+                {% if graphique.periodes is not empty %}
+                    <p class="legend-i" aria-hidden="true">
+                        {% for periode in graphique.periodes %}
+                            <span class="serie-{{ loop.index0 % 4 }}"></span>{{ periode.libelle }}
+                        {% endfor %}
+                    </p>
+                {% endif %}
+            </div>
+            <twig:GraphiqueSemaines :periodes="graphique.periodes" :semaines="graphique.semaines" :maximum="graphique.maximum" />
+            <p class="small muted">{{ 'tableau_de_bord.graphique.note'|trans({'%count%': constant('App\\Service\\TableauDeBord::SEMAINES')}) }}</p>
+        </section>
+
+        <section class="panel" aria-labelledby="titre-echeances">
+            <div class="p-head"><h2 id="titre-echeances">{{ 'tableau_de_bord.echeances.titre'|trans }}</h2></div>
+            <ul class="ech">
+                {% for echeance in echeances %}
+                    {% set repas = echeance.repas %}
+                    <li class="{{ echeance.urgente ? 'e-hot' }}">
+                        <span class="ech-t">
+                            {%- if echeance.minutes < 60 %}{{ 'tableau_de_bord.echeances.minutes'|trans({'%count%': echeance.minutes}) }}
+                            {%- else %}{{ 'tableau_de_bord.echeances.heures'|trans({'%count%': (echeance.minutes / 60)|round(0, 'floor')}) }}{% endif -%}
+                        </span>
+                        <div>
+                            <b>{{ 'tableau_de_bord.echeances.cloture'|trans({'%periode%': repas.periode.libelle, '%jour%': repas.date|format_date(pattern: 'EEE d MMM', locale: 'fr')}) }}</b>
+                            <small>{{ repas.etablissements|map(e => e.libelle)|join(', ') }}</small>
+                            <small>{{ 'tableau_de_bord.echeances.validees'|trans({'%count%': echeance.validees}) }} · {{ 'tableau_de_bord.echeances.brouillons'|trans({'%count%': echeance.brouillons}) }}</small>
+                            <small>{{ 'tableau_de_bord.echeances.a'|trans({'%heure%': repas.dateLimite|format_datetime(pattern: "EEE d MMM 'à' H 'h' mm", locale: 'fr')}) }}</small>
+                            <twig:Lien href="{{ path('gestion_commandes_semaine', {annee: repas.date|date('o'), semaine: repas.date|date('W') * 1, periode: repas.periode.id}) }}">{{ 'tableau_de_bord.echeances.commandes'|trans }}<span class="sr-only"> {{ 'tableau_de_bord.echeances.commandes_precision'|trans({'%periode%': repas.periode.libelle, '%jour%': repas.date|format_date(pattern: 'EEEE d MMMM', locale: 'fr')}) }}</span></twig:Lien>
+                        </div>
+                    </li>
+                {% else %}
+                    <li class="ech-vide"><div><b>{{ 'tableau_de_bord.echeances.vide_titre'|trans }}</b><small>{{ 'tableau_de_bord.echeances.vide_texte'|trans({'%count%': constant('App\\Service\\TableauDeBord::ECHEANCES_HEURES')}) }}</small></div></li>
+                {% endfor %}
+                {% if admin_menus and menusSuivants.brouillons > 0 %}
+                    <li class="e-warn">
+                        <span class="ech-t">{{ 'tableau_de_bord.echeances.semaine_prochaine'|trans }}</span>
+                        <div>
+                            <b>{{ 'tableau_de_bord.echeances.menus_brouillons'|trans({'%count%': menusSuivants.brouillons}) }}</b>
+                            <small>{{ 'tableau_de_bord.echeances.menus_a_publier'|trans }}</small>
+                            <twig:Lien href="{{ planning_suivant }}">{{ 'tableau_de_bord.echeances.ouvrir'|trans }}<span class="sr-only"> {{ 'tableau_de_bord.echeances.ouvrir_precision'|trans }}</span></twig:Lien>
+                        </div>
+                    </li>
+                {% endif %}
+            </ul>
+        </section>
+
+        <section class="panel kitchen" aria-labelledby="titre-production">
+            <div class="p-head">
+                <h2 id="titre-production">{{ 'tableau_de_bord.production.titre'|trans }}</h2>
+                <twig:Lien href="{{ path('gestion_production') }}" iconeApres="right">{{ 'tableau_de_bord.production.fiche'|trans }}</twig:Lien>
+            </div>
+            <p class="big-n">{{ production.couverts|format_number(locale: 'fr') }}<small> {{ 'production.couverts_unite'|trans({'%count%': production.couverts}) }}{% if production.couverts > 0 %} · {{ 'tableau_de_bord.production.etablissements'|trans({'%count%': production.parEtablissement|length}) }}{% endif %}</small></p>
+            {% if production.parPeriode is not empty %}
+                <p class="small muted">{{ production.parPeriode|map(p => p.periode.libelle ~ ' ' ~ p.couverts)|join(' · ') }}</p>
+                {% set plus_grand = max(production.parEtablissement|map(e => e.couverts)) %}
+                <ul class="bars">
+                    {% for ligne in production.parEtablissement %}
+                        <li class="bar-row">
+                            <span>{{ ligne.etablissement.libelle }}</span>
+                            <span class="bar" aria-hidden="true"><i style="width: {{ (ligne.couverts / plus_grand * 100)|round(1) }}%"></i></span>
+                            <b>{{ ligne.couverts }}</b>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">{{ 'tableau_de_bord.production.vide'|trans }}</p>
+            {% endif %}
+        </section>
     </div>
 {% endblock %}

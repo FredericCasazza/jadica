@@ -220,6 +220,40 @@ class RepasRepository extends ServiceEntityRepository
     }
 
     /**
+     * Tableau de bord (F5.4, « Prochaines échéances ») : les repas publiés d'une période active (RG-19) dont la date
+     * limite tombe après maintenant et au plus tard à cette échéance, avec leur période et leurs établissements, par date
+     * limite. La fenêtre est courte (48 h) : la liste est bornée par les dates, sans limite SQL qui couperait les
+     * établissements joints.
+     *
+     * @return list<Repas>
+     */
+    public function trouverCloturesEntre(\DateTimeImmutable $maintenant, \DateTimeImmutable $jusqua): array
+    {
+        $fuseau = new \DateTimeZone(Kernel::FUSEAU);
+
+        /** @var list<Repas> $repas */
+        $repas = $this->createQueryBuilder('repas')
+            ->addSelect('periode', 'etablissement')
+            ->join('repas.periode', 'periode')
+            ->leftJoin('repas.etablissements', 'etablissement')
+            ->where('repas.publie = true')
+            ->andWhere('periode.actif = true')
+            ->andWhere('repas.dateLimite > :maintenant')
+            ->andWhere('repas.dateLimite <= :jusqua')
+            ->setParameter('maintenant', $maintenant->setTimezone($fuseau), Types::DATETIME_IMMUTABLE)
+            ->setParameter('jusqua', $jusqua->setTimezone($fuseau), Types::DATETIME_IMMUTABLE)
+            ->orderBy('repas.dateLimite')
+            ->addOrderBy('repas.date')
+            ->addOrderBy('periode.heureDebut')
+            ->addOrderBy('repas.id')
+            ->addOrderBy('etablissement.libelle')
+            ->getQuery()
+            ->getResult();
+
+        return $repas;
+    }
+
+    /**
      * Menus du client (F4.2, décision : « Semaine suivante » tant qu'il reste un menu plus loin) : un repas publié d'une
      * période active (RG-19), proposé à cet établissement, a-t-il lieu après cette date ?
      */

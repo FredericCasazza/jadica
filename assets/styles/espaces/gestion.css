@@ -728,6 +728,131 @@ turbo-frame:empty { display: none; }
 }
 
 /*
+ * Tableau de bord (F5.4) : maquette .kpis, .dash, .fig, .ech, .bars ; indicateurs en liens ; graphique SVG du serveur
+ * (GraphiqueSemaines), une couleur par période (.serie-0 à 3), semaine en cours sur fond marqué.
+ */
+.kpis {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--r2);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.kpi {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 18px 20px;
+    border-left: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+
+    &:first-child { border-left: 0; }
+    &:is(a) { transition: background .15s; }
+    &:is(a):hover { background: var(--paper2); }
+    &:is(a):focus-visible { outline-offset: -3px; }
+    &.accent .k-v { color: var(--terra); }
+}
+
+.k-l { font-size: 13.5px; color: var(--ink2); font-weight: 600; }
+.k-v { font: 600 34px/1.1 var(--serif); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.k-v small { font-size: 18px; color: var(--muted); font-weight: 500; }
+.k-s { font-size: 13px; color: var(--muted); }
+
+.dash {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+
+    & .chart-panel { grid-row: span 2; }
+}
+
+.fig {
+    margin: 0 0 8px;
+
+    & > svg { display: block; width: 100%; height: auto; overflow: visible; }
+    & .grid { stroke: var(--line); stroke-width: 1; }
+    & .ax { fill: var(--muted); font-size: 12.5px; font-family: var(--sans); }
+    & .ax.strong { fill: var(--ochre); font-weight: 700; }
+    & .val { fill: var(--ochre); font-size: 14px; font-weight: 700; font-family: var(--sans); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+    & .fond-en-cours { fill: var(--ochre-soft); }
+}
+
+.serie-0 { fill: var(--accent); background: var(--accent); }
+.serie-1 { fill: var(--sage); background: var(--sage); }
+.serie-2 { fill: var(--ochre); background: var(--ochre); }
+.serie-3 { fill: var(--muted); background: var(--muted); }
+
+.ech {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+
+    & li { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+    & li:first-child { border-top: 0; padding-top: 0; }
+    & li > div { flex: 1; min-width: 0; }
+    & small { display: block; color: var(--muted); font-size: 13px; }
+    & .tlink { display: inline-flex; margin-top: 4px; font-size: 13.5px; }
+    & li.e-hot .ech-t { color: var(--terra); }
+    & li.e-warn .ech-t { color: var(--ochre); }
+}
+
+.ech-t { width: 78px; flex: none; font-size: 13px; font-weight: 700; color: var(--ink2); padding-top: 2px; }
+
+.kitchen .big-n { margin-bottom: 6px; }
+
+.bars {
+    list-style: none;
+    padding: 0;
+    margin: 14px 0 0;
+    display: grid;
+    gap: 8px;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3em;
+    gap: 10px;
+    align-items: center;
+    font-size: 14px;
+
+    & span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & b { text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+.bar {
+    display: block;
+    height: 10px;
+    background: var(--paper2);
+    border-radius: 5px;
+    overflow: hidden;
+
+    & i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+}
+
+@media (max-width: 1000px) {
+    .dash { grid-template-columns: minmax(0, 1fr); }
+    .dash .chart-panel { grid-row: auto; }
+}
+
+@media (max-width: 760px) {
+    .kpis { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi { padding: 14px; }
+    .kpi:nth-child(odd) { border-left: 0; }
+    .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .k-v { font-size: 28px; }
+    .fig .ax { font-size: 24px; }
+    .fig .val { font-size: 24px; }
+    .fig .ax.impaire { display: none; }
+}
+
+/*
  * Impression (F5.3) : synthèse de production, bons de cuisine et listes nominatives (section.prod), en noir sur blanc
  * (thème clair imposé), sans barre latérale, en-tête, onglets, filtres ni boutons ; un bon par page, en-tête des
  * tableaux répété, lignes jamais coupées. Les cartes mobiles (.stack) restent des tableaux (etats.css).

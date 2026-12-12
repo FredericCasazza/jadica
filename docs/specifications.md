@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F5.3** : Impression et exports |
-| Fonctionnalité suivante, **à réaliser** | **F5.4** : Tableau de bord |
+| Dernière fonctionnalité terminée, **à vérifier** | **F5.4** : Tableau de bord |
+| Fonctionnalité suivante, **à réaliser** | **F6.1** : Paramètres |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -889,13 +889,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F5.3) : (1) le CSV de la liste des commandes reprend la liste affichée (semaine, recherche, période, établissement, statut), toutes les pages, avec une colonne Statut ; RG-11 vaut pour la synthèse, son impression et ses exports (RG-11 précisée) ; (2) PDF pour la synthèse seulement ; (3) police DejaVu livrée avec dompdf (Fraunces et Instrument Sans, en woff2 variables, ne sont pas lues par dompdf) ; (4) CSV de la synthèse : quantités, puis liste nominative dans le même fichier.
 - **Fait aussi** (validé à l'analyse) : accès chefs et administrateurs (`GestionVoter::ACCES`) ; `dompdf/dompdf` 3.1 (ressources distantes, PHP et JavaScript désactivés) ; service `Export\Csv` (cellules qui commencent par `=`, `+`, `-`, `@`, tabulation ou retour chariot précédées d'une apostrophe : injection de formule) ; `Export\ExportCommandes` (`ListeCommandes::toutes()`, `CommandeRepository::rechercherToutesPourLaGestion()`, une requête sans N+1) ; `Export\ExportProduction` (données de `SyntheseProduction::construire()`, gabarit `gestion/production/pdf.html.twig`) ; noms de fichiers `commandes-2026-S51.csv`, `production-2026-12-17.csv` et `.pdf` ; feuille `@media print` dans `gestion.css` (thème clair, sans barre latérale, en-tête, onglets, filtres ni boutons, un bon par page) et cartes mobiles `.stack` limitées à l'écran ; bouton « Imprimer » (contrôleur Stimulus `impression`), liens « PDF » et « CSV » de la synthèse, « Exporter » de la liste, avec les filtres de la page, seulement s'il y a quelque chose à exporter ; icône `printer` ; pas de migration.
 
-#### F5.4 ⬜ Tableau de bord
+#### F5.4 ✅ Tableau de bord
 
 - **Dépend de** : F5.3
 - **URL** : `/gestion`
 - **Écran maquette** : `#gestion-accueil` (sans contrats ni validation)
 - **Description** : titre chiffré (« N repas commandés cette semaine ») ; indicateurs : commandes validées aujourd'hui, brouillons non validés dont la clôture approche, demandes client en attente, menus publiés / brouillons de la semaine suivante ; graphique des repas servis par semaine (12 dernières semaines, par période) ; « Prochaines échéances » (clôtures à venir avec nombre de commandes) ; production du jour.
-- **Critères** : [ ] chaque indicateur mène à la liste correspondante ; [ ] graphique en SVG généré côté serveur ou en JS sans dépendance externe.
+- **Critères** : [x] chaque indicateur mène à la liste correspondante (couverts : synthèse du jour ; brouillons : liste des commandes, statut « Brouillons », semaine du premier ; demandes : `/gestion/demandes` ; menus : planning de la semaine suivante ; échéances : liste des commandes de la semaine et de la période) ; [x] graphique en SVG généré côté serveur (composant `GraphiqueSemaines`, sans JavaScript), avec un tableau masqué des mêmes valeurs pour les lecteurs d'écran.
+- **Décisions** (responsable du projet, analyse de F5.4) : (1) « Repas commandés cette semaine » : commandes validées des repas du lundi au dimanche (RG-11), repas à venir compris ; (2) l'indicateur « commandes validées aujourd'hui » devient « Couverts aujourd'hui » (couverts de la synthèse du jour, lien vers elle), la liste ne sachant pas filtrer sur la date de validation ; (3) « clôture approche » : date limite dans les 24 h (`TableauDeBord::CLOTURE_PROCHE`) ; (4) le chef ne voit pas l'indicateur des demandes, voit celui des menus sans lien, et n'a pas le bouton « Menus » (§5) ; (5) graphique : 11 semaines passées et la semaine en cours (ses commandes validées à venir comprises), « servi » = validé ; (6) une couleur par période active, plus les périodes suspendues qui ont des repas servis dans ces 12 semaines (l'historique ne dépend donc pas de l'état actuel de la période) ; (7) échéances : les 5 premières clôtures de repas publiés dans les 48 h, urgentes à moins de 6 h, et pour l'administrateur une ligne « N menus en brouillon la semaine prochaine » ; (8) pas de recherche globale dans l'en-tête (point ouvert du §13 laissé ouvert).
+- **Fait aussi** (validé à l'analyse) : accès chefs et administrateurs (`GestionVoter::ACCES`) ; service `TableauDeBord` (heure de Paris, une requête par bloc, sans N+1 : test du nombre de requêtes) ; `CommandeRepository::compterValideesParJourEtPeriode()` (titre, sous-titre et graphique en une requête), `compterBrouillonsAvantCloture()`, `compterParRepas()` ; `RepasRepository::trouverCloturesEntre()` ; `DemandeClientRepository::compterEnAttente()`, `RepasRepository::compterEntre()` et `SyntheseProduction::construire()` réutilisés ; commandes d'un menu retiré écartées (décision de F5.2 : repas dépublié ou retiré à l'établissement de la commande ; période suspendue aussi, sauf pour l'historique, décision 6) ; sous-titre « Semaine du … au … · N repas servis la semaine dernière » ; boutons « Menus » (administrateurs) et « Commandes » ; production du jour : couverts, détail par période, barres par établissement de la commande (RG-6), lien « Fiche de production » ; états vides (« Rien d'urgent », « Aucune commande validée pour aujourd'hui. ») ; styles `.kpis`, `.dash`, `.fig`, `.serie-0` à `3`, `.ech`, `.bars` dans `gestion.css` ; sur mobile, indicateurs sur deux colonnes, une semaine sur deux sans libellé ; non repris de la maquette : contrats, « Commandes à valider », « Établissements actifs », « Plats les plus choisis » ; pas de migration.
 
 ### Lot L6 : paramètres et mise en production
 
@@ -972,7 +974,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | --- | --- |
 | F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
 | F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
-| F5.4 | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 (décision de l'analyse : la recherche de la liste des commandes suffit pour l'instant) ; à revoir avec le tableau de bord. |
+| Hors lot | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 ni en F5.4 (décisions des analyses : la recherche de la liste des commandes suffit pour l'instant) ; laissée ouverte, à développer seulement si le responsable du projet le demande. |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
 | F6.4 | Le libellé des catégories de plats est unique depuis F3.3 (sans tenir compte des majuscules ni des accents) et leur limite de choix va de 0 à 10 : vérifier que l'ancienne table `dish_category` n'a ni doublon de libellé ni `dish_limit` supérieur à 10, sinon décider comment les reprendre à l'import. |
@@ -997,6 +999,23 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-12 · F5.4 Tableau de bord · Claude
+
+- **Réalisé** :
+  - `Gestion\AccueilController` : `GET /gestion` remplace la page provisoire ; accès `GestionVoter::ACCES`.
+  - Service `TableauDeBord` : titre et sous-titre, quatre indicateurs, graphique des 12 semaines, prochaines échéances, production du jour. Requêtes `CommandeRepository::compterValideesParJourEtPeriode()`, `compterBrouillonsAvantCloture()`, `compterParRepas()` (conditions partagées `MENU_PROPOSE` et `MENU_EN_PLACE`), `RepasRepository::trouverCloturesEntre()`.
+  - Composant Twig `GraphiqueSemaines` (SVG calculé par le serveur : échelle « ronde », barres empilées par période, semaine en cours marquée, tableau masqué pour les lecteurs d'écran).
+  - Gabarit `gestion/accueil.html.twig` ; styles du tableau de bord dans `gestion.css` ; traductions `tableau_de_bord.*` (les clés `gestion.provisoire`, `gestion.vide_*` de la page provisoire sont retirées).
+- **Revue de F5.3** : voir l'entrée « Revue de F5.3 » ci-dessous (commit 1ee5022) : conforme, un test ajouté.
+- **Critères** : remplis et testés (voir F5.4 au §12). Pas de migration.
+- **Tests** : unitaires (`GraphiqueSemainesTest` : échelle de 0 à 1 234 repas, graduations aux bornes, barres empilées dans l'ordre des périodes, coordonnées, semaine en cours, couleurs au-delà de quatre périodes) ; intégration (`TableauDeBordTest` : titre, sous-titre et 12 semaines (bornes : le dimanche hors fenêtre exclu, le premier lundi compris ; brouillons, annulées, menu dépublié, autre établissement exclus ; période suspendue gardée dans l'historique, suspendue sans repas écartée), tableau vide, brouillons dans les 24 h (24 h tout juste compris, déjà clos, au-delà, menu dépublié exclus), échéances (ordre, minutes, urgente, comptes, annulée exclue, 48 h, non publié, période suspendue, limite de 5), menus de la semaine suivante (bornes du lundi et du dimanche), demandes en attente (refusée exclue), production par période et par établissement) ; fonctionnels (`GestionTableauDeBordTest` : accès (anonyme, client, chef, administrateur), liens et textes des quatre indicateurs et des boutons, chef sans demandes ni liens vers les menus, graphique (SVG caché aux lecteurs d'écran, barres, valeur et libellé de la semaine en cours, légende, tableau des valeurs, aucun script), échéance urgente et son lien filtré, production, états vides, même nombre de requêtes avec peu ou beaucoup de données). `composer qualite` vert (899 tests).
+- **Vérifié dans le navigateur** (administrateur de test supprimé ensuite ; les données déjà en base n'ont pas été touchées) : ordinateur en thème sombre, mobile en thème clair (indicateurs sur deux colonnes, graphique lisible, échéances et production). Corrigé pendant la vérification : titres d'échéance raccourcis et lien sous le texte (colonne étroite), libellés du graphique agrandis sur mobile, libellés collés sans espace dans la légende, les barres et le tableau.
+- **Décisions prises** : voir F5.4 au §12 (huit décisions validées par le responsable du projet). Faute de précision : l'historique (titre, graphique) garde les commandes d'une période suspendue après coup, mais écarte celles d'un repas dépublié ou retiré à l'établissement ; la production du jour reprend la synthèse (F5.2), qui écarte aussi la période suspendue.
+- **Points d'attention pour la suite** :
+  - F6.1 : la page `/gestion/parametres` aura sa place dans la barre latérale (`GestionVoter::PARAMETRES`, administrateurs seulement).
+  - Le titre de la page compte les commandes validées de la semaine entière, repas à venir compris : il augmente au fil des validations.
+  - En vérification dans le navigateur, attendre la réponse de la connexion avant d'ouvrir une autre page : sinon la session est perdue (identifiant de session régénéré à la connexion).
 
 ### 2026-12-12 · Revue de F5.3 Impression et exports · Claude
 

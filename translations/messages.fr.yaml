@@ -96,9 +96,6 @@ gestion:
     espace_client: Espace client
     deconnexion: Déconnexion
     en_attente: en attente
-    provisoire: Le tableau de bord arrivera ici.
-    vide_titre: Rien à afficher pour l'instant
-    vide_texte: Les commandes, la production et les chiffres de la semaine apparaîtront sur cette page.
     groupe:
         pilotage: Pilotage
         activite: Activité
@@ -113,6 +110,50 @@ gestion:
         plats: Plats
         utilisateurs: Utilisateurs
         demandes: Demandes
+
+tableau_de_bord:
+    titre: "{0} Aucun repas commandé cette semaine|{1} 1 repas commandé cette semaine|]1,Inf[ %count% repas commandés cette semaine"
+    sous_titre: "{0} %semaine% · aucun repas servi la semaine dernière|{1} %semaine% · 1 repas servi la semaine dernière|]1,Inf[ %semaine% · %count% repas servis la semaine dernière"
+    semaine_du: Semaine du %du% au %au%
+    kpi:
+        couverts: Couverts aujourd'hui
+        couverts_detail: toutes périodes confondues
+        brouillons: Brouillons à valider
+        brouillons_detail: clôture dans moins de %heures% h
+        demandes: Demandes client
+        demandes_detail: en attente de traitement
+        menus: Menus publiés
+        menus_detail: "{0} semaine prochaine, aucun brouillon|{1} semaine prochaine, 1 brouillon|]1,Inf[ semaine prochaine, %count% brouillons"
+    graphique:
+        titre: Repas servis par semaine
+        note: Commandes validées des %count% dernières semaines, par période ; la semaine en cours compte aussi ses repas à venir.
+        semaine: Semaine
+        total: Total
+        cette_semaine: Cette sem.
+        cette_semaine_long: Semaine en cours
+        semaine_du: Semaine du %date%
+    echeances:
+        titre: Prochaines échéances
+        minutes: "{0,1} dans 1 min|]1,Inf[ dans %count% min"
+        heures: "{1} dans 1 h|]1,Inf[ dans %count% h"
+        cloture: '%periode% du %jour%'
+        validees: "{0} aucune commande validée|{1} 1 commande validée|]1,Inf[ %count% commandes validées"
+        brouillons: "{0} aucun brouillon|{1} 1 brouillon|]1,Inf[ %count% brouillons"
+        a: clôture %heure%
+        commandes: Voir les commandes
+        commandes_precision: du %periode% du %jour%
+        vide_titre: Rien d'urgent
+        vide_texte: Aucune clôture dans les %count% prochaines heures.
+        semaine_prochaine: Sem. proch.
+        menus_brouillons: "{1} 1 menu en brouillon la semaine prochaine|]1,Inf[ %count% menus en brouillon la semaine prochaine"
+        menus_a_publier: À publier pour que les convives puissent commander.
+        ouvrir: Ouvrir
+        ouvrir_precision: le planning de la semaine prochaine
+    production:
+        titre: Production du jour
+        fiche: Fiche de production
+        etablissements: "{1} 1 établissement|]1,Inf[ %count% établissements"
+        vide: Aucune commande validée pour aujourd'hui.
 
 role:
     utilisateur: Utilisateur

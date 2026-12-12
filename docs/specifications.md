@@ -1000,6 +1000,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-12 · Revue de F6.2 Purge des commandes · Claude
+
+- **Conforme** : description, deux critères et trois décisions de F6.2 réalisés ; RG-18 respectée (durée 0 : aucune requête ; tous statuts ; repas conservés) ; suppressions en une requête `DELETE` chacune, sans rien charger (D-8), dans une transaction ; premier jour conservé calculé à minuit heure de Paris, cohérent avec les dates enregistrées en base (fuseau par défaut `Europe/Paris`) ; paramètre de configuration documenté ; tâche planifiée décrite dans `docs/deploiement.md` (§8). Rien hors périmètre, pas de migration. `composer qualite` vert (un premier passage avait échoué sur trois tests sans rapport, à cause de la reconstruction simultanée du cache de test par les processus parallèles après le redémarrage des conteneurs ; vert au second passage).
+- **Vérifié à la main** : `jadica:commandes:purger --simulation` sur la base de développement (aucune donnée à purger, rien supprimé).
+- **Défauts trouvés** : aucun dans le code.
+- **Test manquant ajouté** : `PurgerCommandesCommandTest::testAvecUneDureeDeZeroLaCommandeAnnonceQueRienNEstSupprime()` (le message de la commande pour une conservation illimitée, en simulation et en purge, n'était pas testé).
+
 ### 2026-12-12 · F6.2 Purge des commandes · Claude
 
 - **Réalisé** :

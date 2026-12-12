@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Command;
 
+use App\Command\PurgerCommandesCommand;
+use App\Repository\CommandeRepository;
+use App\Repository\NotificationRepository;
+use App\Service\PurgeCommandes;
 use App\Tests\Factory\CommandeFactory;
 use App\Tests\Factory\NotificationFactory;
 use App\Tests\Factory\RepasFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -61,6 +67,29 @@ final class PurgerCommandesCommandTest extends KernelTestCase
 
         $this->commande->execute([]);
         self::assertStringContainsString(': 0 commande(s) et 0 notification(s) supprimées.', $this->sortie(), 'Relancée, elle ne trouve plus rien.');
+    }
+
+    public function testAvecUneDureeDeZeroLaCommandeAnnonceQueRienNEstSupprime(): void
+    {
+        $purge = new PurgeCommandes(
+            self::getContainer()->get(CommandeRepository::class),
+            self::getContainer()->get(NotificationRepository::class),
+            self::getContainer()->get(EntityManagerInterface::class),
+            self::getContainer()->get(ClockInterface::class),
+            PurgeCommandes::JAMAIS,
+        );
+        $application = new Application(self::$kernel ?? self::bootKernel());
+        $application->addCommand(new PurgerCommandesCommand($purge));
+        $commande = new CommandTester($application->find('jadica:commandes:purger'));
+
+        foreach ([['--simulation' => true], []] as $options) {
+            $commande->execute($options);
+
+            self::assertSame(Command::SUCCESS, $commande->getStatusCode());
+            self::assertStringContainsString('Conservation illimitée (durée 0) : rien n\'est supprimé.', $commande->getDisplay());
+        }
+        self::assertSame(3, CommandeFactory::count());
+        self::assertSame(2, NotificationFactory::count());
     }
 
     /** Sortie sur une seule ligne : SymfonyStyle coupe les longs messages. */

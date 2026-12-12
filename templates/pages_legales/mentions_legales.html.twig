@@ -1,0 +1,29 @@
+{# Mentions légales (F6.3) : éditeur, directeur de la publication, hébergeur. #}
+{% extends 'pages_legales/_gabarit.html.twig' %}
+
+{% set cle = 'mentions_legales' %}
+
+{% block texte %}
+    <section>
+        <h2>{{ 'mentions_legales.editeur.titre'|trans }}</h2>
+        <p>{{ 'mentions_legales.editeur.texte'|trans }}</p>
+        <p>{{ 'mentions_legales.editeur.siege'|trans }}</p>
+        <p>{{ 'mentions_legales.editeur.contact'|trans }}</p>
+    </section>
+    <section>
+        <h2>{{ 'mentions_legales.directeur.titre'|trans }}</h2>
+        <p>{{ 'mentions_legales.directeur.texte'|trans }}</p>
+    </section>
+    <section>
+        <h2>{{ 'mentions_legales.hebergeur.titre'|trans }}</h2>
+        <p>{{ 'mentions_legales.hebergeur.texte'|trans }}</p>
+    </section>
+    <section>
+        <h2>{{ 'donnees_personnelles.titre'|trans }}</h2>
+        <p>{{ 'mentions_legales.donnees.texte'|trans }} <a href="{{ path('donnees_personnelles') }}">{{ 'donnees_personnelles.titre'|trans }}</a>.</p>
+    </section>
+    <section>
+        <h2>{{ 'mentions_legales.propriete.titre'|trans }}</h2>
+        <p>{{ 'mentions_legales.propriete.texte'|trans }}</p>
+    </section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{#
+    Gabarit des pages légales (F6.3). Pages publiques et autonomes, sur le modèle des pages d'erreur : logo, texte en
+    colonne, retour à l'accueil (connecté) ou à la connexion (visiteur). Pas de messages flash : ils ouvriraient une
+    session pour un visiteur. Les pages filles définissent « cle » (<cle>.titre) et le bloc « texte ».
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ (cle ~ '.titre')|trans }} · {{ parent() }}{% endblock %}
+{% block classe_body %}is-legal{% endblock %}
+{% block toasts %}{% endblock %}
+
+{% block body %}
+    <a class="skip" href="#page">{{ 'commun.aller_au_contenu'|trans }}</a>
+    <header class="legal-top">
+        <a href="{{ path('accueil') }}" class="brand"><twig:Logo /><span class="sr-only">{{ 'navigation.accueil'|trans }}</span></a>
+        {{ include('pages_legales/_liens.html.twig') }}
+    </header>
+    <main id="page" class="legal" tabindex="-1">
+        <article class="panel legal-texte">
+            <h1>{{ (cle ~ '.titre')|trans }}</h1>
+            {% block texte %}{% endblock %}
+        </article>
+        <p class="legal-retour">
+            {% if app.user %}
+                <twig:Lien href="{{ path('accueil') }}" variante="ghost">{{ 'pages_legales.retour_accueil'|trans }}</twig:Lien>
+            {% else %}
+                <twig:Lien href="{{ path('connexion') }}" variante="ghost">{{ 'pages_legales.retour_connexion'|trans }}</twig:Lien>
+            {% endif %}
+        </p>
+    </main>
+{% endblock %}

@@ -1,0 +1,7 @@
+{# Liens vers les pages légales (F6.3) : pied de page client, barre latérale gestion, connexion, pages légales. #}
+{% set route_courante = app.request.attributes.get('_route') %}
+<nav class="liens-legaux" aria-label="{{ 'pages_legales.liens'|trans }}">
+    {% for route in ['mentions_legales', 'donnees_personnelles'] %}
+        <a href="{{ path(route) }}"{% if route == route_courante %} aria-current="page"{% endif %}>{{ (route ~ '.titre')|trans }}</a>
+    {% endfor %}
+</nav>

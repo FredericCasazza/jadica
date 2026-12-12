@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F6.2** : Purge des commandes |
-| Fonctionnalité suivante, **à réaliser** | **F6.3** : Mentions légales et données personnelles |
+| Dernière fonctionnalité terminée, **à vérifier** | **F6.3** : Mentions légales et données personnelles |
+| Fonctionnalité suivante, **à réaliser** | **F6.4** : Import des données de l'ancienne application |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -913,12 +913,14 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F6.2) : (1) durée de conservation de 90 jours, comptés depuis la date du repas (le graphique du tableau de bord a besoin de 84 jours) ; (2) nom `jadica:commandes:purger`, comme `jadica:utilisateur:creer` (le renommage éventuel en `2ca:` reste à trancher en F6.5) ; (3) la même commande supprime les notifications, lues ou non, de plus de 90 jours (point ouvert du §13, résolu).
 - **Fait aussi** (validé à l'analyse) : paramètre `duree_conservation_commandes` (jours) dans `config/services.yaml` ; service `PurgeCommandes` (premier jour conservé = aujourd'hui à minuit, heure de Paris, moins la durée : le 12 décembre 2026, les commandes des repas d'avant le 13 septembre 2026 ; durée négative refusée ; deux suppressions dans une transaction) et résultat `BilanPurge` ; `CommandeRepository::compterDontLeRepasEstAvant()` et `supprimerDontLeRepasEstAvant()` (une requête `DELETE` avec sous-requête sur les repas, tous statuts, sans rien charger en mémoire : D-8 ; plats choisis supprimés par `ON DELETE CASCADE` ; repas conservés) ; `NotificationRepository::compterAvant()` et `supprimerAvant()` (tous destinataires) ; tâche planifiée décrite dans `docs/deploiement.md` (§8) ; pas de migration.
 
-#### F6.3 ⬜ Mentions légales et données personnelles
+#### F6.3 ✅ Mentions légales et données personnelles
 
 - **Dépend de** : F6.2
 - **URL** : `/mentions-legales`, `/donnees-personnelles`
-- **Description** : éditeur, hébergeur (OVH), données collectées, finalités, durées de conservation, droits des personnes ; aucun cookie autre que celui de session (pas de bandeau de consentement nécessaire).
-- **Critères** : [ ] liens présents dans le pied de page et sur la page de connexion.
+- **Description** : éditeur, hébergeur (OVH), données collectées, finalités, durées de conservation, droits des personnes ; aucun cookie autre que ceux strictement nécessaires (session et protection des formulaires contre la falsification : pas de bandeau de consentement nécessaire).
+- **Critères** : [x] liens présents dans le pied de page (client ; barre latérale en gestion) et sur la page de connexion.
+- **Décisions** (responsable du projet, analyse de F6.3) : (1) éditeur : 2CA Restauration, SAS au capital de 10 000 €, RCS Nice 840 937 247, siège 37 avenue Maréchal Foch, 06000 Nice (SIRET 840 937 247 00046) ; directeur de la publication : Christophe Casazza, dirigeant ; (2) pas encore d'adresse e-mail de contact : on écrit au siège (§13) ; (3) options de l'analyse acceptées : 2CA Restauration responsable du traitement, sans délégué à la protection des données ; hébergeur OVH SAS (Roubaix), données et e-mails en France ; base légale : consentement de l'inscription, consentement explicite pour le régime et les allergènes, facultatifs ; comptes et invitations conservés sans durée (dit tel quel, purge éventuelle au §13) ; journaux du serveur non mentionnés ; liens limités au critère, plus le lien du consentement ; texte du consentement relu.
+- **Fait aussi** (validé à l'analyse) : routes servies par le `TemplateController` de Symfony (`config/routes.yaml`), accès public (`security.yaml`) ; gabarit autonome `pages_legales/_gabarit.html.twig` sur le modèle des pages d'erreur (sans messages flash : aucune session ni aucun cookie pour un visiteur ; retour à l'accueil ou à la connexion) ; liens communs `pages_legales/_liens.html.twig` ; pied de page client désormais affiché sur mobile, réduit aux liens légaux ; `ConsentementType` (case obligatoire de l'inscription et de l'activation d'une invitation, libellé HTML avec lien vers « Données personnelles » dans un nouvel onglet) ; le thème des formulaires respecte `label_html` pour les cases à cocher.
 
 #### F6.4 ⬜ Import des données de l'ancienne application
 
@@ -971,8 +973,8 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 | Fonctionnalité | Question |
 | --- | --- |
-| F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
-| F6.3 | Durées de conservation à indiquer dans « Données personnelles » : commandes 90 jours après la date du repas, notifications 90 jours (F6.2). |
+| F6.5 | Adresse e-mail de contact de 2CA Restauration, inconnue en F6.3 : à ajouter avant la mise en production aux mentions légales (`mentions_legales.editeur.contact`) et aux droits des personnes (`donnees_personnelles.droits.demande`), qui renvoient pour l'instant au courrier au siège. Un téléphone peut aussi y figurer. |
+| Hors lot | Comptes inactifs et invitations utilisées ou expirées sont conservés sans limite de durée (ce que dit « Données personnelles », F6.3) : faut-il une purge, comme pour les commandes (F6.2) ? Si oui, mettre à jour la page. |
 | Hors lot | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 ni en F5.4 (décisions des analyses : la recherche de la liste des commandes suffit pour l'instant) ; laissée ouverte, à développer seulement si le responsable du projet le demande. |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
@@ -999,6 +1001,22 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-12 · F6.3 Mentions légales et données personnelles · Claude
+
+- **Réalisé** :
+  - Pages publiques `/mentions-legales` (éditeur, directeur de la publication, hébergeur, propriété intellectuelle) et `/donnees-personnelles` (responsable, données collectées, finalités et base légale, destinataires, durées de conservation, cookies, droits), textes dans `messages.fr.yaml` ; gabarit autonome sans session, styles `assets/styles/espaces/pages_legales.css`.
+  - Liens « Mentions légales · Données personnelles » dans le pied de page client (affiché aussi sur mobile, réduit à ces liens), sous la déconnexion de la barre latérale gestion et sous le formulaire de connexion.
+  - Consentement relu, avec lien vers « Données personnelles » (nouvel onglet, annoncé aux lecteurs d'écran) : `ConsentementType`, partagé par l'inscription et l'activation d'une invitation ; `label_html` pris en compte par le thème des cases à cocher.
+- **Revue de F6.2** : voir l'entrée « Revue de F6.2 » ci-dessous (commit 334b627) : conforme, un test ajouté.
+- **Critères** : rempli et testé (voir F6.3 au §12). Pas de migration.
+- **Tests** : `PagesLegalesTest` (pages ouvertes par un visiteur sans aucun cookie, lien courant marqué, retour à la connexion ou à l'accueil ; contenu : éditeur, SIREN, siège, directeur, hébergeur, durées de 90 jours et de 30 minutes, cookies, CNIL ; liens sur la connexion, dans le pied de page client et dans la barre latérale gestion) ; `InscriptionTest` et `ActivationInvitationTest` : texte et lien du consentement. `composer qualite` vert (935 tests).
+- **Vérifié à la main** : pages en clair et en sombre, sur ordinateur ; connexion et inscription ; « Mon compte » sur mobile (liens au-dessus de la barre d'onglets) ; barre latérale gestion en sombre (chef de test supprimé ensuite).
+- **Décisions prises** : voir F6.3 au §12. Faute de précision : le téléphone d'OVH (1007) figure avec son adresse ; « hébergées en France » et « e-mails envoyés par OVH » sont les options proposées à l'analyse et acceptées, à confirmer au déploiement si le prestataire SMTP change.
+- **Points d'attention pour la suite** :
+  - F6.5 : ajouter l'adresse e-mail de contact avant la mise en production (§13).
+  - Toute nouvelle donnée, durée ou tout nouveau cookie doit être reporté dans « Données personnelles » (gabarit commenté en ce sens).
+  - Dans la barre latérale gestion, les deux liens passent sur deux lignes (largeur de 244 px) : voulu, centrés.
 
 ### 2026-12-12 · Revue de F6.2 Purge des commandes · Claude
 

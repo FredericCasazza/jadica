@@ -53,6 +53,9 @@ final class ActivationInvitationTest extends WebTestCase
         self::assertSelectorExists('input[autocomplete="username"][readonly][value="'.self::EMAIL.'"]');
         self::assertSelectorExists('input[name="acceptation_invitation[motDePasse][first]"][autocomplete="new-password"]');
         self::assertSelectorExists('input[name="acceptation_invitation[consentement]"][type="checkbox"]');
+        // F6.3 : le consentement renvoie aux données personnelles, dans un nouvel onglet (le lien porte le jeton : la
+        // page n'envoie pas de référent).
+        self::assertSelectorTextSame('label[for="acceptation_invitation_consentement"] a[href="/donnees-personnelles"][target="_blank"]', 'Données personnelles (nouvel onglet)');
     }
 
     public function testLActivationCreeLeCompteEtConnecte(): void

@@ -59,6 +59,17 @@ final class InscriptionTest extends WebTestCase
         self::assertSelectorExists('input[name="inscription[motDePasse][first]"][autocomplete="new-password"]');
     }
 
+    public function testLeConsentementRenvoieAuxDonneesPersonnellesDansUnNouvelOnglet(): void
+    {
+        $this->navigateur->request('GET', '/inscription');
+
+        $libelle = 'label[for="inscription_consentement"]';
+        self::assertSelectorTextContains($libelle, 'J\'accepte que mes données (identité, e-mail, établissement, préférences alimentaires et commandes) soient utilisées');
+        self::assertSelectorTextSame($libelle.' a[href="/donnees-personnelles"][target="_blank"]', 'Données personnelles (nouvel onglet)');
+        self::assertSelectorTextSame($libelle.' a .sr-only', '(nouvel onglet)');
+        self::assertSelectorExists($libelle.' input#inscription_consentement[type="checkbox"][required]');
+    }
+
     public function testLInscriptionCreeLeCompteEtLaDemandePuisConnecteSurMonCompte(): void
     {
         $administrateur = UtilisateurFactory::new()->admin()->create();

@@ -339,7 +339,9 @@ inscription:
     etablissement: Établissement
     etablissement_aide: Celui dont vous dépendez pour vos repas.
     etablissement_choisir: Choisissez votre établissement
-    consentement: J'accepte que mes données (nom, e-mail, commandes) soient utilisées pour gérer mes réservations de repas.
+    # F6.3 : libellé en HTML (ConsentementType, label_html) ; %url% est l'adresse de la page Données personnelles. Le lien
+    # s'ouvre dans un nouvel onglet pour ne pas perdre le formulaire en cours.
+    consentement: 'J''accepte que mes données (identité, e-mail, établissement, préférences alimentaires et commandes) soient utilisées pour gérer mes réservations de repas, comme le décrit la page <a href="%url%" target="_blank">Données personnelles<span class="sr-only"> (nouvel onglet)</span></a>.'
     bouton: Créer mon compte
     deja_un_compte: Déjà un compte ?
     se_connecter: Se connecter
@@ -1305,3 +1307,71 @@ semaine:
     aller_a: Aller à la semaine du
     afficher: Afficher
     aide: La semaine s'affiche dès qu'un jour est choisi.
+
+# F6.3 : pages légales. Coordonnées de l'éditeur données par le responsable du projet ; pas encore d'adresse e-mail de
+# contact (§13) : on écrit au siège.
+pages_legales:
+    liens: Informations légales
+    retour_accueil: Retour à l'accueil
+    retour_connexion: Retour à la connexion
+
+mentions_legales:
+    titre: Mentions légales
+    editeur:
+        titre: Éditeur
+        texte: 2CA Restauration, société par actions simplifiée au capital de 10 000 €, immatriculée au registre du commerce et des sociétés de Nice sous le numéro 840 937 247 (SIRET du siège 840 937 247 00046).
+        siege: "Siège : 37 avenue Maréchal Foch, 06000 Nice."
+        contact: "Contact : par courrier, à l'adresse du siège."
+    directeur:
+        titre: Directeur de la publication
+        texte: Christophe Casazza, dirigeant de 2CA Restauration.
+    hebergeur:
+        titre: Hébergeur
+        texte: "OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Téléphone : 1007."
+    donnees:
+        texte: L'utilisation de vos données personnelles est décrite à la page
+    propriete:
+        titre: Propriété intellectuelle
+        texte: Les textes, les illustrations et la présentation de ce site appartiennent à 2CA Restauration ; leur reproduction sans autorisation est interdite. Les polices Fraunces et Instrument Sans sont utilisées sous licence SIL Open Font License.
+
+donnees_personnelles:
+    titre: Données personnelles
+    intro: 2CA est l'outil de réservation de repas de 2CA Restauration. Cette page indique quelles données il utilise, pourquoi, pendant combien de temps, et comment exercer vos droits.
+    responsable:
+        titre: Responsable du traitement
+        texte: 2CA Restauration, 37 avenue Maréchal Foch, 06000 Nice. Voir aussi les
+    donnees:
+        titre: Données collectées
+        identite: "Votre identité : prénom, nom et adresse e-mail, que vous indiquez à l'inscription ou que l'administrateur qui vous invite saisit."
+        mot_de_passe: Votre mot de passe, enregistré sous une forme transformée et irréversible (hachage) que personne ne peut relire.
+        etablissement: Votre établissement, votre rôle et vos demandes d'accès à un établissement.
+        preferences: "Votre régime alimentaire et les allergènes à signaler, seulement si vous choisissez de les indiquer dans « Mon compte » : ces informations, facultatives, peuvent révéler des données de santé."
+        commandes: "Vos commandes : repas, plats choisis, remarque pour la cuisine, dates de validation et d'annulation."
+        activite: La date de création de votre compte, celle de votre dernière connexion et les notifications reçues dans l'application.
+    finalites:
+        titre: Finalités et base légale
+        usage: "Ces données servent uniquement à gérer votre compte et vos réservations de repas : afficher les menus de votre établissement, enregistrer vos commandes, préparer les repas en cuisine et vous envoyer les e-mails du service (récapitulatif de commande, réinitialisation du mot de passe, réponse à une demande d'accès)."
+        base_legale: "Elles sont traitées avec le consentement que vous donnez en créant votre compte. Le régime et les allergènes reposent sur votre consentement explicite : vous le retirez à tout moment en les effaçant dans « Mon compte »."
+        jamais: Vos données ne sont ni vendues, ni cédées, ni utilisées à des fins publicitaires.
+    destinataires:
+        titre: Qui voit vos données
+        cuisine: Les chefs cuisiniers et les administrateurs de 2CA Restauration voient votre nom, votre établissement et vos commandes, pour préparer les repas ; les administrateurs gèrent les comptes.
+        preferences: Votre régime et vos allergènes servent seulement à vous avertir lorsqu'un plat contient un allergène que vous avez signalé ; ils ne sont montrés qu'à vous.
+        hebergeur: L'application et sa base de données sont hébergées en France par OVH, qui envoie aussi ses e-mails (voir les mentions légales).
+    durees:
+        titre: Durées de conservation
+        compte: "Votre compte, vos demandes d'accès et vos notifications : jusqu'à la suppression du compte, par vous-même dans « Mon compte » ou par un administrateur. Supprimer le compte efface aussi vos commandes."
+        commandes: "Vos commandes : 90 jours après la date du repas."
+        notifications: "Les notifications : 90 jours."
+        liens: "Le lien de réinitialisation du mot de passe : 2 jours, et il ne sert qu'une fois. Le lien d'une invitation : 7 jours, une seule fois."
+        invitations: "Les invitations (prénom, nom et e-mail de la personne invitée) : conservées par l'application après leur utilisation ou leur expiration."
+        session: "La session de connexion : elle prend fin après 30 minutes sans activité."
+    cookies:
+        titre: Cookies
+        necessaires: "2CA n'utilise que des cookies indispensables à son fonctionnement : le cookie de session, qui vous garde connecté, et un cookie qui protège les formulaires contre la falsification. Dans l'espace gestion, le navigateur retient aussi, le temps de recharger la page, le dernier bouton « Monter » ou « Descendre » utilisé."
+        aucun_suivi: Aucun cookie de mesure d'audience ni de publicité, aucun service tiers (les polices de caractères sont servies par 2CA) ; aucun consentement n'est donc demandé.
+    droits:
+        titre: Vos droits
+        mon_compte: Vous consultez et corrigez vos données dans « Mon compte », où vous pouvez aussi supprimer votre compte.
+        demande: Vous pouvez également demander l'accès à vos données, leur rectification, leur effacement, la limitation de leur traitement ou leur portabilité, et vous opposer à leur traitement, en écrivant à 2CA Restauration, 37 avenue Maréchal Foch, 06000 Nice.
+        cnil: Si vous estimez, après nous avoir contactés, que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL (cnil.fr).

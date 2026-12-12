@@ -9,3 +9,19 @@
 
 controllers:
     resource: routing.controllers
+
+# F6.3 : pages légales, sans logique : servies par le TemplateController de Symfony, accessibles sans connexion
+# (security.yaml).
+mentions_legales:
+    path: /mentions-legales
+    controller: Symfony\Bundle\FrameworkBundle\Controller\TemplateController
+    methods: [GET]
+    defaults:
+        template: pages_legales/mentions_legales.html.twig
+
+donnees_personnelles:
+    path: /donnees-personnelles
+    controller: Symfony\Bundle\FrameworkBundle\Controller\TemplateController
+    methods: [GET]
+    defaults:
+        template: pages_legales/donnees_personnelles.html.twig

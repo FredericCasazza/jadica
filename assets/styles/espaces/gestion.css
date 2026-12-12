@@ -101,6 +101,9 @@
     }
 }
 
+/* F6.3 : liens légaux sous la déconnexion. */
+.g-side .liens-legaux { justify-content: center; padding: 12px 6px 0; font-size: 12.5px; }
+
 .g-top {
     position: sticky;
     top: 0;

@@ -66,6 +66,7 @@
 
     <footer class="c-foot">
         <twig:Logo />
-        <span>{{ 'pied.contact'|trans }}</span>
+        <span class="c-foot-contact">{{ 'pied.contact'|trans }}</span>
+        {{ include('pages_legales/_liens.html.twig') }}
     </footer>
 {% endblock %}

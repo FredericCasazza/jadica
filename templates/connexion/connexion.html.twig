@@ -27,6 +27,7 @@
                 <p class="login-alt small muted center">
                     {{ 'connexion.pas_de_compte'|trans }} <a href="{{ path('inscription') }}">{{ 'connexion.demander_acces'|trans }}</a> {{ 'connexion.a_votre_etablissement'|trans }}
                 </p>
+                {{ include('pages_legales/_liens.html.twig') }}
             </form>
         </section>
     </main>

@@ -1,0 +1,55 @@
+{#
+    Données personnelles (F6.3) : responsable, données, finalités et base légale, destinataires, durées de conservation
+    (RG-18 : 90 jours, F6.2), cookies, droits. Tenir cette page à jour à chaque nouvelle donnée ou durée.
+#}
+{% extends 'pages_legales/_gabarit.html.twig' %}
+
+{% set cle = 'donnees_personnelles' %}
+
+{% block texte %}
+    <p class="legal-intro">{{ 'donnees_personnelles.intro'|trans }}</p>
+    <section>
+        <h2>{{ 'donnees_personnelles.responsable.titre'|trans }}</h2>
+        <p>{{ 'donnees_personnelles.responsable.texte'|trans }} <a href="{{ path('mentions_legales') }}">{{ 'mentions_legales.titre'|trans }}</a>.</p>
+    </section>
+    <section>
+        <h2>{{ 'donnees_personnelles.donnees.titre'|trans }}</h2>
+        <ul>
+            {% for element in ['identite', 'mot_de_passe', 'etablissement', 'preferences', 'commandes', 'activite'] %}
+                <li>{{ ('donnees_personnelles.donnees.' ~ element)|trans }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    <section>
+        <h2>{{ 'donnees_personnelles.finalites.titre'|trans }}</h2>
+        {% for paragraphe in ['usage', 'base_legale', 'jamais'] %}
+            <p>{{ ('donnees_personnelles.finalites.' ~ paragraphe)|trans }}</p>
+        {% endfor %}
+    </section>
+    <section>
+        <h2>{{ 'donnees_personnelles.destinataires.titre'|trans }}</h2>
+        {% for paragraphe in ['cuisine', 'preferences', 'hebergeur'] %}
+            <p>{{ ('donnees_personnelles.destinataires.' ~ paragraphe)|trans }}</p>
+        {% endfor %}
+    </section>
+    <section>
+        <h2>{{ 'donnees_personnelles.durees.titre'|trans }}</h2>
+        <ul>
+            {% for element in ['compte', 'commandes', 'notifications', 'liens', 'invitations', 'session'] %}
+                <li>{{ ('donnees_personnelles.durees.' ~ element)|trans }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    <section>
+        <h2>{{ 'donnees_personnelles.cookies.titre'|trans }}</h2>
+        {% for paragraphe in ['necessaires', 'aucun_suivi'] %}
+            <p>{{ ('donnees_personnelles.cookies.' ~ paragraphe)|trans }}</p>
+        {% endfor %}
+    </section>
+    <section>
+        <h2>{{ 'donnees_personnelles.droits.titre'|trans }}</h2>
+        {% for paragraphe in ['mon_compte', 'demande', 'cnil'] %}
+            <p>{{ ('donnees_personnelles.droits.' ~ paragraphe)|trans }}</p>
+        {% endfor %}
+    </section>
+{% endblock %}

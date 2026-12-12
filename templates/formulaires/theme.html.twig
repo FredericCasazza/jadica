@@ -46,7 +46,8 @@
     <div{% with {attr: row_attr|merge({class: ('field ' ~ (row_attr.class ?? ''))|trim})} %}{{ block('attributes') }}{% endwith %}>
         <label class="check" for="{{ id }}">
             {{- form_widget(form, errors|length > 0 ? {attr: attr|merge({'aria-invalid': 'true'})} : {}) -}}
-            <span>{{ label is not same as(false) ? (label is empty ? name|humanize : label|trans(label_translation_parameters, translation_domain)) }}</span>
+            {%- set texte = label is not same as(false) ? (label is empty ? name|humanize : label|trans(label_translation_parameters, translation_domain)) -%}
+            <span>{{ label_html ? texte|raw : texte }}</span>
         </label>
         {{- form_help(form) -}}
         {{- form_errors(form) -}}

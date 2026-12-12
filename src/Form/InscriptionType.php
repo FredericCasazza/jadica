@@ -9,7 +9,6 @@ use App\Entity\Utilisateur;
 use App\Repository\EtablissementRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -58,11 +57,7 @@ final class InscriptionType extends AbstractType
                 'invalid_message' => 'inscription.etablissement_invalide',
                 'constraints' => [new Assert\NotNull(message: 'inscription.etablissement_obligatoire')],
             ])
-            ->add('consentement', CheckboxType::class, [
-                'mapped' => false,
-                'label' => 'inscription.consentement',
-                'constraints' => [new Assert\IsTrue(message: 'inscription.consentement_obligatoire')],
-            ])
+            ->add('consentement', ConsentementType::class, ['mapped' => false])
             ->add(PotDeMielType::NOM, PotDeMielType::class);
     }
 

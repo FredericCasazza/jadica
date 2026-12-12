@@ -71,6 +71,9 @@
 /* Lien vers l'autre page (connexion ↔ inscription), sous le bouton. */
 .login-alt { margin-top: 20px; }
 
+/* F6.3 : liens légaux sous le formulaire. */
+.login-form .liens-legaux { justify-content: center; margin-top: 28px; }
+
 /* Inscription : prénom et nom côte à côte, l'un sous l'autre sur petit écran. */
 .champs-duo {
     display: grid;

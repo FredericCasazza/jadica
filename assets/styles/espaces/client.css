@@ -816,8 +816,12 @@ dialog.modal.fiche-dialog {
 
 @media (max-width: 760px) {
     .c-nav,
-    .c-foot,
+    .c-foot .logo,
+    .c-foot-contact,
     .basket-btn span { display: none; }
+
+    /* F6.3 : le pied de page ne garde que les liens légaux, qui doivent rester accessibles sur mobile. */
+    .c-foot { padding: 16px; justify-content: center; }
 
     .c-top-in { height: 60px; gap: 12px; }
 

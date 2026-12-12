@@ -549,6 +549,40 @@ production:
         etablissement: Établissement
         plats: Plats
         remarque: Remarque
+    actions: Imprimer et exporter
+    imprimer: Imprimer
+    pdf: PDF
+    pdf_precision: de la synthèse (A4)
+    csv: CSV
+    csv_precision: de la synthèse (Excel)
+
+export:
+    csv_precision: la liste au format CSV (Excel), toutes les pages
+    exporter: Exporter
+    commandes:
+        numero: N°
+        date: Date
+        periode: Période
+        etablissement: Établissement
+        nom: Nom
+        prenom: Prénom
+        plats: Plats
+        statut: Statut
+        remarque: Remarque
+    production:
+        titre: Synthèse de production
+        periode: Période
+        categorie: Catégorie
+        plat: Plat
+        total: Total
+        couverts: Couverts
+        liste_nominative: Liste nominative
+        nom: Nom
+        prenom: Prénom
+        etablissement: Établissement
+        plats: Plats
+        remarque: Remarque
+        pied: 'Édité le %date% à %heure% · page {PAGE_NUM} / {PAGE_COUNT}'
 
 mes_commandes:
     titre: Mes commandes

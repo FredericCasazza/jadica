@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F5.2** : Synthèse de production |
-| Fonctionnalité suivante, **à réaliser** | **F5.3** : Impression et exports |
+| Dernière fonctionnalité terminée, **à vérifier** | **F5.3** : Impression et exports |
+| Fonctionnalité suivante, **à réaliser** | **F5.4** : Tableau de bord |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -423,7 +423,7 @@ Chaque règle est couverte par au moins un test unitaire. Les références RG so
 | RG-8 | Une commande ne peut être validée que si chaque catégorie obligatoire a au moins un plat. |
 | RG-9 | Une commande (brouillon ou validée) peut être modifiée ou annulée tant que la date limite du repas n'est pas atteinte. Après, elle est figée. |
 | RG-10 | Seul le propriétaire d'une commande peut la modifier, la valider ou l'annuler. Chefs et administrateurs peuvent la consulter. |
-| RG-11 | La synthèse de production, l'impression et les exports ne prennent que les commandes **validées**. Un brouillon non validé à la date limite n'est pas servi. |
+| RG-11 | La synthèse de production, son impression et ses exports (CSV, PDF) ne prennent que les commandes **validées**. Un brouillon non validé à la date limite n'est pas servi. L'export CSV de la liste des commandes reprend la liste affichée, tous statuts selon le filtre, avec une colonne Statut (décision de F5.3). |
 | RG-12 | La duplication d'un repas (ou d'une semaine) copie les plats proposés (avec plat du jour et suggestion) et les établissements vers une nouvelle date. Le nouveau repas n'est pas publié, sa date limite est recalculée (RG-1), il n'a aucune commande. |
 | RG-13 | Un repas qui a des commandes validées ne peut pas être supprimé : on le dépublie. Un plat proposé déjà choisi dans une commande validée ne peut pas être retiré du repas. |
 | RG-14 | Un utilisateur a au plus une demande client en attente. Une demande reste en attente jusqu'à ce qu'un administrateur l'accepte ou la refuse. |
@@ -879,11 +879,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F5.2) : (1) les commandes validées d'un menu retiré (repas dépublié, retiré à l'établissement de la commande, période suspendue) ne sont pas comptées, mais signalées par un encadré avec un lien vers les commandes validées de la semaine (point ouvert du §13, résolu) ; (2) période facultative : « Toutes les périodes » par défaut, un bon de cuisine par période du jour ; (3) total exprimé en « couverts » (une commande validée = un couvert), sans plateaux.
 - **Fait aussi** (validé à l'analyse) : accès chefs et administrateurs (`GestionVoter::ACCES`) ; filtres en GET (`?date=AAAA-MM-JJ&periode=…&etablissement=…`, `FiltreProduction`, `FiltreProductionType`), aujourd'hui (heure de Paris) par défaut, date invalide ou valeurs inconnues ignorées, périodes et établissements actifs seulement (RG-19) ; flèches jour précédent et suivant, libellé « Aujourd'hui », « Demain », « Hier », « Revenir à aujourd'hui » ; onglets reliés dans les deux sens avec la liste des commandes (F5.1 : aujourd'hui pour la semaine en cours, sinon le lundi ; période et établissement gardés) ; service `SyntheseProduction` et `CommandeRepository::trouverValideesPourLaProduction()` (une requête, sans N+1) ; bon de cuisine de la maquette (`.prod`, `.prod-t`) : plats par catégorie (ordre des positions), puis par quantité décroissante, une colonne par établissement de commande (RG-6) et un total, ligne « Couverts » ; liste nominative (convive, établissement, plats, remarque) triée par nom puis prénom, en cartes sur mobile ; volet « remarques des convives » de la maquette remplacé par la colonne « Remarque » ; état vide ; `ListeDeChoix` partagé avec `FiltreCommandesType` ; pas de migration.
 
-#### F5.3 ⬜ Impression et exports
+#### F5.3 ✅ Impression et exports
 
 - **Dépend de** : F5.2
 - **Description** : feuille de style d'impression (`@media print`) pour la synthèse et la liste nominative ; export PDF (bibliothèque PHP sans binaire externe, par exemple dompdf) ; export CSV (séparateur point-virgule, UTF-8 avec BOM pour Excel) de la liste filtrée des commandes et de la synthèse.
-- **Critères** : [ ] le CSV s'ouvre correctement dans Excel avec les accents ; [ ] le PDF tient sur des pages A4 lisibles.
+- **URL** : `/gestion/commandes/{annee}-S{semaine}/export.csv`, `/gestion/production/export.csv`, `/gestion/production/export.pdf` (mêmes paramètres que les pages)
+- **Règles** : RG-11, RG-6.
+- **Critères** : [x] le CSV s'ouvre correctement dans Excel avec les accents (UTF-8 avec BOM, point-virgule, CRLF : vérifié par les tests ; ouverture dans Excel à confirmer par le responsable du projet) ; [x] le PDF tient sur des pages A4 lisibles (un bon par période, en-tête des tableaux répété, pied de page paginé ; paysage au-delà de cinq établissements).
+- **Décisions** (responsable du projet, analyse de F5.3) : (1) le CSV de la liste des commandes reprend la liste affichée (semaine, recherche, période, établissement, statut), toutes les pages, avec une colonne Statut ; RG-11 vaut pour la synthèse, son impression et ses exports (RG-11 précisée) ; (2) PDF pour la synthèse seulement ; (3) police DejaVu livrée avec dompdf (Fraunces et Instrument Sans, en woff2 variables, ne sont pas lues par dompdf) ; (4) CSV de la synthèse : quantités, puis liste nominative dans le même fichier.
+- **Fait aussi** (validé à l'analyse) : accès chefs et administrateurs (`GestionVoter::ACCES`) ; `dompdf/dompdf` 3.1 (ressources distantes, PHP et JavaScript désactivés) ; service `Export\Csv` (cellules qui commencent par `=`, `+`, `-`, `@`, tabulation ou retour chariot précédées d'une apostrophe : injection de formule) ; `Export\ExportCommandes` (`ListeCommandes::toutes()`, `CommandeRepository::rechercherToutesPourLaGestion()`, une requête sans N+1) ; `Export\ExportProduction` (données de `SyntheseProduction::construire()`, gabarit `gestion/production/pdf.html.twig`) ; noms de fichiers `commandes-2026-S51.csv`, `production-2026-12-17.csv` et `.pdf` ; feuille `@media print` dans `gestion.css` (thème clair, sans barre latérale, en-tête, onglets, filtres ni boutons, un bon par page) et cartes mobiles `.stack` limitées à l'écran ; bouton « Imprimer » (contrôleur Stimulus `impression`), liens « PDF » et « CSV » de la synthèse, « Exporter » de la liste, avec les filtres de la page, seulement s'il y a quelque chose à exporter ; icône `printer` ; pas de migration.
 
 #### F5.4 ⬜ Tableau de bord
 
@@ -975,7 +979,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) durée d'inactivité arrondie à la minute supérieure, lue dans la ligne `env = 'prod'` de `configuration` (une ligne par environnement) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
 | F6.4 | L'intitulé des plats est unique dans sa catégorie depuis F3.4 (sans tenir compte des majuscules ni des accents) : repérer les doublons de l'ancienne table des plats et décider comment les fusionner ou les renommer à l'import. |
 | F6.5 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
-| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git). |
+| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git) ; depuis F5.3 : extensions PHP `dom` et `mbstring` actives (dompdf). |
 
 ---
 
@@ -993,6 +997,23 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-12 · F5.3 Impression et exports · Claude
+
+- **Réalisé** :
+  - `Gestion\CommandeController::csv()` : `GET /gestion/commandes/{annee}-S{semaine}/export.csv` ; `Gestion\ProductionController::csv()` et `pdf()` : `GET /gestion/production/export.csv` et `export.pdf` ; filtres partagés avec les pages ; accès `GestionVoter::ACCES`.
+  - Services `Export\Csv` (BOM, point-virgule, CRLF, formules neutralisées), `Export\ExportCommandes` (liste filtrée, toutes les pages), `Export\ExportProduction` (CSV : quantités puis liste nominative ; PDF dompdf, A4, paysage au-delà de cinq établissements, pied de page paginé). `ListeCommandes::toutes()`, `CommandeRepository::rechercherToutesPourLaGestion()` (requête de la liste partagée par `requeteListeGestion()`).
+  - Gabarit `gestion/production/pdf.html.twig` ; feuille `@media print` dans `gestion.css` ; `.stack` limité à l'écran (`etats.css`) ; contrôleur Stimulus `impression` ; icône `printer` ; boutons dans les en-têtes de la liste et de la synthèse.
+  - Dépendance `dompdf/dompdf` 3.1.
+- **Revue de F5.2** : voir l'entrée « Revue de F5.2 » ci-dessous (commit ab13b21) : conforme, aucune correction.
+- **Critères** : remplis (voir F5.3 au §12). L'ouverture du CSV dans Excel n'a pas pu être faite ici (pas d'Excel) : le format est vérifié par les tests. Pas de migration.
+- **Tests** : unitaires (`CsvTest` : BOM, séparateur, CRLF, guillemets et retours à la ligne, formules neutralisées, nombres intacts, réponse de téléchargement) ; fonctionnels (`GestionExportsTest` : accès (anonyme, client, chef, administrateur) aux trois exports, semaine inexistante, boutons avec les filtres et absents sans données ; CSV de la liste (colonnes, tous statuts, ordre des plats, formule neutralisée, filtres et statut, recherche vide, « Non validée à temps »), 52 commandes exportées avec autant de requêtes que pour une ; CSV de la synthèse (quantités = écran, brouillon exclu, liste nominative, filtres, valeur inconnue, date invalide, jour vide) ; PDF (en-têtes HTTP, une page par bon, A4 portrait, paysage à six établissements, jour vide) ; contenu du gabarit PDF (bon, liste nominative, remarques, aucune ressource distante)). `composer qualite` vert (878 tests).
+- **Vérifié dans le navigateur** (chef de test supprimé ensuite ; les données déjà en base n'ont pas été touchées) : boutons de la synthèse sur ordinateur en thème sombre et sur mobile en thème clair, bouton « Exporter » de la liste ; feuille d'impression simulée (règles `print` activées) : barre latérale, onglets, filtres et boutons masqués, thème clair, tableaux non empilés. PDF relu sur un jeu de 44 commandes (deux périodes, cinq établissements, remarques longues) : trois pages A4 lisibles, en-tête de la liste nominative répété.
+- **Décisions prises** : voir F5.3 au §12 ; RG-11 précisée (décision 1). Libellés d'accessibilité des liens d'export en texte masqué (« Exporter la liste au format CSV… ») plutôt qu'en infobulle, pour que le nom accessible contienne le texte visible.
+- **Points d'attention pour la suite** :
+  - F5.4 : `SyntheseProduction::construire()` donne la production du jour du tableau de bord.
+  - Déploiement (F0.6) : dompdf demande les extensions PHP `dom` et `mbstring` ; il écrit son cache de polices dans `var/cache/<env>/dompdf`.
+  - Le dossier `var/cache` du conteneur peut garder un conteneur de services périmé après un changement de constructeur (erreur 500 en dev) : `bin/console cache:clear`.
 
 ### 2026-12-11 · Revue de F5.2 Synthèse de production · Claude
 

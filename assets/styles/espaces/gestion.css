@@ -726,3 +726,37 @@ turbo-frame:empty { display: none; }
     .prod-t tbody th:first-child { min-width: 0; }
     .prod-t td, .prod-t tbody th { padding: 8px; }
 }
+
+/*
+ * Impression (F5.3) : synthèse de production, bons de cuisine et listes nominatives (section.prod), en noir sur blanc
+ * (thème clair imposé), sans barre latérale, en-tête, onglets, filtres ni boutons ; un bon par page, en-tête des
+ * tableaux répété, lignes jamais coupées. Les cartes mobiles (.stack) restent des tableaux (etats.css).
+ */
+@media print {
+    @page { size: A4; margin: 12mm; }
+
+    :root { color-scheme: light; }
+    body, .is-gestion { background: #fff; font-size: 11pt; }
+
+    .skip, .g-side, .g-top, .side-scrim, .toasts, .tabs, .filters, .note, .g-head .row-g, .production-retirees a { display: none !important; }
+    .g-wrap { display: block; min-height: 0; }
+    .g-page { padding: 0; max-width: none; }
+    .g-head { margin-bottom: 8px; }
+
+    .prod {
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        margin: 0;
+        break-before: page;
+    }
+    section.prod:first-of-type { break-before: auto; }
+    .prod-head { break-after: avoid; }
+    .prod-sous-titre { break-after: avoid; }
+    .prod .scroll { overflow: visible; }
+    .prod-t tbody th:first-child { min-width: 0; }
+    .tbl thead { display: table-header-group; }
+    .tbl tr { break-inside: avoid; }
+    .prod-t .tot { background: none; }
+    .prod-convives .comp { color: inherit; }
+}

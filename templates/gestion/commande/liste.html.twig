@@ -1,6 +1,6 @@
 {#
     Liste des commandes (F5.1). Maquette : #gestion-commandes, « Liste des commandes », sans case à cocher ni validation
-    en masse (hors périmètre), sans export (F5.3) ni onglet « Modifications & annulations » (décision de F5.1).
+    en masse (hors périmètre), avec export CSV de la liste filtrée (F5.3), sans onglet « Modifications & annulations » (décision de F5.1).
     Onglets « Liste des commandes » et « Synthèse de production » (F5.2) ; semaine (flèches, « Aller à
     la semaine du… ») ; filtres en GET (recherche, période, établissement) ; statut en boutons avec compteurs ; tableau
     paginé (cartes sur mobile, .stack) ; une commande ouvre son détail dans un dialogue (contrôleur Stimulus fiche-plat,
@@ -23,6 +23,12 @@
             <h1>{{ 'commande_gestion.titre'|trans }}</h1>
             <p class="muted">{{ semaineDu }} · {{ 'commande_gestion.nombre'|trans({'%count%': compteurs.tous}) }} · {{ 'commande_gestion.validees'|trans({'%count%': compteurs.validee}) }}</p>
         </div>
+        {# Export CSV de la liste filtrée, toutes les pages (F5.3) ; seulement s'il y a des commandes à exporter. #}
+        {% if total > 0 %}
+            <div class="row-g">
+                <twig:Lien href="{{ path('gestion_commandes_csv', semaine|merge(parametres)) }}" variante="ghost" icone="download" data-turbo="false">{{ 'export.exporter'|trans }}<span class="sr-only"> {{ 'export.csv_precision'|trans }}</span></twig:Lien>
+            </div>
+        {% endif %}
     </div>
 
     <nav class="tabs" aria-label="{{ 'commande_gestion.onglets'|trans }}">

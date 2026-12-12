@@ -35,6 +35,7 @@ final class Icone
         'minus' => 'M5 12h14',
         'filter' => 'M4 5h16l-6 7.5V19l-4 1.5v-8z',
         'download' => 'M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14',
+        'printer' => 'M7 9V4h10v5M7 17H5v-7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v7h-2M7 14h10v6H7z',
         'building' => 'M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16m0-11h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3m-3 4h3m-3 4h3',
         'plate' => 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm0-4a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
         'chart' => 'M4 20h16M7 16v-5m5 5V7m5 9v-8',

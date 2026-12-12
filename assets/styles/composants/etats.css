@@ -113,8 +113,8 @@
     & h2 { font-size: 19px; }
 }
 
-/* Tableau empilé sur mobile : une carte par ligne, chaque cellule précédée de son intitulé (data-l). */
-@media (max-width: 600px) {
+/* Tableau empilé sur mobile : une carte par ligne, chaque cellule précédée de son intitulé (data-l). Écran seulement : imprimé, il reste un tableau (F5.3). */
+@media screen and (max-width: 600px) {
     .stack thead { display: none; }
     .stack tr { display: grid; padding: 10px 12px; border-bottom: 1px solid var(--line); }
     .stack td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 3px 0 !important; text-align: right; }

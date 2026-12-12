@@ -49,20 +49,38 @@ final readonly class ListeCommandes
         $pages = max(1, (int) ceil($total / self::PAR_PAGE));
         $page = min(max(1, $page), $pages);
 
-        $lignes = [];
-        if ($total > 0) {
-            $maintenant = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
-            foreach ($this->commandes->rechercherPourLaGestion($filtre, $lundi, self::PAR_PAGE, ($page - 1) * self::PAR_PAGE) as $commande) {
-                $lignes[] = [
-                    'commande' => $commande,
-                    'plats' => Panier::platsDansLOrdre($commande),
-                    'etat' => EtatCommande::de($commande, $maintenant),
-                    'menuRetire' => MesCommandes::menuRetire($commande),
-                ];
-            }
-        }
+        $lignes = $total > 0
+            ? $this->lignes($this->commandes->rechercherPourLaGestion($filtre, $lundi, self::PAR_PAGE, ($page - 1) * self::PAR_PAGE))
+            : [];
 
         return ['compteurs' => $compteurs, 'lignes' => $lignes, 'total' => $total, 'page' => $page, 'pages' => $pages];
+    }
+
+    /**
+     * Toutes les commandes de la semaine selon les filtres, sans pagination (export CSV, F5.3).
+     *
+     * @return list<array{commande: Commande, plats: list<PlatRepas>, etat: EtatCommande, menuRetire: bool}>
+     */
+    public function toutes(FiltreCommandes $filtre, \DateTimeImmutable $lundi): array
+    {
+        return $this->lignes($this->commandes->rechercherToutesPourLaGestion($filtre, $lundi));
+    }
+
+    /**
+     * @param list<Commande> $commandes
+     *
+     * @return list<array{commande: Commande, plats: list<PlatRepas>, etat: EtatCommande, menuRetire: bool}>
+     */
+    private function lignes(array $commandes): array
+    {
+        $maintenant = $this->horloge->now()->setTimezone(new \DateTimeZone(Kernel::FUSEAU));
+
+        return array_map(static fn (Commande $commande): array => [
+            'commande' => $commande,
+            'plats' => Panier::platsDansLOrdre($commande),
+            'etat' => EtatCommande::de($commande, $maintenant),
+            'menuRetire' => MesCommandes::menuRetire($commande),
+        ], $commandes);
     }
 
     /**

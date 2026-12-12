@@ -543,6 +543,32 @@ class CommandeRepository extends ServiceEntityRepository
      */
     public function rechercherPourLaGestion(FiltreCommandes $filtre, \DateTimeImmutable $lundi, int $nombre, int $decalage = 0): array
     {
+        $requete = $this->requeteListeGestion($filtre, $lundi)
+            ->setFirstResult($decalage)
+            ->setMaxResults($nombre);
+
+        // Les collections jointes faussent une limite SQL : le Paginator choisit d'abord les commandes de la page.
+        return array_values(iterator_to_array(new Paginator($requete->getQuery(), fetchJoinCollection: true)));
+    }
+
+    /**
+     * Export CSV de la liste des commandes (F5.3) : toutes les commandes de la semaine selon les filtres, statut compris
+     * (décision de F5.3), sans pagination, dans l'ordre et avec les associations de rechercherPourLaGestion(), en une
+     * requête.
+     *
+     * @return list<Commande>
+     */
+    public function rechercherToutesPourLaGestion(FiltreCommandes $filtre, \DateTimeImmutable $lundi): array
+    {
+        /** @var list<Commande> $commandes */
+        $commandes = $this->requeteListeGestion($filtre, $lundi)->getQuery()->getResult();
+
+        return $commandes;
+    }
+
+    /** Commandes de la semaine selon les filtres de la liste de la gestion (F5.1), détaillées et triées. */
+    private function requeteListeGestion(FiltreCommandes $filtre, \DateTimeImmutable $lundi): QueryBuilder
+    {
         $requete = $this->requeteDetaillee()
             ->addSelect('utilisateur', 'etablissementCommande')
             ->join('commande.utilisateur', 'utilisateur')
@@ -552,16 +578,13 @@ class CommandeRepository extends ServiceEntityRepository
             ->addOrderBy('periode.position')
             ->addOrderBy('utilisateur.nom')
             ->addOrderBy('utilisateur.prenom')
-            ->addOrderBy('commande.id')
-            ->setFirstResult($decalage)
-            ->setMaxResults($nombre);
+            ->addOrderBy('commande.id');
         $this->filtrerPourLaGestion($requete, $filtre, $lundi);
         if (null !== $filtre->statut) {
             $requete->andWhere('commande.statut = :statut')->setParameter('statut', $filtre->statut);
         }
 
-        // Les collections jointes faussent une limite SQL : le Paginator choisit d'abord les commandes de la page.
-        return array_values(iterator_to_array(new Paginator($requete->getQuery(), fetchJoinCollection: true)));
+        return $requete;
     }
 
     /**

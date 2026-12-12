@@ -1,0 +1,124 @@
+{#
+    PDF de la synthèse de production (F5.3), rendu par dompdf (ExportProduction::document()) : un bon de cuisine par
+    période, chacun sur une nouvelle page, puis sa liste nominative. CSS simple, compris par dompdf (ni variables, ni
+    light-dark(), ni flex) ; couleurs du thème clair de la charte ; police DejaVu (décision de F5.3). L'en-tête des
+    tableaux se répète sur chaque page et une ligne n'est jamais coupée. Le pied de page (date d'édition, pages) est
+    ajouté par ExportProduction.
+    Variables : jour, filtre, SyntheseProduction::construire() (bons, couverts, retirees).
+#}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ 'production.titre'|trans }} · {{ jour|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize }}</title>
+    <style>
+        @page { margin: 36px 36px 48px; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 10px; color: #2B2521; }
+        .bon { page-break-before: always; }
+        .bon:first-child { page-break-before: auto; }
+        .entete { border-bottom: 2px solid #2B2521; padding-bottom: 8px; margin-bottom: 6px; }
+        .entete table { width: 100%; }
+        .surtitre { margin: 0; font-size: 8px; text-transform: uppercase; letter-spacing: 1px; color: #746B62; }
+        h1 { margin: 2px 0 0; font-family: 'DejaVu Serif', serif; font-size: 18px; }
+        .couverts { text-align: right; font-family: 'DejaVu Serif', serif; font-size: 26px; font-weight: bold; }
+        .couverts small { font-family: 'DejaVu Sans', sans-serif; font-size: 10px; font-weight: normal; color: #746B62; }
+        h2 { margin: 18px 0 6px; font-size: 12px; }
+        table.donnees { width: 100%; border-collapse: collapse; }
+        table.donnees thead { display: table-header-group; }
+        table.donnees tr { page-break-inside: avoid; }
+        table.donnees th, table.donnees td { padding: 4px 6px; border-bottom: 1px solid #EEE8DE; text-align: left; vertical-align: top; }
+        table.donnees thead th { font-size: 8px; text-transform: uppercase; letter-spacing: .5px; color: #746B62; border-bottom: 1px solid #2B2521; }
+        .num { text-align: right !important; white-space: nowrap; }
+        .tot { font-weight: bold; background: #F6F2EC; }
+        .categorie th { padding-top: 10px; font-family: 'DejaVu Serif', serif; font-style: italic; color: #A44926; }
+        .somme th, .somme td { border-top: 2px solid #2B2521; font-weight: bold; }
+        .vide { color: #746B62; }
+        .alerte { margin: 0 0 10px; padding: 6px 8px; border: 1px solid #A44926; color: #A44926; }
+    </style>
+</head>
+<body>
+    {% for bon in bons %}
+        <div class="bon">
+            <div class="entete">
+                <table>
+                    <tr>
+                        <td>
+                            <p class="surtitre">2CA · {{ 'production.bon'|trans }}</p>
+                            <h1>{{ jour|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize }} · {{ bon.periode.libelle }}</h1>
+                        </td>
+                        <td class="couverts">{{ bon.couverts }} <small>{{ 'production.couverts_unite'|trans({'%count%': bon.couverts}) }}</small></td>
+                    </tr>
+                </table>
+            </div>
+            {% if loop.first and retirees > 0 %}
+                <p class="alerte">{{ 'production.retirees'|trans({'%count%': retirees}) }}</p>
+            {% endif %}
+
+            <table class="donnees">
+                <thead>
+                    <tr>
+                        <th>{{ 'production.colonne.plat'|trans }}</th>
+                        {% for etablissement in bon.etablissements %}
+                            <th class="num">{{ etablissement.libelle }}</th>
+                        {% endfor %}
+                        <th class="num tot">{{ 'production.colonne.total'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for groupe in bon.categories %}
+                        <tr class="categorie"><th colspan="{{ bon.etablissements|length + 2 }}">{{ groupe.categorie ? groupe.categorie.libelle : 'production.sans_categorie'|trans }}</th></tr>
+                        {% for ligne in groupe.plats %}
+                            <tr>
+                                <td>{{ ligne.plat.libelle }}</td>
+                                {% for etablissement in bon.etablissements %}
+                                    <td class="num">{% if ligne.parEtablissement[etablissement.id] is defined %}{{ ligne.parEtablissement[etablissement.id] }}{% else %}<span class="vide">–</span>{% endif %}</td>
+                                {% endfor %}
+                                <td class="num tot">{{ ligne.total }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% endfor %}
+                    <tr class="somme">
+                        <th>{{ 'production.colonne.couverts'|trans }}</th>
+                        {% for etablissement in bon.etablissements %}
+                            <td class="num">{{ bon.couvertsParEtablissement[etablissement.id] }}</td>
+                        {% endfor %}
+                        <td class="num tot">{{ bon.couverts }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>{{ 'production.liste_nominative'|trans }} · {{ bon.periode.libelle }}</h2>
+            <table class="donnees">
+                <thead>
+                    <tr>
+                        <th>{{ 'production.colonne.convive'|trans }}</th>
+                        <th>{{ 'production.colonne.etablissement'|trans }}</th>
+                        <th>{{ 'production.colonne.plats'|trans }}</th>
+                        <th>{{ 'production.colonne.remarque'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for convive in bon.convives %}
+                        {% set commande = convive.commande %}
+                        <tr>
+                            <td><b>{{ commande.utilisateur.nom }}</b> {{ commande.utilisateur.prenom }}</td>
+                            <td>{{ commande.etablissement.libelle }}</td>
+                            <td>{{ convive.plats|map(propose => propose.plat.libelle)|join(', ') }}</td>
+                            <td>{% if commande.remarque %}« {{ commande.remarque }} »{% else %}<span class="vide">–</span>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="entete">
+            <p class="surtitre">2CA · {{ 'production.bon'|trans }}</p>
+            <h1>{{ jour|format_date(pattern: 'EEEE d MMMM y', locale: 'fr')|capitalize }}</h1>
+        </div>
+        {% if retirees > 0 %}
+            <p class="alerte">{{ 'production.retirees'|trans({'%count%': retirees}) }}</p>
+        {% endif %}
+        <p>{{ 'production.vide_titre'|trans }}</p>
+    {% endfor %}
+</body>
+</html>

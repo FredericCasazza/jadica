@@ -1,6 +1,7 @@
 {#
     Synthèse de production (F5.2). Maquette : #gestion-commandes, « Synthèse de production » (.prod, .prod-t), sans
-    plateaux ni paniers repas (hors périmètre), sans impression ni export (F5.3). Remarques dans la liste nominative
+    plateaux ni paniers repas (hors périmètre). Impression (feuille @media print de gestion.css), exports PDF et CSV
+    (F5.3). Remarques dans la liste nominative
     (critère) plutôt que dans le volet « remarques des convives » de la maquette.
     Onglets « Liste des commandes » (F5.1) et « Synthèse de production » ; jour (flèches, champ date), période et
     établissement en GET ; commandes validées d'un menu retiré signalées (décision de F5.2) ; un bon de cuisine par
@@ -24,6 +25,14 @@
             <h1>{{ 'commande_gestion.titre'|trans }}</h1>
             <p class="muted">{{ jourLong }} · {{ 'production.couverts'|trans({'%count%': couverts}) }}</p>
         </div>
+        {# Impression et exports (F5.3), avec les filtres de la page ; seulement s'il y a quelque chose à produire. #}
+        {% if bons is not empty %}
+            <div class="row-g" role="group" aria-label="{{ 'production.actions'|trans }}">
+                <twig:Bouton type="button" variante="ghost" icone="printer" data-controller="impression" data-action="impression#imprimer">{{ 'production.imprimer'|trans }}</twig:Bouton>
+                <twig:Lien href="{{ path('gestion_production_pdf', {date: jour|date('Y-m-d')}|merge(parametres)) }}" variante="ghost" icone="doc" data-turbo="false">{{ 'production.pdf'|trans }}<span class="sr-only"> {{ 'production.pdf_precision'|trans }}</span></twig:Lien>
+                <twig:Lien href="{{ path('gestion_production_csv', {date: jour|date('Y-m-d')}|merge(parametres)) }}" variante="ghost" icone="download" data-turbo="false">{{ 'production.csv'|trans }}<span class="sr-only"> {{ 'production.csv_precision'|trans }}</span></twig:Lien>
+            </div>
+        {% endif %}
     </div>
 
     <nav class="tabs" aria-label="{{ 'commande_gestion.onglets'|trans }}">

@@ -9,6 +9,7 @@ use App\Form\FiltreCommandesType;
 use App\Kernel;
 use App\Security\Voter\CommandeVoter;
 use App\Security\Voter\GestionVoter;
+use App\Service\Export\ExportCommandes;
 use App\Service\ListeCommandes;
 use App\Service\SemaineIso;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,7 +22,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Liste des commandes (F5.1), pour les chefs et les administrateurs. Maquette : #gestion-commandes, « Liste des
- * commandes », sans validation en masse (hors périmètre) ni export (F5.3).
+ * commandes », sans validation en masse (hors périmètre) ; export CSV de la liste filtrée (F5.3).
  *
  * Semaine ISO dans l'adresse (comme le planning, F3.8 : flèches et « Aller à la semaine du… », sans limite), filtres en
  * paramètres d'URL (critère), 50 commandes par page ; détail en lecture seule, dans un dialogue (Turbo Frame
@@ -32,6 +33,7 @@ final class CommandeController extends AbstractController
 {
     public function __construct(
         private readonly ListeCommandes $liste,
+        private readonly ExportCommandes $export,
         private readonly ClockInterface $horloge,
     ) {
     }
@@ -59,6 +61,15 @@ final class CommandeController extends AbstractController
         $lundi = SemaineIso::lundi($annee, $semaine) ?? throw $this->createNotFoundException('Semaine inexistante.');
 
         return $this->afficher($request, $lundi, $page);
+    }
+
+    /** Export CSV de la liste filtrée de cette semaine, toutes les pages (F5.3, décision : statut compris). */
+    #[Route('/gestion/commandes/{annee<\d{4}>}-S{semaine<\d{1,2}>}/export.csv', name: 'gestion_commandes_csv', methods: ['GET'])]
+    public function csv(Request $request, int $annee, int $semaine): Response
+    {
+        $lundi = SemaineIso::lundi($annee, $semaine) ?? throw $this->createNotFoundException('Semaine inexistante.');
+
+        return $this->export->csv($this->filtrer($request), $lundi);
     }
 
     #[Route('/gestion/commandes/{id<\d+>}', name: 'gestion_commande', methods: ['GET'])]

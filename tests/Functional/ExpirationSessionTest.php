@@ -27,6 +27,7 @@ final class ExpirationSessionTest extends WebTestCase
 
     private KernelBrowser $navigateur;
     private MockClock $horloge;
+    private string $email;
 
     protected function setUp(): void
     {
@@ -34,7 +35,9 @@ final class ExpirationSessionTest extends WebTestCase
         $horloge = self::mockTime(new \DateTimeImmutable('2026-12-16 09:00', new \DateTimeZone('Europe/Paris')));
         self::assertInstanceOf(MockClock::class, $horloge);
         $this->horloge = $horloge;
-        $this->navigateur->loginUser(UtilisateurFactory::createOne(), 'principal');
+        // Adresse propre au test : la limite de tentatives de connexion est comptée par adresse e-mail.
+        $this->email = 'expiration-'.bin2hex(random_bytes(4)).'@exemple.fr';
+        $this->navigateur->loginUser(UtilisateurFactory::createOne(['email' => $this->email]), 'principal');
         $this->navigateur->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
     }
@@ -52,6 +55,23 @@ final class ExpirationSessionTest extends WebTestCase
 
         $this->navigateur->request('GET', self::PAGE);
         self::assertResponseRedirects('http://localhost/connexion', message: 'L\'utilisateur est bien déconnecté.');
+    }
+
+    public function testApresLaReconnexionLUtilisateurRetrouveLaPageDemandee(): void
+    {
+        $this->horloge->sleep(ExpirationSessionSubscriber::DUREE_INACTIVITE * 60 + 1);
+        $this->navigateur->request('GET', self::PAGE);
+        self::assertResponseRedirects('http://localhost/connexion');
+        $this->navigateur->followRedirect();
+
+        $this->navigateur->submitForm('Se connecter', [
+            'email' => $this->email,
+            'mot_de_passe' => UtilisateurFactory::MOT_DE_PASSE,
+        ]);
+
+        self::assertResponseRedirects('http://localhost'.self::PAGE);
+        $this->navigateur->followRedirect();
+        self::assertResponseIsSuccessful();
     }
 
     public function testATrenteMinutesToutJusteLaSessionResteOuverte(): void

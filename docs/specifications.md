@@ -997,6 +997,13 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-12 · Revue de F6.1 Expiration de la session (anciennement « Paramètres ») · Claude
+
+- **Conforme** : la description, le critère et les deux décisions de F6.1 sont réalisés et testés ; écouteur placé entre l'ouverture de la session et le pare-feu, sans session ouverte pour un visiteur ; table `parametre`, entité, dépôt, `GestionVoter::PARAMETRES` et ligne de la matrice des droits supprimés sans reste dans le code ; schéma Doctrine en phase avec la base, migrations à jour ; aucune requête de fond (minuteur, rafraîchissement) qui repousserait l'échéance sans action de l'utilisateur. Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (chef de test supprimé ensuite ; les données déjà en base n'ont pas été touchées) : connexion, heure d'activité de la session reculée de 31 minutes : renvoi sur la connexion sans message ; après reconnexion, retour sur la page demandée ; page de connexion laissée ouverte plus de 30 minutes : la connexion réussit (jeton CSRF de connexion sans état), la page demandée avant est alors oubliée (session vidée) et l'utilisateur arrive sur l'accueil.
+- **Défauts trouvés** : aucun dans le code. Commentaire de la migration `Version20261212180000` corrigé (durée de conservation « dans la configuration », comme au §6, et non « dans le code »).
+- **Test manquant ajouté** : `ExpirationSessionTest::testApresLaReconnexionLUtilisateurRetrouveLaPageDemandee()` (le retour sur la page demandée, annoncé en F6.1, n'était pas testé).
+
 ### 2026-12-12 · F6.1 Expiration de la session (anciennement « Paramètres ») · Claude
 
 - **Réalisé** :

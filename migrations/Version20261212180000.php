@@ -9,7 +9,7 @@ use Doctrine\Migrations\AbstractMigration;
 
 /**
  * F6.1 (décision du responsable du projet) : plus de paramètres modifiables. La session expire après 30 minutes
- * d'inactivité (ExpirationSessionSubscriber) et la durée de conservation des commandes sera fixée dans le code (F6.2).
+ * d'inactivité (ExpirationSessionSubscriber) et la durée de conservation des commandes sera fixée dans la configuration (F6.2).
  */
 final class Version20261212180000 extends AbstractMigration
 {

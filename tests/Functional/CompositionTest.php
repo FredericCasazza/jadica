@@ -266,6 +266,8 @@ final class CompositionTest extends WebTestCase
     {
         CommandeFactory::new()->avecPlats($this->proposes['Gratin'])->create(['utilisateur' => $this->client, 'repas' => $this->repas, 'remarque' => 'Sans sel']);
         $this->navigateur->loginUser($this->client, 'principal');
+        // Moins de 30 minutes avant la date limite : la session n'expire pas en l'attendant (F6.1).
+        self::mockTime(new \DateTimeImmutable('2026-12-16 11:45', new \DateTimeZone('Europe/Paris')));
         $avant = $this->navigateur->request('GET', $this->adresse());
         $jeton = $this->jeton($avant);
         $jetonRemarque = (string) $avant->filter('.tray-opts input[name$="[_token]"]')->attr('value');

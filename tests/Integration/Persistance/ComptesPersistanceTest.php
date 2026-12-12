@@ -12,7 +12,6 @@ use App\Enum\Regime;
 use App\Enum\StatutDemande;
 use App\Enum\TypeNotification;
 use App\Repository\DemandeClientRepository;
-use App\Repository\ParametreRepository;
 use App\Security\EmpreinteJeton;
 use App\Tests\Factory\AllergeneFactory;
 use App\Tests\Factory\DemandeClientFactory;
@@ -28,44 +27,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
-/** Enregistrement de l'utilisateur complet, des demandes, invitations, notifications et paramètres (F1.5). */
+/** Enregistrement de l'utilisateur complet, des demandes, invitations et notifications (F1.5). */
 final class ComptesPersistanceTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
     use Factories;
     use ResetDatabase;
-
-    public function testLaMigrationCreeLaLigneDesParametresAvecLesValeursParDefaut(): void
-    {
-        $parametres = self::getContainer()->get(ParametreRepository::class);
-
-        $parametre = $parametres->obtenir();
-
-        self::assertSame(1, $parametres->count());
-        self::assertNotNull($parametre->getId());
-        self::assertSame(0, $parametre->getDureeInactiviteSession());
-        self::assertSame(0, $parametre->getDureeConservationCommandes());
-    }
-
-    public function testLesParametresModifiesSontRelus(): void
-    {
-        $parametres = self::getContainer()->get(ParametreRepository::class);
-        $parametres->obtenir()->setDureeInactiviteSession(30)->setDureeConservationCommandes(365);
-        $gestionnaire = $this->gestionnaire();
-        $gestionnaire->flush();
-        $gestionnaire->clear();
-
-        self::assertSame(30, $parametres->obtenir()->getDureeInactiviteSession());
-        self::assertSame(365, $parametres->obtenir()->getDureeConservationCommandes());
-    }
-
-    public function testSansSaLigneLesParametresSignalentLesMigrationsManquantes(): void
-    {
-        $this->gestionnaire()->getConnection()->executeStatement('DELETE FROM parametre');
-
-        $this->expectException(\LogicException::class);
-        self::getContainer()->get(ParametreRepository::class)->obtenir();
-    }
 
     public function testUnUtilisateurCompletEstEnregistreEtRelu(): void
     {

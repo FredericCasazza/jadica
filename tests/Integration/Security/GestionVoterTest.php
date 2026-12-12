@@ -22,7 +22,6 @@ final class GestionVoterTest extends KernelTestCase
             GestionVoter::ACCES => $accesGestion,
             GestionVoter::CATALOGUE => $administration,
             GestionVoter::UTILISATEURS => $administration,
-            GestionVoter::PARAMETRES => $administration,
         ];
 
         foreach ($attendus as $attribut => $autorises) {

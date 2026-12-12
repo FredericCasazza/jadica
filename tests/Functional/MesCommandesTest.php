@@ -318,6 +318,8 @@ final class MesCommandesTest extends WebTestCase
         $autre = UtilisateurFactory::new()->client($this->magnan)->create();
         $sienne = CommandeFactory::new()->validee()->create(['utilisateur' => $autre, 'repas' => $validee->getRepas()]);
         $adresse = static fn (Commande|int $commande): string => '/mes-commandes/'.($commande instanceof Commande ? $commande->getId() : $commande).'/annuler';
+        // Moins de 30 minutes avant la date limite : la session n'expire pas en l'attendant (F6.1).
+        self::mockTime(new \DateTimeImmutable('2026-12-16 11:45', new \DateTimeZone('Europe/Paris')));
 
         $this->navigateur->request('POST', $adresse($validee));
         self::assertResponseRedirects('/connexion', message: 'Anonyme.');

@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F5.4** : Tableau de bord |
-| Fonctionnalité suivante, **à réaliser** | **F6.1** : Paramètres |
+| Dernière fonctionnalité terminée, **à vérifier** | **F6.1** : Expiration de la session (anciennement « Paramètres ») |
+| Fonctionnalité suivante, **à réaliser** | **F6.2** : Purge des commandes |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -87,7 +87,7 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 - Un **client** (convive) est rattaché à un **établissement**. Il compose son repas en choisissant des plats, puis valide sa commande avant une heure limite.
 - Un **chef cuisinier** consulte les commandes et prépare la production.
-- Un **administrateur** gère les menus, le catalogue de plats, les établissements, les périodes, les utilisateurs et les paramètres.
+- Un **administrateur** gère les menus, le catalogue de plats, les établissements, les périodes et les utilisateurs.
 
 L'ancienne application (Symfony 4.4, PHP 7.2, 2019-2020) est remplacée par une réécriture complète. Toutes ses données sont reprises (voir F6.4). Elle reste en production, sans nouvelle fonctionnalité, jusqu'à la bascule (F6.5).
 
@@ -228,7 +228,6 @@ Hiérarchie : `ROLE_ADMIN` ⊃ `ROLE_CHEF` ⊃ `ROLE_CLIENT` ⊃ `ROLE_UTILISATE
 | Voir le tableau de bord | Non | Non | Oui | Oui |
 | Gérer établissements, périodes, catégories, plats, repas, planning | Non | Non | Non | Oui |
 | Traiter les demandes client, inviter, gérer les utilisateurs | Non | Non | Non | Oui |
-| Gérer les paramètres | Non | Non | Non | Oui |
 
 Un client **sans établissement** ou **désactivé** ne peut rien réserver. Un compte désactivé ne peut pas se connecter.
 
@@ -240,7 +239,7 @@ Voters à créer :
 | --- | --- |
 | `CommandeVoter` | `COMMANDE_VOIR`, `COMMANDE_MODIFIER`, `COMMANDE_VALIDER`, `COMMANDE_ANNULER` |
 | `RepasVoter` | `REPAS_CONSULTER` (l'utilisateur est-il un client validé : actif, rôle client, établissement actif ?), `REPAS_RESERVER` (le repas est-il réservable par cet utilisateur ?) |
-| `GestionVoter` | `GESTION_ACCES`, `GESTION_CATALOGUE`, `GESTION_UTILISATEURS`, `GESTION_PARAMETRES` |
+| `GestionVoter` | `GESTION_ACCES`, `GESTION_CATALOGUE`, `GESTION_UTILISATEURS` (`GESTION_PARAMETRES` retiré en F6.1 : plus de paramètres modifiables) |
 | `NotificationVoter` | `NOTIFICATION_GERER` (seul le destinataire ouvre, marque comme lue ou supprime sa notification ; ajouté en F2.2) |
 
 ---
@@ -396,12 +395,9 @@ Unicité : (`utilisateur`, `repas`), contrainte en base.
 | dateCreation | datetime_immutable | |
 | lue | bool | défaut faux |
 
-### Parametre (`parametre`) : une seule ligne
+### Paramètres : aucun en base
 
-| Propriété | Type | Défaut |
-| --- | --- | --- |
-| dureeInactiviteSession | int, minutes | 0 (désactivé) |
-| dureeConservationCommandes | int, jours | 0 (conservation illimitée) |
+Décision de F6.1 (responsable du projet) : il n'y a pas de paramètres modifiables. La table `parametre` de F1.5 est supprimée. La session expire après 30 minutes d'inactivité (`ExpirationSessionSubscriber::DUREE_INACTIVITE`) ; la durée de conservation des commandes (RG-18) est une valeur fixe de configuration, choisie à l'analyse de F6.2.
 
 Les secrets (SMTP, clés) ne sont **jamais** en base : variables d'environnement (`.env.local` sur le serveur).
 
@@ -614,7 +610,7 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 
 - **Dépend de** : F1.4
 - **Description** : compléter `Utilisateur` (§6 ; `etablissement` existe depuis F1.4) ; entités `DemandeClient`, `Invitation`, `Notification`, `Parametre` ; enums `Regime`, `StatutDemande`, `TypeNotification`.
-- **Critères** : [x] migrations OK ; [x] la ligne unique de `Parametre` est créée par migration avec les valeurs par défaut.
+- **Critères** : [x] migrations OK ; [x] la ligne unique de `Parametre` est créée par migration avec les valeurs par défaut (entité et table supprimées en F6.1).
 
 #### F1.6 Import des données : déplacée en F6.4
 
@@ -899,19 +895,20 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F5.4) : (1) « Repas commandés cette semaine » : commandes validées des repas du lundi au dimanche (RG-11), repas à venir compris ; (2) l'indicateur « commandes validées aujourd'hui » devient « Couverts aujourd'hui » (couverts de la synthèse du jour, lien vers elle), la liste ne sachant pas filtrer sur la date de validation ; (3) « clôture approche » : date limite dans les 24 h (`TableauDeBord::CLOTURE_PROCHE`) ; (4) le chef ne voit pas l'indicateur des demandes, voit celui des menus sans lien, et n'a pas le bouton « Menus » (§5) ; (5) graphique : 11 semaines passées et la semaine en cours (ses commandes validées à venir comprises), « servi » = validé ; (6) une couleur par période active, plus les périodes suspendues qui ont des repas servis dans ces 12 semaines (l'historique ne dépend donc pas de l'état actuel de la période) ; (7) échéances : les 5 premières clôtures de repas publiés dans les 48 h, urgentes à moins de 6 h, et pour l'administrateur une ligne « N menus en brouillon la semaine prochaine » ; (8) pas de recherche globale dans l'en-tête (point ouvert du §13 laissé ouvert).
 - **Fait aussi** (validé à l'analyse) : accès chefs et administrateurs (`GestionVoter::ACCES`) ; service `TableauDeBord` (heure de Paris, une requête par bloc, sans N+1 : test du nombre de requêtes) ; `CommandeRepository::compterValideesParJourEtPeriode()` (titre, sous-titre et graphique en une requête), `compterBrouillonsAvantCloture()`, `compterParRepas()` ; `RepasRepository::trouverCloturesEntre()` ; `DemandeClientRepository::compterEnAttente()`, `RepasRepository::compterEntre()` et `SyntheseProduction::construire()` réutilisés ; commandes d'un menu retiré écartées (décision de F5.2 : repas dépublié ou retiré à l'établissement de la commande ; période suspendue aussi, sauf pour l'historique, décision 6) ; sous-titre « Semaine du … au … · N repas servis la semaine dernière » ; boutons « Menus » (administrateurs) et « Commandes » ; production du jour : couverts, détail par période, barres par établissement de la commande (RG-6), lien « Fiche de production » ; états vides (« Rien d'urgent », « Aucune commande validée pour aujourd'hui. ») ; styles `.kpis`, `.dash`, `.fig`, `.serie-0` à `3`, `.ech`, `.bars` dans `gestion.css` ; sur mobile, indicateurs sur deux colonnes, une semaine sur deux sans libellé ; non repris de la maquette : contrats, « Commandes à valider », « Établissements actifs », « Plats les plus choisis » ; pas de migration.
 
-### Lot L6 : paramètres et mise en production
+### Lot L6 : expiration de session et mise en production
 
-#### F6.1 ⬜ Paramètres
+#### F6.1 ✅ Expiration de la session (anciennement « Paramètres »)
 
 - **Dépend de** : F5.4
-- **URL** : `/gestion/parametres`
-- **Description** : durée d'inactivité de session en minutes (0 = désactivée), durée de conservation des commandes en jours (0 = illimitée). La déconnexion après inactivité est appliquée par un écouteur de requête.
-- **Critères** : [ ] après la durée d'inactivité, la requête suivante renvoie vers la connexion avec un message.
+- **Description** : la session expire après 30 minutes sans requête (valeur fixe), quel que soit le rôle ; un écouteur de requête l'applique.
+- **Critères** : [x] après 30 minutes d'inactivité, la requête suivante renvoie vers la connexion (sans message, décision 2) et l'utilisateur est déconnecté ; à 30 minutes tout juste, la session reste ouverte ; chaque requête repousse l'échéance.
+- **Décisions** (responsable du projet, analyse de F6.1) : (1) pas d'écran de paramètres : durée d'inactivité fixée à 30 minutes dans le code, durée de conservation des commandes fixée dans la configuration (valeur choisie en F6.2), table `parametre` supprimée ; (2) simple expiration, sans message à la connexion.
+- **Fait aussi** (validé à l'analyse) : `ExpirationSessionSubscriber` (requête principale, après l'ouverture de la session et avant le pare-feu, priorité 16 ; heure de la dernière requête en session, horloge `ClockInterface` ; au-delà de `DUREE_INACTIVITE`, session vidée : l'utilisateur redevient anonyme, le contrôle d'accès l'envoie sur la connexion puis le ramène sur la page demandée ; aucune session ouverte pour un visiteur sans cookie) ; sessions rangées dans `var/sessions/<environnement>`, fichiers supprimés par PHP au-delà de 30 minutes (`gc_maxlifetime: 1800`, ménage du disque seulement : PHP relit sans contrôle une session périmée que son ménage n'a pas encore supprimée) ; migration de suppression de la table `parametre` (`down()` la recrée) ; entité `Parametre`, `ParametreRepository`, `GestionVoter::PARAMETRES` et la ligne « Gérer les paramètres » de la matrice des droits supprimés.
 
 #### F6.2 ⬜ Purge des commandes
 
 - **Dépend de** : F6.1
-- **Description** : commande `2ca:commandes:purger`, suppression en masse par requête DQL (RG-18), option `--simulation` qui affiche le nombre sans supprimer ; tâche planifiée OVH quotidienne.
+- **Description** : commande `2ca:commandes:purger`, suppression en masse par requête DQL (RG-18), option `--simulation` qui affiche le nombre sans supprimer ; tâche planifiée OVH quotidienne. La durée de conservation est une valeur fixe de configuration, pas un paramètre en base (décision de F6.1) : sa valeur est à choisir à l'analyse.
 - **Critères** : [ ] durée 0 = aucune suppression ; [ ] exécution en moins de quelques secondes sur le volume réel.
 
 #### F6.3 ⬜ Mentions légales et données personnelles
@@ -941,7 +938,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | `orders` + `order_dish` | `commande` | `validation_date` non nulle → `validee`, sinon `brouillon`. `comment` → `remarque` (tronquée à 140). Liens vers des plats d'un **autre repas** ignorés et comptés (D-5). |
 | `customer_request` | `demande_client` | Statut `en_attente` |
 | `notification` | (non importé) | |
-| `configuration` | `parametre` | Seuls `session_max_idle_time` (secondes → minutes) et `orders_retention_days`. Les secrets ne sont pas repris. |
+| `configuration` | (non importé) | Plus de paramètres en base (décision de F6.1) ; les secrets ne sont pas repris. |
 
 - **Critères** :
   - [ ] Rapport en fin d'import : nombre de lignes lues, importées et ignorées par table, avec la raison.
@@ -978,10 +975,10 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
 | F6.4 | Le libellé des catégories de plats est unique depuis F3.3 (sans tenir compte des majuscules ni des accents) et leur limite de choix va de 0 à 10 : vérifier que l'ancienne table `dish_category` n'a ni doublon de libellé ni `dish_limit` supérieur à 10, sinon décider comment les reprendre à l'import. |
-| F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) durée d'inactivité arrondie à la minute supérieure, lue dans la ligne `env = 'prod'` de `configuration` (une ligne par environnement) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
+| F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) sans objet depuis F6.1 (plus de paramètres en base, `configuration` non importée) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
 | F6.4 | L'intitulé des plats est unique dans sa catégorie depuis F3.4 (sans tenir compte des majuscules ni des accents) : repérer les doublons de l'ancienne table des plats et décider comment les fusionner ou les renommer à l'import. |
 | F6.5 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
-| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git) ; depuis F5.3 : extensions PHP `dom` et `mbstring` actives (dompdf). |
+| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git) ; depuis F5.3 : extensions PHP `dom` et `mbstring` actives (dompdf) ; depuis F6.1 : dossier `var/sessions/` accessible en écriture par PHP (un déploiement qui le vide déconnecte tout le monde). |
 
 ---
 
@@ -999,6 +996,24 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-12 · F6.1 Expiration de la session (anciennement « Paramètres ») · Claude
+
+- **Réalisé** :
+  - Le responsable du projet a renoncé à l'écran de paramètres : la session expire après 30 minutes d'inactivité (valeur fixe), sans message ; la durée de conservation des commandes sera une valeur fixe de configuration (F6.2).
+  - `ExpirationSessionSubscriber` (constante `DUREE_INACTIVITE`) : heure de la dernière requête en session ; au-delà, session vidée avant le pare-feu, l'utilisateur redevient anonyme et le contrôle d'accès l'envoie sur la connexion (puis le ramène sur la page demandée).
+  - `framework.yaml` : sessions dans `var/sessions/<environnement>`, `gc_maxlifetime: 1800` (ménage du disque seulement).
+  - Migration `Version20261212180000` : suppression de la table `parametre` (`down()` la recrée avec sa ligne). Supprimés : entité `Parametre`, `ParametreRepository`, `GestionVoter::PARAMETRES`, la ligne « Gérer les paramètres » de la matrice des droits, et leurs tests.
+- **Revue de F5.4** : voir l'entrée « Revue de F5.4 » ci-dessous (commit 38ed790) : conforme, tests des menus retirés ajoutés.
+- **Critères** : remplis et testés (voir F6.1 au §12). Migration jouée, annulée et rejouée.
+- **Tests** : unitaires (`ExpirationSessionSubscriberTest` : priorité entre la session et le pare-feu, visiteur sans session (aucune ouverte), session sans heure d'activité, 30 minutes tout juste (session gardée, même identifiant), au-delà (jeton effacé, nouvel identifiant), sous-requête ignorée) ; fonctionnels (`ExpirationSessionTest` : 30 min 01 s → connexion sans message, puis toujours déconnecté ; 30 min tout juste → page servie ; trois requêtes espacées de 20 minutes → toujours connecté). Quatre tests existants (`PanierTest`, `CompositionTest`, `MesCommandesTest`) sautaient de 9 h à midi dans une même session pour franchir une date limite : leur horloge part désormais de 11 h 45. `composer qualite` vert (908 tests).
+- **Vérifié dans le navigateur** (administrateur de test supprimé ensuite ; les données déjà en base n'ont pas été touchées) : connexion, puis heure d'activité du fichier de session reculée de 31 minutes : la page suivante mène à la connexion, sans message, et la suivante aussi.
+- **Décisions prises** : voir F6.1 au §12 (décisions du responsable du projet).
+- **Points d'attention pour la suite** :
+  - F6.2 : choisir la durée de conservation (valeur fixe de configuration, par exemple un paramètre de conteneur ou une variable d'environnement) ; il n'y a plus de table `parametre`.
+  - F6.4 : la table `configuration` de l'ancienne base n'est plus importée.
+  - Tests : un saut d'horloge de plus de 30 minutes entre deux requêtes d'une même session déconnecte l'utilisateur ; se reconnecter (`loginUser`) ou partir d'une heure plus proche.
+  - Déploiement (F0.6) : `var/sessions/` doit être accessible en écriture ; le vider déconnecte tout le monde.
 
 ### 2026-12-12 · Revue de F5.4 Tableau de bord · Claude
 

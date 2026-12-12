@@ -3,7 +3,12 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    # F6.1 : sessions rangées dans var/sessions, indépendamment du réglage commun du serveur ; fichiers supprimés au-delà
+    # de 30 minutes (ménage du disque). L'expiration elle-même est assurée par ExpirationSessionSubscriber.
+    session:
+        handler_id: session.handler.native_file
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+        gc_maxlifetime: 1800
 
     #esi: true
     #fragments: true

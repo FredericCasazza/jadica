@@ -7,14 +7,13 @@ namespace App\Tests\Integration\Entity;
 use App\Entity\Etablissement;
 use App\Entity\Invitation;
 use App\Entity\Notification;
-use App\Entity\Parametre;
 use App\Entity\Utilisateur;
 use App\Enum\TypeNotification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-/** Contraintes de validation des utilisateurs, invitations, notifications et paramètres (§6). */
+/** Contraintes de validation des utilisateurs, invitations et notifications (§6). */
 final class ValidationComptesTest extends KernelTestCase
 {
     public function testLesChampsDeLUtilisateurSontControles(): void
@@ -74,15 +73,6 @@ final class ValidationComptesTest extends KernelTestCase
         self::assertSame([], $this->erreurs($notification(str_repeat('é', 255), str_repeat('a', 255))));
         self::assertSame(['message', 'lien'], array_keys($this->erreurs($notification(str_repeat('é', 256), str_repeat('a', 256)))));
         self::assertSame(['message'], array_keys($this->erreurs($notification('', '/'))));
-    }
-
-    public function testLesDureesDesParametresSontPositivesOuNulles(): void
-    {
-        self::assertSame([], $this->erreurs((new Parametre())->setDureeInactiviteSession(0)->setDureeConservationCommandes(0)));
-        self::assertSame(
-            ['dureeInactiviteSession', 'dureeConservationCommandes'],
-            array_keys($this->erreurs((new Parametre())->setDureeInactiviteSession(-1)->setDureeConservationCommandes(-1))),
-        );
     }
 
     private function invitation(string $role, ?Etablissement $etablissement): Invitation

@@ -162,6 +162,8 @@ final class PanierTest extends WebTestCase
         $validee = CommandeFactory::new()->avecPlats($this->proposes['Gratin'])->validee()->create(['utilisateur' => $this->client, 'repas' => $this->proposes['Gratin']->getRepas()]);
         $autrui = CommandeFactory::new()->avecPlats($this->proposes['Gratin'])->create(['repas' => $this->proposes['Gratin']->getRepas(), 'utilisateur' => UtilisateurFactory::new()->client($this->client->getEtablissement())]);
         $this->navigateur->loginUser($this->client, 'principal');
+        // Moins de 30 minutes avant la date limite : la session n'expire pas en l'attendant (F6.1).
+        self::mockTime(new \DateTimeImmutable('2026-12-16 11:45', new \DateTimeZone('Europe/Paris')));
         $jeton = $this->jeton($this->navigateur->request('GET', '/panier'));
 
         $refus = [
@@ -234,6 +236,8 @@ final class PanierTest extends WebTestCase
         $jeudi = $this->brouillon('Daube');
         $vendredi = $this->brouillon('Gratin');
         $this->navigateur->loginUser($this->client, 'principal');
+        // Moins de 30 minutes avant la date limite : la session n'expire pas en l'attendant (F6.1).
+        self::mockTime(new \DateTimeImmutable('2026-12-16 11:45', new \DateTimeZone('Europe/Paris')));
         $page = $this->navigateur->request('GET', '/panier?etape=verification');
         $formulaire = $page->filter('.sum form button')->form();
         self::mockTime(new \DateTimeImmutable('2026-12-16 12:00', new \DateTimeZone('Europe/Paris')));

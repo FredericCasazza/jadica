@@ -1300,7 +1300,6 @@ utilisateur:
         tableau_de_bord: Voir le tableau de bord
         catalogue: Gérer établissements, catalogue et menus
         utilisateurs: Gérer utilisateurs et demandes
-        parametres: Gérer les paramètres
 
 semaine:
     aller_a: Aller à la semaine du

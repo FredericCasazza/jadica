@@ -998,6 +998,14 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-12 · Revue de F5.3 Impression et exports · Claude
+
+- **Conforme** : la description, les deux critères et les quatre décisions de F5.3 sont réalisés et testés ; RG-11 (synthèse, impression et exports sur les validées seulement ; CSV de la liste tous statuts selon le filtre), RG-6 (colonnes par établissement de la commande) ; accès chefs et administrateurs (`GestionVoter::ACCES`) ; CSV UTF-8 avec BOM, point-virgule, CRLF, formules neutralisées ; export de la liste en une requête sans N+1 (requête partagée avec la page) ; dompdf sans ressource distante, PHP ni JavaScript ; contrôleurs fins, logique dans `Export\*` ; textes traduits, liens d'export au nom accessible complet. Rien hors périmètre. `composer qualite` vert.
+- **Vérifié dans le navigateur** (chef de test supprimé ensuite ; les données déjà en base n'ont pas été touchées) : boutons « Imprimer », « PDF », « CSV » de la synthèse ; les trois exports répondent avec le bon type, le bon nom de fichier, le BOM (CSV) ou l'en-tête `%PDF-`.
+- **Défauts trouvés** : aucun dans le code.
+- **Test manquant ajouté** : `GestionExportsTest::testLesMenusRetiresDansLesExports()` (commande validée d'un menu retiré : mention « Menu retiré » dans le CSV de la liste, ni comptée ni nommée dans le CSV de la synthèse, signalée dans le PDF).
+- **Remarques sans correction** : le CSV de la synthèse ne signale pas les commandes d'un menu retiré (l'écran et le PDF le font) ; le nom du fichier de la liste écrit la semaine sur deux chiffres (`commandes-2027-S05.csv`) alors que l'adresse accepte `S5`.
+
 ### 2026-12-12 · F5.3 Impression et exports · Claude
 
 - **Réalisé** :

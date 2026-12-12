@@ -268,6 +268,31 @@ final class GestionExportsTest extends WebTestCase
     }
 
     /**
+     * Revue de F5.3 : une commande validée d'un menu retiré (décision de F5.2) figure dans le CSV de la liste avec la
+     * mention « Menu retiré », mais n'est comptée ni dans le CSV ni dans le PDF de la synthèse, qui la signale.
+     */
+    public function testLesMenusRetiresDansLesExports(): void
+    {
+        $this->commande($this->repas('2026-12-17'), 'Camille', 'Martin', $this->magnan, ['Daube']);
+        $repasRetire = $this->repas('2026-12-17', PeriodeFactory::new()->diner()->create());
+        $repasRetire->setPublie(false);
+        $this->commande($repasRetire, 'Bruno', 'Alba', $this->magnan, ['Flan']);
+        $this->navigateur->loginUser($this->chef, 'principal');
+
+        $this->navigateur->request('GET', '/gestion/commandes/2026-S51/export.csv');
+        self::assertSame(['Validée', 'Validée · Menu retiré'], array_column(\array_slice($this->csv(), 1), 7), 'Martin (déjeuner), puis Alba (dîner, menu retiré).');
+
+        $this->navigateur->request('GET', '/gestion/production/export.csv?date=2026-12-17');
+        $lignes = $this->csv();
+        self::assertNotContains('Flan', array_column($lignes, 2), 'RG-11, décision de F5.2 : non comptée.');
+        self::assertNotContains('Alba', array_column($lignes, 1), 'Absente de la liste nominative.');
+
+        $synthese = self::getContainer()->get(SyntheseProduction::class)->construire(new FiltreProduction(), new \DateTimeImmutable('2026-12-17'));
+        $html = self::getContainer()->get(Environment::class)->render('gestion/production/pdf.html.twig', ['jour' => new \DateTimeImmutable('2026-12-17'), 'filtre' => new FiltreProduction(), ...$synthese]);
+        self::assertStringContainsString('1 commande validée d\'un menu retiré', (new Crawler($html))->filter('.alerte')->text(), 'Signalée dans le PDF.');
+    }
+
+    /**
      * Contenu du dernier CSV reçu, sans le BOM.
      *
      * @return list<list<string>>

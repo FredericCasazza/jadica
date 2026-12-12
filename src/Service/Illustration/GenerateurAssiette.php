@@ -70,7 +70,8 @@ final class GenerateurAssiette
 
                 return '<circle cx="'.self::n($x).'" cy="'.self::n($y).'" r="'.self::n(4 + $this->hasard() * 2).'" fill="'.$c3.'"/>';
             }).$this->herbes(6, 40, $c3),
-            FormeAssiette::Rapee, FormeAssiette::Salade => $this->rapeeOuSalade(FormeAssiette::Salade === $forme, $c1, $c2, $c3),
+            FormeAssiette::Rapee => $this->rapee($c1, $c2, $c3),
+            FormeAssiette::Salade => $this->salade($c1, $c2, $c3),
             FormeAssiette::Graine => $this->tache(100, 102, 46, $c1).$this->repeter(110, function () use ($c2, $d1): string {
                 [$x, $y] = $this->dansCercle(44);
 
@@ -180,23 +181,71 @@ final class GenerateurAssiette
 
     private const string FEUILLE_FROMAGE = '<path d="M120 148c8-4 18-4 24 2" stroke="#6F8A3C" stroke-width="3" fill="none" stroke-linecap="round"/>';
 
-    private function rapeeOuSalade(bool $salade, string $c1, string $c2, string $c3): string
+    private function salade(string $c1, string $c2, string $c3): string
     {
         $svg = $this->tache(100, 102, 44, self::nuancer($c1, 0.15));
-        $svg .= $this->repeter($salade ? 22 : 46, function () use ($salade, $c1, $c2): string {
+        $svg .= $this->repeter(22, function () use ($c1, $c2): string {
             [$x, $y] = $this->dansCercle(42);
             $a = self::n($this->hasard() * 180);
 
-            return $salade
-                ? '<ellipse cx="'.self::n($x).'" cy="'.self::n($y).'" rx="12" ry="6" fill="'.($this->hasard() > 0.5 ? $c1 : $c2).'" transform="rotate('.$a.' '.self::n($x).' '.self::n($y).')"/>'
-                : '<rect x="'.self::n($x - 9).'" y="'.self::n($y - 1.4).'" width="'.self::n(12 + $this->hasard() * 9).'" height="2.8" rx="1.4" fill="'.($this->hasard() > 0.4 ? $c1 : $c2).'" transform="rotate('.$a.' '.self::n($x).' '.self::n($y).')"/>';
+            return '<ellipse cx="'.self::n($x).'" cy="'.self::n($y).'" rx="12" ry="6" fill="'.($this->hasard() > 0.5 ? $c1 : $c2).'" transform="rotate('.$a.' '.self::n($x).' '.self::n($y).')"/>';
         });
 
-        return $svg.($salade ? $this->herbes(10, 40, $c3) : $this->repeter(4, function () use ($c3): string {
-            [$x, $y] = $this->dansCercle(26);
+        return $svg.$this->herbes(10, 40, $c3);
+    }
 
-            return '<ellipse cx="'.self::n($x).'" cy="'.self::n($y).'" rx="5" ry="2.6" fill="'.$c3.'" transform="rotate('.self::n($this->hasard() * 180).' '.self::n($x).' '.self::n($y).')"/>';
-        }));
+    /**
+     * Nid de crudités râpées : fins brins légèrement courbés en plusieurs nuances (des plus sombres, dessous, aux plus
+     * clairs, dessus), quelques brins pâles, ciboulette ciselée, graines de courge et un brin de persil au centre.
+     */
+    private function rapee(string $c1, string $c2, string $c3): string
+    {
+        // Fond du tas, rond et doux : les brins le débordent, ce qui donne au nid un contour effiloché.
+        $svg = '<circle cx="100" cy="101" r="36" fill="'.self::nuancer($c1, 0.3).'"/>';
+
+        // Couches successives : la profondeur vient de l'ordre de dessin.
+        foreach ([[self::nuancer($c1, -0.1), 46, 38], [$c1, 50, 37], [$c2, 40, 35], [self::nuancer($c2, 0.6), 18, 33], [self::nuancer($c1, 0.2), 16, 30]] as [$couleur, $nombre, $rayon]) {
+            $svg .= $this->repeter($nombre, function () use ($couleur, $rayon): string {
+                [$x, $y] = $this->dansCercle($rayon);
+                $a = $this->hasard() * 3.1416;
+                $l = 7 + $this->hasard() * 7;
+                $dx = cos($a) * $l;
+                $dy = sin($a) * $l;
+                $courbure = ($this->hasard() - 0.5) * 6;
+
+                return '<path d="M'.self::n($x - $dx).' '.self::n($y - $dy).'Q'.self::n($x - $dy * $courbure / $l).' '.self::n($y + $dx * $courbure / $l).' '.self::n($x + $dx).' '.self::n($y + $dy).'" stroke="'.$couleur.'" stroke-width="'.self::n(1.7 + $this->hasard() * 0.9).'" fill="none" stroke-linecap="round"/>';
+            });
+        }
+
+        // Ciboulette ciselée.
+        $svg .= $this->repeter(16, function () use ($c3): string {
+            [$x, $y] = $this->dansCercle(38);
+            $a = $this->hasard() * 3.1416;
+
+            return '<path d="M'.self::n($x).' '.self::n($y).'l'.self::n(cos($a) * 4).' '.self::n(sin($a) * 4).'" stroke="'.$c3.'" stroke-width="1.6" stroke-linecap="round"/>';
+        });
+
+        // Graines de courge.
+        $graine = self::nuancer($c3, 0.15);
+        $bord = self::nuancer($c3, -0.35);
+        $svg .= $this->repeter(3, function (int $i) use ($graine, $bord): string {
+            $angle = $i * 2.09 + $this->hasard() * 0.8;
+            $distance = 16 + $this->hasard() * 14;
+            $x = self::n(100 + cos($angle) * $distance);
+            $y = self::n(101 + sin($angle) * $distance);
+
+            return '<ellipse cx="'.$x.'" cy="'.$y.'" rx="6" ry="3.6" fill="'.$graine.'" stroke="'.$bord.'" stroke-width=".9" transform="rotate('.self::n($this->hasard() * 180).' '.$x.' '.$y.')"/>';
+        });
+
+        // Brin de persil : tige et trois folioles dentelées.
+        [$x, $y] = $this->dansCercle(6);
+        $x = self::n($x + 3);
+        $y = self::n($y - 6);
+        $nervure = self::nuancer($c3, 0.35);
+        $foliole = '<path d="M0 0C-4-2-7-6-5-10L-3-9-3-13-1-11 0-15 1-11 3-13 3-9 5-10C7-6 4-2 0 0Z" fill="'.$c3.'"/><path d="M0 0V-10" stroke="'.$nervure.'" stroke-width=".7"/>';
+
+        return $svg.'<g transform="translate('.$x.' '.$y.') rotate('.self::n(-20 + $this->hasard() * 40).') scale(1.25)"><path d="M0 0q-3 8-2 15" stroke="'.$c3.'" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
+            .'<g transform="rotate(-62)">'.$foliole.'</g><g transform="rotate(58)">'.$foliole.'</g><g transform="translate(0 -1)">'.$foliole.'</g></g>';
     }
 
     private function fruits(FormeAssiette $forme, string $c1, string $c2, string $c3, string $d1, string $l1): string

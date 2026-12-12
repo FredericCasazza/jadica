@@ -7,10 +7,11 @@ namespace App\Repository;
 use App\Entity\Notification;
 use App\Entity\Utilisateur;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * Toutes les requêtes sont limitées aux notifications d'un destinataire.
+ * Les requêtes de la cloche sont limitées aux notifications d'un destinataire ; seule la purge (F6.2) les prend toutes.
  *
  * @extends ServiceEntityRepository<Notification>
  */
@@ -60,5 +61,38 @@ class NotificationRepository extends ServiceEntityRepository
             ->setParameter('destinataire', $destinataire)
             ->getQuery()
             ->execute();
+    }
+
+    /** Purge (F6.2) : nombre de notifications, lues ou non, de tous les destinataires, créées avant cet instant. */
+    public function compterAvant(\DateTimeImmutable $instant): int
+    {
+        /** @var int|string $nombre */
+        $nombre = $this->createQueryBuilder('notification')
+            ->select('COUNT(notification.id)')
+            ->where('notification.dateCreation < :instant')
+            ->setParameter('instant', $instant, Types::DATETIME_IMMUTABLE)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $nombre;
+    }
+
+    /**
+     * Purge (F6.2, décision de l'analyse) : supprime en une requête les notifications, lues ou non, de tous les
+     * destinataires, créées avant cet instant ; leur lien mènerait souvent à une commande purgée.
+     *
+     * @return int nombre de notifications supprimées
+     */
+    public function supprimerAvant(\DateTimeImmutable $instant): int
+    {
+        /** @var int $nombre */
+        $nombre = $this->createQueryBuilder('notification')
+            ->delete()
+            ->where('notification.dateCreation < :instant')
+            ->setParameter('instant', $instant, Types::DATETIME_IMMUTABLE)
+            ->getQuery()
+            ->execute();
+
+        return $nombre;
     }
 }

@@ -84,6 +84,8 @@ php bin/console jadica:utilisateur:creer
 
 Vérifier dans le navigateur : l'adresse du site affiche la page de connexion 2CA, en HTTPS ; une adresse inexistante affiche la page « Page introuvable » de l'application.
 
+Planifier enfin la purge des commandes (§8).
+
 ## 4. Déploiements suivants
 
 Pousser d'abord le code sur GitHub (`develop` pour la recette, `main` pour la production), puis :
@@ -139,3 +141,32 @@ docker run -d --name jadica-repetition --network jadica_default -p 8091:80 -v "$
 ```
 
 Puis, dans le conteneur (`docker exec -it -w / jadica-repetition bash`) : cloner `/depot` dans `/var/www/app`, y créer un `.env.local` de production pointant sur `mysql://jadica:jadica@bdd:3306/jadica_recette`, lancer `bin/deployer`, donner `var/` à Apache (`chown -R www-data var`) et le démarrer (`apache2ctl start`). Le site répond sur http://localhost:8091. Supprimer ensuite le conteneur (`docker rm -f jadica-repetition`) et la base.
+
+## 8. Tâche planifiée : purge des commandes (une fois par site)
+
+La commande `jadica:commandes:purger` supprime les commandes des repas de plus de 90 jours et les notifications de plus de 90 jours (F6.2, RG-18 ; durée fixée par le paramètre `duree_conservation_commandes` de `config/services.yaml`, 0 = jamais). Elle se lance chaque nuit par une tâche planifiée OVH.
+
+Avant de la planifier, vérifier en SSH ce qu'elle supprimerait, sans rien supprimer :
+
+```sh
+cd ~/recette
+php bin/console jadica:commandes:purger --simulation
+```
+
+Dans l'espace client OVH, **Hébergement › Tâches planifiées - Cron › Ajouter une planification** :
+
+| Champ | Valeur |
+| --- | --- |
+| Commande à exécuter | `recette/bin/console jadica:commandes:purger` (chemin depuis le dossier personnel ; `production/…` pour la production) |
+| Langage | PHP 8.4 |
+| Fréquence | Tous les jours, à 3 h (aucun repas ni aucune commande à cette heure) |
+| Rapport | Envoyé par e-mail en cas d'erreur seulement |
+
+La commande lit `.env.local` comme le site (`APP_ENV=prod`, `DATABASE_URL`). Elle s'exécute en quelques secondes (mesuré en local sur un volume équivalent à la production : environ 5 600 commandes, 84 000 plats choisis, 7 900 notifications).
+
+**À vérifier à la première planification** (voir F0.6) : si OVH refuse les arguments après le chemin du script, créer hors du dépôt un script `~/purger-recette.sh` (droits `chmod 700`), le planifier avec le langage « Autre », et vérifier le premier rapport :
+
+```sh
+#!/bin/sh
+cd "$HOME/recette" && /usr/local/php8.4/bin/php bin/console jadica:commandes:purger --no-interaction
+```

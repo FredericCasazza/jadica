@@ -9,6 +9,10 @@
 parameters:
     # F3.4 : photos des fiches plats (PhotoPlat), servies par le web ; hors de git (.gitignore).
     dossier_photos_plats: '%kernel.project_dir%/public/medias/plats'
+    # F6.2 (RG-18) : durée de conservation des commandes, en jours comptés depuis la date du repas ; les notifications
+    # sont gardées aussi longtemps. 0 : rien n'est jamais supprimé. Au moins 84 jours pour le graphique du tableau de bord
+    # (12 semaines). Valeur choisie par le responsable du projet à l'analyse de F6.2.
+    duree_conservation_commandes: 90
 
 services:
     # default configuration for services in *this* file

@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F6.1** : Expiration de la session (anciennement « Paramètres ») |
-| Fonctionnalité suivante, **à réaliser** | **F6.2** : Purge des commandes |
+| Dernière fonctionnalité terminée, **à vérifier** | **F6.2** : Purge des commandes |
+| Fonctionnalité suivante, **à réaliser** | **F6.3** : Mentions légales et données personnelles |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -397,7 +397,7 @@ Unicité : (`utilisateur`, `repas`), contrainte en base.
 
 ### Paramètres : aucun en base
 
-Décision de F6.1 (responsable du projet) : il n'y a pas de paramètres modifiables. La table `parametre` de F1.5 est supprimée. La session expire après 30 minutes d'inactivité (`ExpirationSessionSubscriber::DUREE_INACTIVITE`) ; la durée de conservation des commandes (RG-18) est une valeur fixe de configuration, choisie à l'analyse de F6.2.
+Décision de F6.1 (responsable du projet) : il n'y a pas de paramètres modifiables. La table `parametre` de F1.5 est supprimée. La session expire après 30 minutes d'inactivité (`ExpirationSessionSubscriber::DUREE_INACTIVITE`) ; la durée de conservation des commandes (RG-18) est une valeur fixe de configuration : 90 jours, paramètre `duree_conservation_commandes` de `config/services.yaml` (décision de F6.2).
 
 Les secrets (SMTP, clés) ne sont **jamais** en base : variables d'environnement (`.env.local` sur le serveur).
 
@@ -426,7 +426,7 @@ Chaque règle est couverte par au moins un test unitaire. Les références RG so
 | RG-15 | Accepter une demande donne le rôle client et l'établissement demandé à l'utilisateur. |
 | RG-16 | Un lien de réinitialisation de mot de passe est valable 2 jours et ne sert qu'une fois. |
 | RG-17 | Une invitation est valable 7 jours et ne sert qu'une fois. |
-| RG-18 | Les commandes dont le repas est plus ancien que la durée de conservation sont supprimées par la purge (0 = jamais). |
+| RG-18 | Les commandes dont le repas est plus ancien que la durée de conservation (90 jours) sont supprimées par la purge, ainsi que les notifications plus anciennes que cette durée (décision de F6.2) ; 0 = jamais. |
 | RG-19 | Seuls les établissements, périodes et catégories actifs sont proposés dans les formulaires et les écrans clients. Les catégories s'affichent dans l'ordre de leur position. |
 | RG-20 | Un plat qui contient un allergène signalé dans le profil de l'utilisateur est mis en évidence (avertissement), sans être bloqué. |
 | RG-21 | Un repas a au plus un plat du jour. |
@@ -905,11 +905,13 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F6.1) : (1) pas d'écran de paramètres : durée d'inactivité fixée à 30 minutes dans le code, durée de conservation des commandes fixée dans la configuration (valeur choisie en F6.2), table `parametre` supprimée ; (2) simple expiration, sans message à la connexion.
 - **Fait aussi** (validé à l'analyse) : `ExpirationSessionSubscriber` (requête principale, après l'ouverture de la session et avant le pare-feu, priorité 16 ; heure de la dernière requête en session, horloge `ClockInterface` ; au-delà de `DUREE_INACTIVITE`, session vidée : l'utilisateur redevient anonyme, le contrôle d'accès l'envoie sur la connexion puis le ramène sur la page demandée ; aucune session ouverte pour un visiteur sans cookie) ; sessions rangées dans `var/sessions/<environnement>`, fichiers supprimés par PHP au-delà de 30 minutes (`gc_maxlifetime: 1800`, ménage du disque seulement : PHP relit sans contrôle une session périmée que son ménage n'a pas encore supprimée) ; migration de suppression de la table `parametre` (`down()` la recrée) ; entité `Parametre`, `ParametreRepository`, `GestionVoter::PARAMETRES` et la ligne « Gérer les paramètres » de la matrice des droits supprimés.
 
-#### F6.2 ⬜ Purge des commandes
+#### F6.2 ✅ Purge des commandes
 
 - **Dépend de** : F6.1
-- **Description** : commande `2ca:commandes:purger`, suppression en masse par requête DQL (RG-18), option `--simulation` qui affiche le nombre sans supprimer ; tâche planifiée OVH quotidienne. La durée de conservation est une valeur fixe de configuration, pas un paramètre en base (décision de F6.1) : sa valeur est à choisir à l'analyse.
-- **Critères** : [ ] durée 0 = aucune suppression ; [ ] exécution en moins de quelques secondes sur le volume réel.
+- **Description** : commande `jadica:commandes:purger`, suppression en masse par requête DQL (RG-18), option `--simulation` qui affiche le nombre sans supprimer ; tâche planifiée OVH quotidienne. La durée de conservation est une valeur fixe de configuration, pas un paramètre en base (décision de F6.1).
+- **Critères** : [x] durée 0 = aucune suppression (testé : aucune requête) ; [x] exécution en moins de quelques secondes sur le volume réel (mesuré en local sur un volume équivalent à la copie de production, l'import F6.4 n'existant pas encore : 5 600 commandes, 84 000 plats choisis, 7 900 notifications ; 2,2 s, démarrage de la console compris).
+- **Décisions** (responsable du projet, analyse de F6.2) : (1) durée de conservation de 90 jours, comptés depuis la date du repas (le graphique du tableau de bord a besoin de 84 jours) ; (2) nom `jadica:commandes:purger`, comme `jadica:utilisateur:creer` (le renommage éventuel en `2ca:` reste à trancher en F6.5) ; (3) la même commande supprime les notifications, lues ou non, de plus de 90 jours (point ouvert du §13, résolu).
+- **Fait aussi** (validé à l'analyse) : paramètre `duree_conservation_commandes` (jours) dans `config/services.yaml` ; service `PurgeCommandes` (premier jour conservé = aujourd'hui à minuit, heure de Paris, moins la durée : le 12 décembre 2026, les commandes des repas d'avant le 13 septembre 2026 ; durée négative refusée ; deux suppressions dans une transaction) et résultat `BilanPurge` ; `CommandeRepository::compterDontLeRepasEstAvant()` et `supprimerDontLeRepasEstAvant()` (une requête `DELETE` avec sous-requête sur les repas, tous statuts, sans rien charger en mémoire : D-8 ; plats choisis supprimés par `ON DELETE CASCADE` ; repas conservés) ; `NotificationRepository::compterAvant()` et `supprimerAvant()` (tous destinataires) ; tâche planifiée décrite dans `docs/deploiement.md` (§8) ; pas de migration.
 
 #### F6.3 ⬜ Mentions légales et données personnelles
 
@@ -970,15 +972,16 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | Fonctionnalité | Question |
 | --- | --- |
 | F6.3 | Le consentement de l'inscription (F2.3), repris à l'activation d'une invitation (F2.5), a un texte provisoire (`inscription.consentement`) : le relire avec les mentions légales et y ajouter leur lien. |
-| F6.2 | Les notifications ne sont jamais purgées : chaque commande validée ou annulée en crée une par chef et par administrateur. Faut-il purger les notifications lues de plus de N jours avec les commandes (décision de F2.2 : rien en F2.2, question reportée ici) ? |
+| F6.3 | Durées de conservation à indiquer dans « Données personnelles » : commandes 90 jours après la date du repas, notifications 90 jours (F6.2). |
 | Hors lot | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 ni en F5.4 (décisions des analyses : la recherche de la liste des commandes suffit pour l'instant) ; laissée ouverte, à développer seulement si le responsable du projet le demande. |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
 | F6.4 | Le libellé des catégories de plats est unique depuis F3.3 (sans tenir compte des majuscules ni des accents) et leur limite de choix va de 0 à 10 : vérifier que l'ancienne table `dish_category` n'a ni doublon de libellé ni `dish_limit` supérieur à 10, sinon décider comment les reprendre à l'import. |
 | F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) sans objet depuis F6.1 (plus de paramètres en base, `configuration` non importée) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
 | F6.4 | L'intitulé des plats est unique dans sa catégorie depuis F3.4 (sans tenir compte des majuscules ni des accents) : repérer les doublons de l'ancienne table des plats et décider comment les fusionner ou les renommer à l'import. |
-| F6.5 | Nom définitif du dépôt et des commandes console : `jadica` ou `2ca` ? |
-| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git) ; depuis F5.3 : extensions PHP `dom` et `mbstring` actives (dompdf) ; depuis F6.1 : dossier `var/sessions/` accessible en écriture par PHP (un déploiement qui le vide déconnecte tout le monde). |
+| F6.4 | La copie de production contient des commandes depuis janvier 2024 (la purge de l'ancienne application ne fonctionnait pas) : la première purge après l'import en supprimera la plupart (90 jours, F6.2). Importer quand même tout l'historique, ou seulement les commandes des repas des 90 derniers jours ? |
+| F6.5 | Nom définitif du dépôt et des commandes console (`jadica:utilisateur:creer`, `jadica:commandes:purger` depuis F6.2, futur `2ca:import`) : `jadica` ou `2ca` ? Un renommage change aussi la tâche planifiée OVH (`docs/deploiement.md`, §8). |
+| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git) ; depuis F5.3 : extensions PHP `dom` et `mbstring` actives (dompdf) ; depuis F6.1 : dossier `var/sessions/` accessible en écriture par PHP (un déploiement qui le vide déconnecte tout le monde) ; depuis F6.2 : la tâche planifiée OVH accepte-t-elle des arguments après le chemin du script (`bin/console jadica:commandes:purger`) ? Sinon, script shell hors du dépôt (`docs/deploiement.md`, §8). |
 
 ---
 
@@ -996,6 +999,24 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-12 · F6.2 Purge des commandes · Claude
+
+- **Réalisé** :
+  - Commande `jadica:commandes:purger` (`PurgerCommandesCommand`), option `--simulation` : supprime les commandes, tous statuts, des repas d'avant le premier jour conservé (aujourd'hui, heure de Paris, moins 90 jours) et les notifications créées avant ce jour ; affiche la durée, la date et les deux nombres.
+  - Paramètre `duree_conservation_commandes: 90` (jours) dans `config/services.yaml` ; 0 = rien n'est supprimé.
+  - Service `PurgeCommandes` (transaction, durée négative refusée), résultat `BilanPurge` ; `CommandeRepository::compterDontLeRepasEstAvant()`, `supprimerDontLeRepasEstAvant()` ; `NotificationRepository::compterAvant()`, `supprimerAvant()`. Suppressions en une requête chacune, sans rien charger (D-8) ; plats choisis supprimés par la base (`ON DELETE CASCADE`), repas conservés.
+  - `docs/deploiement.md` : §8, tâche planifiée OVH quotidienne à 3 h, et rappel en fin de premier déploiement.
+- **Revue de F6.1** : voir l'entrée « Revue de F6.1 » ci-dessous (commit a8dc870) : conforme, un test ajouté, commentaire de migration corrigé.
+- **Critères** : remplis et testés (voir F6.2 au §12). Pas de migration.
+- **Tests** : unitaires (`Unit\Service\PurgeCommandesTest` : premier jour conservé pour 90 et 1 jours, à minuit, de part et d'autre de minuit à Paris quand il est 23 h UTC, à travers le changement d'heure ; durée 0 sans aucune requête ; durée négative refusée) ; intégration (`Integration\Service\PurgeCommandesTest` : durée configurée ; brouillon, validée et annulée d'un repas de la veille du premier jour conservé et d'un repas très ancien supprimées, repas du premier jour conservé et à venir gardés, plats choisis supprimés, repas conservés, aucune commande chargée en mémoire ; notifications lues ou non à 23 h 59 min 59 s la veille supprimées, à minuit gardées ; simulation sans suppression ; durée 0) ; commande (`PurgerCommandesCommandTest` : messages de la simulation et de la purge, nombres, seconde exécution sans rien à supprimer). `composer qualite` vert.
+- **Vérifié à la main** : dans une base jetable (supprimée ensuite), volume équivalent à la copie de production (2 200 repas, 5 600 commandes, 84 000 plats choisis, 7 900 notifications) : simulation, puis purge en 2,2 s (dont environ 1,4 s de démarrage de la console en développement) ; restent les 456 commandes des repas à partir du 13 septembre 2026, leurs 6 840 plats choisis, tous les repas et 1 987 notifications.
+- **Décisions prises** : voir F6.2 au §12 (trois décisions du responsable du projet). Faute de précision : les notifications suivent le même premier jour conservé que les commandes (créées avant minuit, heure de Paris, de ce jour) ; les repas ne sont jamais purgés.
+- **Points d'attention pour la suite** :
+  - F6.3 : indiquer les durées de conservation (90 jours) dans « Données personnelles » (§13).
+  - F6.4 : la copie de production contient des commandes depuis janvier 2024 ; la première purge après l'import en supprimera la plupart (question au §13). La copie contient aussi en clair le mot de passe SMTP et la clé secrète reCAPTCHA de production (D-4) : ne jamais les recopier, et prévoir de les changer à la bascule.
+  - F0.6 : planifier la purge au premier déploiement ; vérifier si le cron OVH accepte les arguments (§13, `docs/deploiement.md` §8).
+  - F6.5 : un renommage des commandes en `2ca:` change aussi la tâche planifiée.
 
 ### 2026-12-12 · Revue de F6.1 Expiration de la session (anciennement « Paramètres ») · Claude
 

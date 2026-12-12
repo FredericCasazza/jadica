@@ -267,6 +267,47 @@ class CommandeRepository extends ServiceEntityRepository
     }
 
     /**
+     * Purge (F6.2, RG-18) : nombre de commandes, tous statuts, dont le repas a lieu avant ce jour (exclu).
+     */
+    public function compterDontLeRepasEstAvant(\DateTimeImmutable $jour): int
+    {
+        /** @var int|string $nombre */
+        $nombre = $this->createQueryBuilder('commande')
+            ->select('COUNT(commande.id)')
+            ->innerJoin('commande.repas', 'repas')
+            ->where('repas.date < :jour')
+            ->setParameter('jour', $jour, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $nombre;
+    }
+
+    /**
+     * Purge (F6.2, RG-18) : supprime en une requête, sans les charger (D-8), les commandes, tous statuts, dont le repas
+     * a lieu avant ce jour (exclu). Les plats choisis suivent par ON DELETE CASCADE ; les repas sont conservés.
+     *
+     * @return int nombre de commandes supprimées
+     */
+    public function supprimerDontLeRepasEstAvant(\DateTimeImmutable $jour): int
+    {
+        $repasAnciens = $this->getEntityManager()->createQueryBuilder()
+            ->select('repas.id')
+            ->from(Repas::class, 'repas')
+            ->where('repas.date < :jour');
+
+        /** @var int $nombre */
+        $nombre = $this->createQueryBuilder('commande')
+            ->delete()
+            ->where('commande.repas IN ('.$repasAnciens->getDQL().')')
+            ->setParameter('jour', $jour, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->execute();
+
+        return $nombre;
+    }
+
+    /**
      * Accueil client (F4.1, « Votre prochain repas ») : la première commande non annulée de l'utilisateur pour un repas
      * publié (décision de F4.1) qui n'a pas encore commencé (date et heure de début de la période, heure de Paris), avec
      * le repas et sa période. Un brouillon dont la date limite est atteinte n'est pas servi (RG-11) : il ne compte pas. Un

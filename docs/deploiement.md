@@ -201,4 +201,41 @@ Planification OVH comme au §8, avec :
 
 La commande échoue (rapport envoyé) si un e-mail n'a pas pu partir : un avertissement non envoyé est retenté le lendemain ; une suppression a lieu même si la confirmation ne part pas. Même précaution qu'au §8 si OVH refuse les arguments (script `~/purger-comptes-recette.sh`).
 
-**Après l'import (F6.5)** : l'ancienne base n'a ni date de création ni date de dernière connexion ; les comptes importés partent de la date de l'import, donc aucun avertissement avant 11 mois.
+**Après l'import (F6.5)** : l'ancienne base n'a ni date de création ni date de dernière connexion. L'import donne pour dernière connexion la dernière commande, et la date de l'import moins 1 an aux comptes sans activité connue (sauf administrateurs, chefs et inscrits depuis moins de 3 mois) : **la première purge après l'import avertit d'un coup tous ces comptes** (294 sur la copie de production du 8 décembre 2026), puis les supprime 30 jours après s'ils ne se connectent pas (voir §10).
+
+## 10. Import des données de l'ancienne application (recette, puis bascule)
+
+La commande `jadica:donnees:importer` (F6.5) **remplace toutes les données** de la nouvelle base (comptes, menus, plats, commandes, demandes, invitations, notifications ; seul le référentiel des allergènes est conservé) par celles de l'ancienne application, dans une seule transaction : en cas d'erreur, rien n'est modifié. Elle se relance sans risque : elle redonne le même résultat.
+
+Ce qui est repris (décisions de l'analyse de F6.5) : les établissements, périodes (« Midi » devient « Déjeuner », « Soir » « Dîner ») et catégories actifs ; les repas depuis le 1er janvier 2026 et leurs plats, dédoublonnés ; les commandes des repas depuis le 1er septembre 2026 ; tous les comptes, avec leur mot de passe ; les demandes d'accès en attente. Les notifications et l'ancienne configuration ne sont pas reprises.
+
+1. Donner l'accès à l'ancienne base dans `.env.local` (lecture seule suffit) :
+
+   ```sh
+   ANCIENNE_DATABASE_URL="mysql://<utilisateur>:<mot de passe>@<serveur>:3306/<ancienne base>?serverVersion=8.0.46&charset=utf8mb4"
+   ```
+
+   L'ancienne base de production tourne sous MySQL 8.0.46 (en-tête de la copie du 8 décembre 2026).
+
+2. Sauvegarder la nouvelle base si elle contient déjà des données à garder (export phpMyAdmin ou `mysqldump`).
+
+3. Lancer l'import ; il demande confirmation (`--force` pour s'en passer) :
+
+   ```sh
+   cd ~/recette
+   php bin/console jadica:donnees:importer
+   ```
+
+4. Lire le rapport : pour chaque ancienne table, lignes lues, importées et ignorées, avec la raison ; plats créés ; points à reprendre à la main (repas en double à corriger, commandes hors des règles actuelles importées telles quelles, nombre de comptes qui seront avertis par la purge des comptes inactifs).
+
+5. Vérifier : un ancien utilisateur se connecte avec son mot de passe habituel (PHP doit savoir vérifier les mots de passe argon2i de l'ancienne application : `php -r 'var_dump(defined("PASSWORD_ARGON2I"));'` doit afficher `true`) ; les menus de la semaine, la liste des commandes et la synthèse de production s'affichent.
+
+6. Retirer ensuite `ANCIENNE_DATABASE_URL` de `.env.local` (la commande ne sert plus).
+
+En local, la copie de production (`dump/`, jamais versionnée) se charge dans la base `jadica_ancienne` du conteneur MySQL, que `.env` désigne déjà :
+
+```powershell
+docker compose exec -T bdd mysql -uroot -pracine -e "CREATE DATABASE IF NOT EXISTS jadica_ancienne CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+cmd /c "docker compose exec -T bdd mysql -uroot -pracine jadica_ancienne < dump\<fichier>"
+docker compose exec php bin/console jadica:donnees:importer
+```

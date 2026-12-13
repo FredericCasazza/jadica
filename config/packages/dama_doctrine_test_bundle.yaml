@@ -1,5 +1,9 @@
 when@test:
     dama_doctrine_test:
-        enable_static_connection: true
+        # La base de l'ancienne application (F6.5) n'est pas enveloppée dans une transaction : les tests de l'import
+        # créent ses tables (instructions qui valident la transaction en cours) et la vident eux-mêmes.
+        enable_static_connection:
+            default: true
+            ancienne: false
         enable_static_meta_data_cache: true
         enable_static_query_cache: true

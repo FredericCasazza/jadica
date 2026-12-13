@@ -132,9 +132,16 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
         return $this->actif;
     }
 
+    /**
+     * Désactiver un compte annule aussi l'avertissement d'inactivité (F6.4, revue) : les comptes désactivés sont hors
+     * de la purge, et un compte réactivé doit être de nouveau averti avant d'être supprimé.
+     */
     public function setActif(bool $actif): static
     {
         $this->actif = $actif;
+        if (!$actif) {
+            $this->dateAvertissementInactivite = null;
+        }
 
         return $this;
     }
@@ -281,6 +288,14 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
     public function avertirDeLInactivite(\DateTimeImmutable $maintenant): static
     {
         $this->dateAvertissementInactivite = $maintenant;
+
+        return $this;
+    }
+
+    /** Le compte ne sera pas supprimé sans un nouvel avertissement (dernier administrateur actif épargné, F6.4). */
+    public function annulerAvertissementInactivite(): static
+    {
+        $this->dateAvertissementInactivite = null;
 
         return $this;
     }

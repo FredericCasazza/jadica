@@ -157,6 +157,38 @@ final class PurgeComptesInactifsTest extends KernelTestCase
         self::assertSame(['recent@exemple.fr'], $this->emails());
     }
 
+    public function testLAdministrateurEpargneNEstPasSupprimeSansNouvelAvertissementQuandUnAutreArrive(): void
+    {
+        $this->compte('ancien@exemple.fr', '2025-01-01 10:00', '2026-10-01 03:00', administrateur: true);
+        $this->compte('recent@exemple.fr', '2025-06-01 10:00', '2026-10-01 03:00', administrateur: true);
+        $this->purge()->purger();
+
+        $epargne = UtilisateurFactory::find(['email' => 'recent@exemple.fr']);
+        self::assertNull($epargne->getDateAvertissementInactivite(), 'Son avertissement est annulé.');
+        $bilan = $this->purge()->purger();
+        self::assertSame([0, 0, 1], [$bilan->avertis, $bilan->supprimes, $bilan->epargnes], 'Épargné, compté une fois par purge.');
+
+        // Un nouvel administrateur arrive : l'ancien est averti, pas supprimé d'emblée.
+        $this->compte('nouvel-admin@exemple.fr', '2026-12-12 10:00', administrateur: true);
+        $bilan = $this->purge()->purger();
+        self::assertSame([1, 0], [$bilan->avertis, $bilan->supprimes]);
+        self::assertContains('recent@exemple.fr', $this->emails());
+    }
+
+    public function testUnCompteAvertiPuisDesactiveEtReactiveEstAvertiDeNouveau(): void
+    {
+        $compte = $this->compte('reactive@exemple.fr', '2025-01-01 10:00', '2026-10-01 03:00');
+        $compte->setActif(false);
+        $this->entityManager()->flush();
+        $compte->setActif(true);
+        $this->entityManager()->flush();
+
+        $bilan = $this->purge()->purger();
+
+        self::assertSame([1, 0], [$bilan->avertis, $bilan->supprimes], 'Réactivé, il reçoit un nouveau préavis.');
+        self::assertSame('reactive@exemple.fr', $this->destinataire());
+    }
+
     public function testLesComptesDesactivesNeSontPasConcernes(): void
     {
         $this->compte('desactive@exemple.fr', '2024-01-01 10:00', actif: false);

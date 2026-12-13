@@ -80,6 +80,7 @@ final class PagesLegalesTest extends WebTestCase
 
         self::assertSelectorTextContains('main', 'Responsable du traitement');
         self::assertSelectorExists('main a[href="/mentions-legales"]');
+        self::assertSelectorTextContains('main', 'celle de l\'e-mail qui annonce la suppression d\'un compte inactif', 'F6.4 : donnée collectée');
         $durees = $this->navigateur->getCrawler()->filter('section')->reduce(static fn ($section): bool => str_contains($section->filter('h2')->text(), 'Durées de conservation'));
         self::assertCount(1, $durees);
         self::assertStringContainsString('Vos commandes : 90 jours après la date du repas.', $durees->text(), 'RG-18, F6.2');

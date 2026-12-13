@@ -36,6 +36,22 @@ final class UtilisateurTest extends TestCase
         self::assertNull($utilisateur->getDateAvertissementInactivite(), 'F6.4 : la reconnexion annule la suppression.');
     }
 
+    public function testDesactiverLeCompteVideLaDateDAvertissementDInactivite(): void
+    {
+        $utilisateur = new Utilisateur();
+        $utilisateur->avertirDeLInactivite(new \DateTimeImmutable('2026-11-13 03:00'));
+
+        $utilisateur->setActif(true);
+        self::assertNotNull($utilisateur->getDateAvertissementInactivite(), 'Enregistrer un compte actif ne change rien.');
+
+        $utilisateur->setActif(false);
+        self::assertNull($utilisateur->getDateAvertissementInactivite(), 'F6.4 : réactivé, le compte sera averti de nouveau.');
+
+        $utilisateur->avertirDeLInactivite(new \DateTimeImmutable('2026-11-13 03:00'));
+        $utilisateur->annulerAvertissementInactivite();
+        self::assertNull($utilisateur->getDateAvertissementInactivite());
+    }
+
     public function testLEmailEstNormalise(): void
     {
         $utilisateur = (new Utilisateur())->setEmail('  Camille.Martin@Exemple.FR ');

@@ -1359,7 +1359,7 @@ donnees_personnelles:
         etablissement: Votre établissement, votre rôle et vos demandes d'accès à un établissement.
         preferences: "Votre régime alimentaire et les allergènes à signaler, seulement si vous choisissez de les indiquer dans « Mon compte » : ces informations, facultatives, peuvent révéler des données de santé."
         commandes: "Vos commandes : repas, plats choisis, remarque pour la cuisine, dates de validation et d'annulation."
-        activite: La date de création de votre compte, celle de votre dernière connexion et les notifications reçues dans l'application.
+        activite: La date de création de votre compte, celle de votre dernière connexion, celle de l'e-mail qui annonce la suppression d'un compte inactif et les notifications reçues dans l'application.
     finalites:
         titre: Finalités et base légale
         usage: "Ces données servent uniquement à gérer votre compte et vos réservations de repas : afficher les menus de votre établissement, enregistrer vos commandes, préparer les repas en cuisine et vous envoyer les e-mails du service (récapitulatif de commande, réinitialisation du mot de passe, réponse à une demande d'accès)."

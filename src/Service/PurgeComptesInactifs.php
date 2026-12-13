@@ -25,7 +25,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *  - un compte averti depuis le préavis et qui ne s'est pas reconnecté (une connexion vide la date d'avertissement)
  *    est supprimé comme par son titulaire (SuppressionCompte : ses commandes avec lui), puis reçoit un e-mail de
  *    confirmation ;
- *  - le dernier administrateur actif n'est ni averti ni supprimé ; les comptes désactivés ne sont pas concernés ;
+ *  - le dernier administrateur actif n'est ni averti ni supprimé (un avertissement déjà reçu est annulé) ; les comptes
+ *    désactivés ne sont pas concernés (les désactiver annule leur avertissement) ;
  *  - les invitations, utilisées ou non, expirées depuis la durée de conservation des commandes sont supprimées
  *    (0 : jamais).
  *
@@ -88,10 +89,13 @@ final readonly class PurgeComptesInactifs
         $maintenant = $this->horloge->now();
         $administrateursActifs = $this->utilisateurs->compterAdministrateursActifs();
         $supprimes = $avertis = $epargnes = $echecs = 0;
+        /** @var array<int, true> $epargnesALaSuppression comptés une seule fois, sans être avertis de nouveau ce jour */
+        $epargnesALaSuppression = [];
 
         // Suppressions d'abord : le décompte des administrateurs restants vaut ensuite pour les avertissements.
         foreach ($this->utilisateurs->trouverInactifsASupprimer($this->joursAvant($maintenant, $this->preavis)) as $utilisateur) {
             if (!$this->peutPartir($utilisateur, $administrateursActifs)) {
+                $this->epargner($utilisateur, $simulation, $epargnesALaSuppression);
                 ++$epargnes;
                 continue;
             }
@@ -105,6 +109,7 @@ final readonly class PurgeComptesInactifs
             try {
                 $this->suppressionCompte->supprimer($utilisateur);
             } catch (DernierAdministrateurException) {
+                $this->epargner($utilisateur, $simulation, $epargnesALaSuppression);
                 ++$epargnes;
                 continue;
             }
@@ -117,6 +122,9 @@ final readonly class PurgeComptesInactifs
 
         $echeance = $this->joursApres($maintenant, $this->preavis);
         foreach ($this->utilisateurs->trouverInactifsAAvertir($this->joursAvant($maintenant, $this->dureeInactivite - $this->preavis)) as $utilisateur) {
+            if (isset($epargnesALaSuppression[$utilisateur->getId()])) {
+                continue;
+            }
             if ($this->estAdministrateur($utilisateur) && $administrateursActifs <= 1) {
                 ++$epargnes;
                 continue;
@@ -163,6 +171,22 @@ final readonly class PurgeComptesInactifs
         --$administrateursActifs;
 
         return true;
+    }
+
+    /**
+     * Le dernier administrateur actif, averti quand il en restait un autre, n'est pas supprimé : son avertissement est
+     * annulé, pour qu'il ne soit jamais supprimé sans un nouveau préavis le jour où un autre administrateur arrive.
+     *
+     * @param array<int, true> $epargnes
+     */
+    private function epargner(Utilisateur $utilisateur, bool $simulation, array &$epargnes): void
+    {
+        $epargnes[(int) $utilisateur->getId()] = true;
+        if ($simulation) {
+            return;
+        }
+        $utilisateur->annulerAvertissementInactivite();
+        $this->entityManager->flush();
     }
 
     private function estAdministrateur(Utilisateur $utilisateur): bool

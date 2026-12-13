@@ -1,0 +1,10 @@
+{% autoescape false %}
+{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}
+
+{{ 'email.compte_supprime.explication'|trans }}
+
+{{ 'email.compte_supprime.suite'|trans }}
+
+--
+{{ 'email.pied'|trans }}
+{% endautoescape %}

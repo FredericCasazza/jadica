@@ -85,7 +85,7 @@ php bin/console jadica:utilisateur:creer
 
 Vérifier dans le navigateur : l'adresse du site affiche la page de connexion 2CA, en HTTPS ; une adresse inexistante affiche la page « Page introuvable » de l'application.
 
-Planifier enfin la purge des commandes (§8).
+Planifier enfin la purge des commandes (§8) et celle des comptes inactifs (§9).
 
 ## 4. Déploiements suivants
 
@@ -171,3 +171,34 @@ La commande lit `.env.local` comme le site (`APP_ENV=prod`, `DATABASE_URL`). Ell
 #!/bin/sh
 cd "$HOME/recette" && /usr/local/php8.4/bin/php bin/console jadica:commandes:purger --no-interaction
 ```
+
+## 9. Tâche planifiée : purge des comptes inactifs (une fois par site)
+
+La commande `jadica:comptes:purger` (F6.4) :
+
+- envoie un e-mail d'avertissement, une seule fois, à chaque compte actif sans connexion depuis 335 jours (ou, jamais connecté, créé depuis 335 jours) ;
+- supprime, avec ses commandes, chaque compte averti depuis 30 jours qui ne s'est pas reconnecté, et lui envoie un e-mail de confirmation ;
+- n'avertit ni ne supprime jamais le dernier administrateur actif, ni les comptes désactivés ;
+- supprime les invitations expirées depuis plus de 90 jours.
+
+Durées : paramètres `duree_inactivite_comptes` (365 jours) et `preavis_suppression_comptes` (30 jours) de `config/services.yaml` ; invitations : `duree_conservation_commandes` (0 = jamais).
+
+Avant de la planifier, vérifier en SSH ce qu'elle ferait, sans rien modifier ni envoyer :
+
+```sh
+cd ~/recette
+php bin/console jadica:comptes:purger --simulation
+```
+
+Planification OVH comme au §8, avec :
+
+| Champ | Valeur |
+| --- | --- |
+| Commande à exécuter | `recette/bin/console jadica:comptes:purger` (`production/…` pour la production) |
+| Langage | PHP 8.4 |
+| Fréquence | Tous les jours, à 3 h 15 (après la purge des commandes) |
+| Rapport | Envoyé par e-mail en cas d'erreur seulement |
+
+La commande échoue (rapport envoyé) si un e-mail n'a pas pu partir : un avertissement non envoyé est retenté le lendemain ; une suppression a lieu même si la confirmation ne part pas. Même précaution qu'au §8 si OVH refuse les arguments (script `~/purger-comptes-recette.sh`).
+
+**Après l'import (F6.5)** : l'ancienne base n'a ni date de création ni date de dernière connexion ; les comptes importés partent de la date de l'import, donc aucun avertissement avant 11 mois.

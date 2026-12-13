@@ -85,6 +85,8 @@ final class PagesLegalesTest extends WebTestCase
         self::assertStringContainsString('Vos commandes : 90 jours après la date du repas.', $durees->text(), 'RG-18, F6.2');
         self::assertStringContainsString('Les notifications : 90 jours.', $durees->text());
         self::assertStringContainsString('30 minutes sans activité', $durees->text(), 'F6.1');
+        self::assertStringContainsString('Un compte sans connexion depuis 1 an est supprimé avec ses commandes. Un e-mail vous prévient 1 mois avant', $durees->text(), 'F6.4');
+        self::assertStringContainsString('Les invitations (prénom, nom et e-mail de la personne invitée) : 90 jours après leur expiration', $durees->text(), 'F6.4');
         self::assertSelectorTextContains('main', 'cookies indispensables');
         self::assertSelectorTextContains('main', 'aucun consentement n\'est donc demandé');
         self::assertSelectorTextContains('main', 'réclamation à la CNIL');

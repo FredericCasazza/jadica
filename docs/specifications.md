@@ -54,8 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F6.3** : Mentions légales et données personnelles |
-| Fonctionnalité suivante, **à réaliser** | **F6.4** : Purge des comptes inactifs |
+| Dernière fonctionnalité terminée, **à vérifier** | **F6.4** : Purge des comptes inactifs |
+| Fonctionnalité suivante, **à réaliser** | **F6.5** : Import des données de l'ancienne application |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.5** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.6 (numéros décalés le 2026-12-13 par l'insertion de la purge des comptes inactifs en F6.4). |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
@@ -265,6 +265,7 @@ Toutes les entités ont un `id` entier auto-incrémenté.
 | dateExpirationJeton | datetime_immutable, nullable | |
 | dateCreation | datetime_immutable | |
 | derniereConnexion | datetime_immutable, nullable | |
+| dateAvertissementInactivite | datetime_immutable, nullable | envoi de l'e-mail qui annonce la suppression d'un compte inactif (F6.4) ; vidée à la connexion suivante |
 
 ### Etablissement (`etablissement`)
 
@@ -469,6 +470,8 @@ Utiliser le composant Symfony Workflow (`state_machine`) pour porter ces transit
 | Demande client acceptée | L'utilisateur | Établissement, lien vers les menus |
 | Demande client refusée | L'utilisateur | Motif éventuel |
 | Commande(s) validée(s) | Le client | Récapitulatif : repas, date, période, plats, remarque, date limite de modification |
+| Compte inactif (F6.4) | L'utilisateur, une fois | Suppression annoncée à partir de la date d'échéance (préavis de 30 jours), lien vers la connexion pour conserver le compte |
+| Compte inactif supprimé (F6.4) | L'utilisateur | Confirmation de la suppression du compte et de ses commandes |
 
 ### Notifications internes (cloche dans l'en-tête)
 
@@ -922,13 +925,14 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F6.3) : (1) éditeur : 2CA Restauration, SAS au capital de 10 000 €, RCS Nice 840 937 247, siège 37 avenue Maréchal Foch, 06000 Nice (SIRET 840 937 247 00046) ; directeur de la publication : Christophe Casazza, dirigeant ; (2) contact : contact@2ca-restauration.com (donnée le 2026-12-13), aussi pour exercer les droits, en plus du courrier au siège ; e-mails envoyés par le serveur SMTP d'OVH, `ssl0.ovh.net` (`docs/deploiement.md`) ; (3) options de l'analyse acceptées : 2CA Restauration responsable du traitement, sans délégué à la protection des données ; hébergeur OVH SAS (Roubaix), données et e-mails en France ; base légale : consentement de l'inscription, consentement explicite pour le régime et les allergènes, facultatifs ; comptes et invitations conservés sans durée (dit tel quel ; purge des comptes inactifs demandée ensuite, §13) ; journaux du serveur non mentionnés ; liens limités au critère, plus le lien du consentement ; texte du consentement relu.
 - **Fait aussi** (validé à l'analyse) : routes servies par le `TemplateController` de Symfony (`config/routes.yaml`), accès public (`security.yaml`) ; gabarit autonome `pages_legales/_gabarit.html.twig` sur le modèle des pages d'erreur (sans messages flash : aucune session ni aucun cookie pour un visiteur ; retour à l'accueil ou à la connexion) ; liens communs `pages_legales/_liens.html.twig` ; pied de page client désormais affiché sur mobile, réduit aux liens légaux ; `ConsentementType` (case obligatoire de l'inscription et de l'activation d'une invitation, libellé HTML avec lien vers « Données personnelles » dans un nouvel onglet) ; le thème des formulaires respecte `label_html` pour les cases à cocher.
 
-#### F6.4 ⬜ Purge des comptes inactifs
+#### F6.4 ✅ Purge des comptes inactifs
 
 - **Dépend de** : F6.3
 - **Origine** : demande du responsable du projet (2026-12-13), placée avant l'import pour que celui-ci vise le schéma définitif (l'import devient F6.5, la bascule F6.6).
 - **Description** : un compte qui ne s'est pas connecté depuis 1 an est supprimé, avec ses commandes, comme une suppression par l'utilisateur (`SuppressionCompte`). Un e-mail le prévient 1 mois avant la suppression ; un e-mail lui confirme la suppression. Lancée par une tâche planifiée OVH quotidienne. « Données personnelles » (F6.3) est mise à jour.
-- **Critères** : [ ] un compte inactif depuis 11 mois reçoit un seul e-mail d'avertissement ; [ ] un compte averti depuis 1 mois et toujours inactif est supprimé et reçoit l'e-mail de confirmation ; [ ] un compte qui se reconnecte n'est pas supprimé ; [ ] le dernier administrateur actif n'est jamais supprimé.
-- **À trancher à l'analyse** (§13) : point de départ pour un compte jamais connecté (date de création ?) ; administrateurs et chefs concernés ou non ; comptes désactivés (RG-23 : commandes conservées) ; reconnexion pendant le préavis (proposition : elle annule la suppression) ; même tâche planifiée que la purge des commandes ou une seconde ; purge des invitations utilisées ou expirées ; durées fixées en configuration comme `duree_conservation_commandes`.
+- **Critères** : [x] un compte inactif depuis 11 mois reçoit un seul e-mail d'avertissement ; [x] un compte averti depuis 1 mois et toujours inactif est supprimé et reçoit l'e-mail de confirmation ; [x] un compte qui se reconnecte n'est pas supprimé ; [x] le dernier administrateur actif n'est jamais supprimé (ni averti).
+- **Décisions** (responsable du projet, analyse de F6.4) : (1) un compte jamais connecté compte depuis sa date de création ; (2) tous les rôles sont concernés, seul le dernier administrateur actif est protégé ; (3) les comptes désactivés sont exclus (RG-23 : leurs commandes restent ; un administrateur peut les supprimer) ; (4) une reconnexion pendant le préavis annule la suppression ; (5) seconde commande `jadica:comptes:purger`, seconde tâche planifiée OVH à 3 h 15 ; (6) les invitations, utilisées ou non, sont supprimées 90 jours après leur expiration (`duree_conservation_commandes`, 0 = jamais) ; (7) durées en configuration : `duree_inactivite_comptes: 365` et `preavis_suppression_comptes: 30` (jours) dans `config/services.yaml`.
+- **Fait aussi** (validé à l'analyse) : colonne `utilisateur.date_avertissement_inactivite` (migration), vidée par `Utilisateur::setDerniereConnexion()` (donc par `DerniereConnexionSubscriber`) ; service `PurgeComptesInactifs` et résultat `BilanPurgeComptes` (avertis, supprimés, épargnés, e-mails non envoyés, invitations) ; avertissement à 335 jours (durée moins préavis) d'inactivité (dernière connexion, sinon création), enregistré seulement si l'e-mail est parti (retenté le lendemain sinon) ; suppression des comptes avertis depuis 30 jours par `SuppressionCompte` (commandes comprises), les moins récemment actifs d'abord, puis e-mail de confirmation (la suppression a lieu même s'il ne part pas) ; décompte des administrateurs restants, pour que la simulation annonce exactement la purge ; `UtilisateurRepository::trouverInactifsAAvertir()`, `trouverInactifsASupprimer()`, `InvitationRepository::compterExpireesAvant()`, `supprimerExpireesAvant()` (une requête `DELETE`) ; commande `jadica:comptes:purger --simulation`, en échec si un e-mail n'est pas parti (rapport de la tâche planifiée) ; e-mails `compte_inactif` et `compte_supprime` (HTML et texte, §9) ; « Données personnelles » : suppression des comptes inactifs et durée des invitations ; `docs/deploiement.md` §9 ; pas d'écran.
 
 #### F6.5 ⬜ Import des données de l'ancienne application
 
@@ -981,7 +985,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 | Fonctionnalité | Question |
 | --- | --- |
-| F6.4 | Purge des comptes inactifs (demande du 2026-12-13, placée en F6.4) : questions listées dans F6.4 au §12 (« À trancher à l'analyse »), dont le sort des invitations utilisées ou expirées, aujourd'hui conservées sans durée. |
+| F6.5 | Depuis F6.4, la purge des comptes inactifs part de la dernière connexion, sinon de la date de création. L'ancienne base n'ayant ni l'une ni l'autre, la proposition (5) ci-dessous fait partir tous les comptes importés de la date de l'import : aucun avertissement avant 11 mois. Faut-il plutôt reprendre une date d'activité (par exemple la dernière commande) pour purger plus tôt les comptes déjà abandonnés ? |
 | Hors lot | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 ni en F5.4 (décisions des analyses : la recherche de la liste des commandes suffit pour l'instant) ; laissée ouverte, à développer seulement si le responsable du projet le demande. |
 | F6.5 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.5 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
@@ -990,7 +994,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 | F6.5 | L'intitulé des plats est unique dans sa catégorie depuis F3.4 (sans tenir compte des majuscules ni des accents) : repérer les doublons de l'ancienne table des plats et décider comment les fusionner ou les renommer à l'import. |
 | F6.5 | La copie de production contient des commandes depuis janvier 2024 (la purge de l'ancienne application ne fonctionnait pas) : la première purge après l'import en supprimera la plupart (90 jours, F6.2). Importer quand même tout l'historique, ou seulement les commandes des repas des 90 derniers jours ? |
 | F6.6 | Nom définitif du dépôt et des commandes console (`jadica:utilisateur:creer`, `jadica:commandes:purger` depuis F6.2, futur `2ca:import`) : `jadica` ou `2ca` ? Un renommage change aussi la tâche planifiée OVH (`docs/deploiement.md`, §8). |
-| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git) ; depuis F5.3 : extensions PHP `dom` et `mbstring` actives (dompdf) ; depuis F6.1 : dossier `var/sessions/` accessible en écriture par PHP (un déploiement qui le vide déconnecte tout le monde) ; depuis F6.2 : la tâche planifiée OVH accepte-t-elle des arguments après le chemin du script (`bin/console jadica:commandes:purger`) ? Sinon, script shell hors du dépôt (`docs/deploiement.md`, §8). |
+| F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git) ; depuis F5.3 : extensions PHP `dom` et `mbstring` actives (dompdf) ; depuis F6.1 : dossier `var/sessions/` accessible en écriture par PHP (un déploiement qui le vide déconnecte tout le monde) ; depuis F6.2 : la tâche planifiée OVH accepte-t-elle des arguments après le chemin du script (`bin/console jadica:commandes:purger`) ? Sinon, script shell hors du dépôt (`docs/deploiement.md`, §8) ; depuis F6.4 : seconde tâche planifiée `jadica:comptes:purger` à 3 h 15 (`docs/deploiement.md`, §9). |
 
 ---
 
@@ -1008,6 +1012,21 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-13 · F6.4 Purge des comptes inactifs · Claude
+
+- **Réalisé** :
+  - Commande `jadica:comptes:purger` (`PurgerComptesCommand`, option `--simulation`) et service `PurgeComptesInactifs` : avertissement unique par e-mail à 335 jours sans connexion (ou depuis la création), suppression avec les commandes (`SuppressionCompte`) 30 jours après l'avertissement sans reconnexion, e-mail de confirmation ; dernier administrateur actif ni averti ni supprimé ; comptes désactivés exclus ; invitations expirées depuis 90 jours supprimées.
+  - Colonne `utilisateur.date_avertissement_inactivite` (migration `Version20261213105309`), vidée à chaque connexion.
+  - E-mails `compte_inactif` et `compte_supprime` ; « Données personnelles » mise à jour ; paramètres `duree_inactivite_comptes` et `preavis_suppression_comptes` ; tâche planifiée décrite dans `docs/deploiement.md` (§9).
+- **Revue de F6.3** : voir l'entrée « Revue de F6.3 » ci-dessous (commit 9719fb9) : conforme, une clé de traduction inutilisée supprimée.
+- **Critères** : remplis et testés (voir F6.4 au §12).
+- **Tests** : unitaire (`UtilisateurTest` : la connexion vide la date d'avertissement) ; intégration (`PurgeComptesInactifsTest` : durées configurées ; avertissement à la borne de 335 jours et pas une minute après, contenu de l'e-mail, un seul avertissement ; compte jamais connecté compté depuis sa création ; suppression à la borne de 30 jours, commandes supprimées, compte en préavis conservé, confirmation ; reconnexion ; dernier administrateur actif ni supprimé ni averti, administrateur désactivé non compté ; de deux administrateurs inactifs, le plus récemment connecté conservé, simulation identique à la purge ; comptes désactivés ; e-mails impossibles : avertissement non enregistré, suppression faite, échecs comptés ; simulation sans effet ; invitations utilisées ou non expirées depuis 90 jours, à la minute près) ; commande (`PurgerComptesCommandTest` : messages, nombres, seconde exécution sans effet, code d'échec si un e-mail ne part pas) ; fonctionnels (`ControleAccesTest` : se connecter annule la suppression ; `PagesLegalesTest` : nouvelles durées). `composer qualite` vert (952 tests).
+- **Vérifié à la main** : simulation sur la base de développement (rien à faire) ; compte jetable créé en SQL, averti puis supprimé par deux purges réelles, e-mails relus dans Mailpit (HTML et texte) ; migration descendue puis remontée, schéma valide.
+- **Décisions prises** : voir F6.4 au §12 (sept décisions du responsable du projet). Faute de précision : les échéances se comptent à l'instant près (pas à minuit) ; l'e-mail annonce la suppression « à partir du » jour d'échéance (la tâche passe une fois par jour) ; la commande échoue si un e-mail ne part pas, pour que la tâche planifiée OVH envoie son rapport.
+- **Points d'attention pour la suite** :
+  - F6.5 : les comptes importés n'ont ni date de création ni dernière connexion d'origine (question ajoutée au §13) ; les invitations expirées depuis 90 jours disparaissent aussi de la liste « en attente » de F2.5.
+  - F0.6 : planifier la seconde tâche (3 h 15) au premier déploiement.
 
 ### 2026-12-13 · Revue de F6.3 Mentions légales et données personnelles (et de son complément) · Claude
 

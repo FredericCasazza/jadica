@@ -8,6 +8,7 @@ use App\Entity\Invitation;
 use App\Entity\Utilisateur;
 use App\Security\EmpreinteJeton;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -70,5 +71,30 @@ class InvitationRepository extends ServiceEntityRepository
             ->addOrderBy('i.id', 'DESC')
             ->getQuery()
             ->getResult();
+    }
+
+    /** Nombre d'invitations, utilisées ou non, expirées avant cet instant (F6.4, simulation de la purge). */
+    public function compterExpireesAvant(\DateTimeImmutable $instant): int
+    {
+        return (int) $this->createQueryBuilder('i')
+            ->select('COUNT(i.id)')
+            ->where('i.dateExpiration < :instant')
+            ->setParameter('instant', $instant, Types::DATETIME_IMMUTABLE)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Supprime les invitations, utilisées ou non, expirées avant cet instant (F6.4), en une requête. */
+    public function supprimerExpireesAvant(\DateTimeImmutable $instant): int
+    {
+        /** @var int $nombre */
+        $nombre = $this->createQueryBuilder('i')
+            ->delete()
+            ->where('i.dateExpiration < :instant')
+            ->setParameter('instant', $instant, Types::DATETIME_IMMUTABLE)
+            ->getQuery()
+            ->execute();
+
+        return $nombre;
     }
 }

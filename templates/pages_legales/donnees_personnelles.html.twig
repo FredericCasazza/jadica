@@ -1,6 +1,6 @@
 {#
     Données personnelles (F6.3) : responsable, données, finalités et base légale, destinataires, durées de conservation
-    (RG-18 : 90 jours, F6.2), cookies, droits. Tenir cette page à jour à chaque nouvelle donnée ou durée.
+    (RG-18 : 90 jours, F6.2 ; comptes inactifs et invitations, F6.4), cookies, droits. Tenir cette page à jour à chaque nouvelle donnée ou durée.
 #}
 {% extends 'pages_legales/_gabarit.html.twig' %}
 
@@ -35,7 +35,7 @@
     <section>
         <h2>{{ 'donnees_personnelles.durees.titre'|trans }}</h2>
         <ul>
-            {% for element in ['compte', 'commandes', 'notifications', 'liens', 'invitations', 'session'] %}
+            {% for element in ['compte', 'inactivite', 'commandes', 'notifications', 'liens', 'invitations', 'session'] %}
                 <li>{{ ('donnees_personnelles.durees.' ~ element)|trans }}</li>
             {% endfor %}
         </ul>

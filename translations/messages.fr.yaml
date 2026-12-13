@@ -246,6 +246,18 @@ email:
         remarque: 'Remarque pour la cuisine : « %remarque% »'
         modifiable: 'Modifiable ou annulable jusqu''au %date%.'
         bouton: Ouvrir 2CA
+    # F6.4 : purge des comptes inactifs.
+    compte_inactif:
+        sujet: Votre compte sera bientôt supprimé
+        explication: Vous ne vous êtes pas connecté à votre compte 2CA depuis près d'un an. Sans nouvelle connexion, il sera supprimé avec vos commandes, comme le prévoit la page « Données personnelles » de 2CA.
+        echeance: 'Suppression à partir du %date%.'
+        consigne: Pour conserver votre compte, il suffit de vous connecter avant cette date.
+        bouton: Me connecter
+        sinon: Si vous n'utilisez plus 2CA, vous n'avez rien à faire.
+    compte_supprime:
+        sujet: Votre compte a été supprimé
+        explication: Faute de connexion depuis un an, votre compte 2CA a été supprimé, ainsi que vos commandes et vos préférences.
+        suite: Pour réserver de nouveau vos repas, créez un compte depuis la page d'inscription de 2CA ou adressez-vous à la cuisine centrale.
 
 demande:
     titre: Demandes d'accès
@@ -1361,10 +1373,11 @@ donnees_personnelles:
     durees:
         titre: Durées de conservation
         compte: "Votre compte, vos demandes d'accès et vos notifications : jusqu'à la suppression du compte, par vous-même dans « Mon compte » ou par un administrateur. Supprimer le compte efface aussi vos commandes."
+        inactivite: "Un compte sans connexion depuis 1 an est supprimé avec ses commandes. Un e-mail vous prévient 1 mois avant : il suffit de vous connecter pour conserver votre compte. Un e-mail vous confirme ensuite la suppression. Les comptes désactivés par un administrateur ne sont pas concernés."
         commandes: "Vos commandes : 90 jours après la date du repas."
         notifications: "Les notifications : 90 jours."
         liens: "Le lien de réinitialisation du mot de passe : 2 jours, et il ne sert qu'une fois. Le lien d'une invitation : 7 jours, une seule fois."
-        invitations: "Les invitations (prénom, nom et e-mail de la personne invitée) : conservées par l'application après leur utilisation ou leur expiration."
+        invitations: "Les invitations (prénom, nom et e-mail de la personne invitée) : 90 jours après leur expiration, qu'elles aient servi ou non."
         session: "La session de connexion : elle prend fin après 30 minutes sans activité."
     cookies:
         titre: Cookies

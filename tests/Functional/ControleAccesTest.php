@@ -259,6 +259,19 @@ final class ControleAccesTest extends WebTestCase
         self::assertSame('2026-12-09 08:15:00', $utilisateur->getDerniereConnexion()?->format('Y-m-d H:i:s'));
     }
 
+    public function testSeConnecterAnnuleLaSuppressionAnnonceeDUnCompteInactif(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-09 08:15:00'));
+        $utilisateur = UtilisateurFactory::new()->client()->create(['email' => 'client@exemple.fr']);
+        $utilisateur->avertirDeLInactivite(new \DateTimeImmutable('2026-11-20 03:00'));
+        save($utilisateur);
+
+        $this->seConnecter('client@exemple.fr', UtilisateurFactory::MOT_DE_PASSE);
+
+        refresh($utilisateur);
+        self::assertNull($utilisateur->getDateAvertissementInactivite(), 'F6.4 : la reconnexion annule la suppression.');
+    }
+
     private function seConnecter(string $email, string $motDePasse): void
     {
         $this->navigateur->request('GET', '/connexion');

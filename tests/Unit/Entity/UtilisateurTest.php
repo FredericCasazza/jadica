@@ -24,6 +24,18 @@ final class UtilisateurTest extends TestCase
         self::assertSame([Utilisateur::ROLE_CHEF, Utilisateur::ROLE_UTILISATEUR], $utilisateur->getRoles());
     }
 
+    public function testUneConnexionVideLaDateDAvertissementDInactivite(): void
+    {
+        $utilisateur = new Utilisateur();
+        self::assertNull($utilisateur->getDateAvertissementInactivite());
+
+        $utilisateur->avertirDeLInactivite(new \DateTimeImmutable('2026-11-13 03:00'));
+        self::assertEquals(new \DateTimeImmutable('2026-11-13 03:00'), $utilisateur->getDateAvertissementInactivite());
+
+        $utilisateur->setDerniereConnexion(new \DateTimeImmutable('2026-11-20 09:00'));
+        self::assertNull($utilisateur->getDateAvertissementInactivite(), 'F6.4 : la reconnexion annule la suppression.');
+    }
+
     public function testLEmailEstNormalise(): void
     {
         $utilisateur = (new Utilisateur())->setEmail('  Camille.Martin@Exemple.FR ');

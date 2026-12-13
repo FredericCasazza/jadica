@@ -61,6 +61,44 @@ class UtilisateurRepository extends ServiceEntityRepository implements PasswordU
         return $requete->andWhere($roles)->getQuery()->getResult();
     }
 
+    /**
+     * Comptes actifs à avertir de leur suppression prochaine (F6.4) : pas encore avertis, sans connexion (ou, jamais
+     * connectés, créés) depuis cet instant au plus tard. Les comptes désactivés ne sont pas concernés (décision de F6.4).
+     *
+     * @return list<Utilisateur>
+     */
+    public function trouverInactifsAAvertir(\DateTimeImmutable $derniereActiviteAuPlusTard): array
+    {
+        return $this->createQueryBuilder('utilisateur')
+            ->where('utilisateur.actif = true')
+            ->andWhere('utilisateur.dateAvertissementInactivite IS NULL')
+            ->andWhere('COALESCE(utilisateur.derniereConnexion, utilisateur.dateCreation) <= :instant')
+            ->setParameter('instant', $derniereActiviteAuPlusTard, Types::DATETIME_IMMUTABLE)
+            ->orderBy('utilisateur.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Comptes actifs avertis à cet instant au plus tard et qui ne se sont pas reconnectés depuis (une connexion vide la
+     * date d'avertissement), à supprimer (F6.4). Les moins récemment actifs d'abord : si le dernier administrateur
+     * actif est épargné, c'est le plus récemment connecté.
+     *
+     * @return list<Utilisateur>
+     */
+    public function trouverInactifsASupprimer(\DateTimeImmutable $avertisAuPlusTard): array
+    {
+        return $this->createQueryBuilder('utilisateur')
+            ->addSelect('COALESCE(utilisateur.derniereConnexion, utilisateur.dateCreation) AS HIDDEN derniereActivite')
+            ->where('utilisateur.actif = true')
+            ->andWhere('utilisateur.dateAvertissementInactivite <= :instant')
+            ->setParameter('instant', $avertisAuPlusTard, Types::DATETIME_IMMUTABLE)
+            ->orderBy('derniereActivite')
+            ->addOrderBy('utilisateur.id')
+            ->getQuery()
+            ->getResult();
+    }
+
     /** Nombre de comptes actifs qui ont le rôle administrateur (le dernier ne peut pas supprimer son compte, F2.7). */
     public function compterAdministrateursActifs(): int
     {

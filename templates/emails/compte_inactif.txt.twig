@@ -1,0 +1,16 @@
+{% autoescape false %}
+{{ 'email.bonjour'|trans({'%prenom%': prenom}) }}
+
+{{ 'email.compte_inactif.explication'|trans }}
+
+{{ 'email.compte_inactif.echeance'|trans({'%date%': echeance|format_datetime(pattern: 'd MMMM y', locale: 'fr')}) }}
+
+{{ 'email.compte_inactif.consigne'|trans }}
+
+{{ lien }}
+
+{{ 'email.compte_inactif.sinon'|trans }}
+
+--
+{{ 'email.pied'|trans }}
+{% endautoescape %}

@@ -13,6 +13,12 @@ parameters:
     # sont gardées aussi longtemps. 0 : rien n'est jamais supprimé. Au moins 84 jours pour le graphique du tableau de bord
     # (12 semaines). Valeur choisie par le responsable du projet à l'analyse de F6.2.
     duree_conservation_commandes: 90
+    # F6.4 : un compte actif sans connexion depuis duree_inactivite_comptes jours est supprimé avec ses commandes ; un
+    # e-mail l'avertit preavis_suppression_comptes jours avant (PurgeComptesInactifs). Valeurs choisies par le
+    # responsable du projet à l'analyse de F6.4 (1 an, 1 mois). Les invitations sont supprimées
+    # duree_conservation_commandes jours après leur expiration.
+    duree_inactivite_comptes: 365
+    preavis_suppression_comptes: 30
 
 services:
     # default configuration for services in *this* file

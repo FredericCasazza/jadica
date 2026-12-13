@@ -97,6 +97,13 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $derniereConnexion = null;
 
+    /**
+     * Envoi de l'e-mail qui annonce la suppression du compte inactif (F6.4, PurgeComptesInactifs) ; vidée à la
+     * connexion suivante, ce qui annule la suppression.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $dateAvertissementInactivite = null;
+
     public function __construct()
     {
         $this->allergenesASignaler = new ArrayCollection();
@@ -257,9 +264,23 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
         return $this->derniereConnexion;
     }
 
+    /** Une connexion annule aussi la suppression annoncée d'un compte inactif (F6.4). */
     public function setDerniereConnexion(\DateTimeImmutable $derniereConnexion): static
     {
         $this->derniereConnexion = $derniereConnexion;
+        $this->dateAvertissementInactivite = null;
+
+        return $this;
+    }
+
+    public function getDateAvertissementInactivite(): ?\DateTimeImmutable
+    {
+        return $this->dateAvertissementInactivite;
+    }
+
+    public function avertirDeLInactivite(\DateTimeImmutable $maintenant): static
+    {
+        $this->dateAvertissementInactivite = $maintenant;
 
         return $this;
     }

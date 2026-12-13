@@ -55,8 +55,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 | | Fonctionnalité |
 | --- | --- |
 | Dernière fonctionnalité terminée, **à vérifier** | **F6.3** : Mentions légales et données personnelles |
-| Fonctionnalité suivante, **à réaliser** | **F6.4** : Import des données de l'ancienne application |
-| Déplacée | **F1.6** : Import des données, déplacée en **F6.4** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.5. |
+| Fonctionnalité suivante, **à réaliser** | **F6.4** : Purge des comptes inactifs |
+| Déplacée | **F1.6** : Import des données, déplacée en **F6.5** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.6 (numéros décalés le 2026-12-13 par l'insertion de la purge des comptes inactifs en F6.4). |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
 
 ---
@@ -89,7 +89,7 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 - Un **chef cuisinier** consulte les commandes et prépare la production.
 - Un **administrateur** gère les menus, le catalogue de plats, les établissements, les périodes et les utilisateurs.
 
-L'ancienne application (Symfony 4.4, PHP 7.2, 2019-2020) est remplacée par une réécriture complète. Toutes ses données sont reprises (voir F6.4). Elle reste en production, sans nouvelle fonctionnalité, jusqu'à la bascule (F6.5).
+L'ancienne application (Symfony 4.4, PHP 7.2, 2019-2020) est remplacée par une réécriture complète. Toutes ses données sont reprises (voir F6.5). Elle reste en production, sans nouvelle fonctionnalité, jusqu'à la bascule (F6.6).
 
 **Hors périmètre** : paiement en ligne, prix et facturation, application mobile native, plusieurs plateaux par commande, mode de retrait (sur place ou à emporter), capacité par service, fiche établissement étendue (contrat, contact, horaires propres), validation des commandes par la cuisine.
 
@@ -491,7 +491,7 @@ Chaque chef et chaque administrateur choisit dans son compte les types qu'il re�
 | D-2 | Réservation possible d'un repas d'un autre établissement, ou d'un plat masqué | RG-3, `RepasVoter` (F4.3) |
 | D-3 | Suppression d'une commande après la date limite | RG-9 (F4.6) |
 | D-4 | Secrets SMTP et reCAPTCHA en clair en base, `.env` avec secrets versionné | Variables d'environnement (F0.6) |
-| D-5 | La duplication de repas recopie les liens entre plats et commandes | RG-12 (F3.8), nettoyage à l'import (F6.4) |
+| D-5 | La duplication de repas recopie les liens entre plats et commandes | RG-12 (F3.8), nettoyage à l'import (F6.5) |
 | D-6 | Date, période et établissements d'un repas non modifiables après création | F3.7 |
 | D-7 | Demande client jamais supprimée ni refusable | F2.6 |
 | D-8 | Requêtes N+1, purge qui charge toutes les commandes en mémoire | Repositories (§3), F6.2 |
@@ -612,9 +612,9 @@ Chaque fonctionnalité indique : ce qu'elle dépend, qui l'utilise, les URL, l'�
 - **Description** : compléter `Utilisateur` (§6 ; `etablissement` existe depuis F1.4) ; entités `DemandeClient`, `Invitation`, `Notification`, `Parametre` ; enums `Regime`, `StatutDemande`, `TypeNotification`.
 - **Critères** : [x] migrations OK ; [x] la ligne unique de `Parametre` est créée par migration avec les valeurs par défaut (entité et table supprimées en F6.1).
 
-#### F1.6 Import des données : déplacée en F6.4
+#### F1.6 Import des données : déplacée en F6.5
 
-Décision du responsable du projet (2026-12-09) : l'import est développé une fois toutes les autres fonctionnalités terminées, sur le schéma définitif. Voir F6.4.
+Décision du responsable du projet (2026-12-09) : l'import est développé une fois toutes les autres fonctionnalités terminées, sur le schéma définitif. Voir F6.5.
 
 ### Lot L2 : comptes et accès
 
@@ -734,7 +734,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Écran maquette** : `#gestion-menus`, onglet « Fiches plats » ; fiche plat (dialogue) côté client
 - **Description** : liste filtrable (libellé, catégorie, label, allergène, actif) ; formulaire : libellé, catégorie, description, allergènes (14 cases), labels, valeurs nutritionnelles, photo facultative (JPEG ou PNG, 2 Mo maximum, redimensionnée), actif.
 - **Critères** : [x] l'illustration générée s'affiche quand il n'y a pas de photo (composant `VisuelPlat` : photo si elle existe, sinon `<twig:Assiette>` avec la forme et les couleurs du plat ; liste, fiche et aperçu) ; [x] un plat désactivé reste affiché dans les repas existants (la suspension ne touche pas `PlatRepas` ; il n'est plus proposable : `PlatRepository::requeteProposables()`).
-- **Décisions** (responsable du projet, analyse de F3.4) : (1) intitulé unique dans sa catégorie, sans tenir compte des majuscules ni des accents (index unique `plat_libelle_categorie`, migration `Version20261210131554`), règle de dédoublonnage de F6.4 ; (2) l'administrateur choisit, s'il le veut, la forme et trois couleurs de l'illustration, avec l'aperçu sur la fiche ; sans choix, l'assiette neutre par défaut (les couleurs par défaut ne sont pas enregistrées) ; à la demande du responsable du projet (revue de F3.5), les formes sont listées par ordre alphabétique (assiette neutre en tête), chacune a ses couleurs (`FormeAssiette::couleurs()`), et en quittant le champ Intitulé une forme est proposée d'après l'intitulé (`SuggestionIllustration`, mots-clés sans accents, `/gestion/plats/illustration`, contrôleur Stimulus `illustration`) si la forme est encore neutre ou a elle-même été proposée ; choisir ou recevoir une forme applique ses couleurs tant qu'aucune couleur n'a été retouchée à la main ; (3) photo de 24 mégapixels au plus (`PhotoPlat::PIXELS_MAXIMUM`, revue de F3.4), redimensionnée à 800 px de côté au plus, en JPEG qualité 82, stockée dans `public/medias/plats/` (hors de git, conservée par le `git pull` du déploiement) ; GD et la taille d'envoi à vérifier chez OVH (§13) ; (4) case « Aucun allergène majeur », non enregistrée, obligatoire si aucun allergène n'est coché (et refusée si un allergène l'est) ; cochée d'office à la création, et exclusive des allergènes dans le navigateur (contrôleur Stimulus `allergenes` : cocher l'une décoche les autres), à la demande du responsable du projet lors de la revue de F3.5 ; (5) création sur une page `/gestion/plats/nouveau` ; (6) entrée « Plats » dans « Référentiels », après « Catégories » (l'onglet « Planning / Fiches plats » de la maquette viendra avec F3.8) ; (7) colonne « Menus » : nombre de repas où le plat est proposé, calculé dans la requête de la liste.
+- **Décisions** (responsable du projet, analyse de F3.4) : (1) intitulé unique dans sa catégorie, sans tenir compte des majuscules ni des accents (index unique `plat_libelle_categorie`, migration `Version20261210131554`), règle de dédoublonnage de F6.5 ; (2) l'administrateur choisit, s'il le veut, la forme et trois couleurs de l'illustration, avec l'aperçu sur la fiche ; sans choix, l'assiette neutre par défaut (les couleurs par défaut ne sont pas enregistrées) ; à la demande du responsable du projet (revue de F3.5), les formes sont listées par ordre alphabétique (assiette neutre en tête), chacune a ses couleurs (`FormeAssiette::couleurs()`), et en quittant le champ Intitulé une forme est proposée d'après l'intitulé (`SuggestionIllustration`, mots-clés sans accents, `/gestion/plats/illustration`, contrôleur Stimulus `illustration`) si la forme est encore neutre ou a elle-même été proposée ; choisir ou recevoir une forme applique ses couleurs tant qu'aucune couleur n'a été retouchée à la main ; (3) photo de 24 mégapixels au plus (`PhotoPlat::PIXELS_MAXIMUM`, revue de F3.4), redimensionnée à 800 px de côté au plus, en JPEG qualité 82, stockée dans `public/medias/plats/` (hors de git, conservée par le `git pull` du déploiement) ; GD et la taille d'envoi à vérifier chez OVH (§13) ; (4) case « Aucun allergène majeur », non enregistrée, obligatoire si aucun allergène n'est coché (et refusée si un allergène l'est) ; cochée d'office à la création, et exclusive des allergènes dans le navigateur (contrôleur Stimulus `allergenes` : cocher l'une décoche les autres), à la demande du responsable du projet lors de la revue de F3.5 ; (5) création sur une page `/gestion/plats/nouveau` ; (6) entrée « Plats » dans « Référentiels », après « Catégories » (l'onglet « Planning / Fiches plats » de la maquette viendra avec F3.8) ; (7) colonne « Menus » : nombre de repas où le plat est proposé, calculé dans la requête de la liste.
 - **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GESTION_CATALOGUE`) ; « actif » par suspension et réactivation après confirmation (comme F3.1 à F3.3), pas de suppression ; filtres dans l'adresse (GET), 20 fiches par page, sans N+1 (catégorie jointe, allergènes chargés en une seconde requête) ; catégories proposées dans l'ordre de la composition (RG-19), plus celle, désactivée, du plat modifié (`requeteActivesEt()`) ; valeurs nutritionnelles facultatives, entières, bornées à la limite technique de la colonne (pas de règle métier), sel de 0 à 99,99 g ; aperçu « comme le convive le verra » (`plat/_fiche.html.twig`, réutilisable par F4.2) ; extensions `gd` et `exif` ajoutées à l'image Docker, à la CI et à `composer.json` ; une photo illisible est refusée sans toucher au plat.
 
 #### F3.5 ✅ Création et composition d'un repas
@@ -909,8 +909,8 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 - **Dépend de** : F6.1
 - **Description** : commande `jadica:commandes:purger`, suppression en masse par requête DQL (RG-18), option `--simulation` qui affiche le nombre sans supprimer ; tâche planifiée OVH quotidienne. La durée de conservation est une valeur fixe de configuration, pas un paramètre en base (décision de F6.1).
-- **Critères** : [x] durée 0 = aucune suppression (testé : aucune requête) ; [x] exécution en moins de quelques secondes sur le volume réel (mesuré en local sur un volume équivalent à la copie de production, l'import F6.4 n'existant pas encore : 5 600 commandes, 84 000 plats choisis, 7 900 notifications ; 2,2 s, démarrage de la console compris).
-- **Décisions** (responsable du projet, analyse de F6.2) : (1) durée de conservation de 90 jours, comptés depuis la date du repas (le graphique du tableau de bord a besoin de 84 jours) ; (2) nom `jadica:commandes:purger`, comme `jadica:utilisateur:creer` (le renommage éventuel en `2ca:` reste à trancher en F6.5) ; (3) la même commande supprime les notifications, lues ou non, de plus de 90 jours (point ouvert du §13, résolu).
+- **Critères** : [x] durée 0 = aucune suppression (testé : aucune requête) ; [x] exécution en moins de quelques secondes sur le volume réel (mesuré en local sur un volume équivalent à la copie de production, l'import F6.5 n'existant pas encore : 5 600 commandes, 84 000 plats choisis, 7 900 notifications ; 2,2 s, démarrage de la console compris).
+- **Décisions** (responsable du projet, analyse de F6.2) : (1) durée de conservation de 90 jours, comptés depuis la date du repas (le graphique du tableau de bord a besoin de 84 jours) ; (2) nom `jadica:commandes:purger`, comme `jadica:utilisateur:creer` (le renommage éventuel en `2ca:` reste à trancher en F6.6) ; (3) la même commande supprime les notifications, lues ou non, de plus de 90 jours (point ouvert du §13, résolu).
 - **Fait aussi** (validé à l'analyse) : paramètre `duree_conservation_commandes` (jours) dans `config/services.yaml` ; service `PurgeCommandes` (premier jour conservé = aujourd'hui à minuit, heure de Paris, moins la durée : le 12 décembre 2026, les commandes des repas d'avant le 13 septembre 2026 ; durée négative refusée ; deux suppressions dans une transaction) et résultat `BilanPurge` ; `CommandeRepository::compterDontLeRepasEstAvant()` et `supprimerDontLeRepasEstAvant()` (une requête `DELETE` avec sous-requête sur les repas, tous statuts, sans rien charger en mémoire : D-8 ; plats choisis supprimés par `ON DELETE CASCADE` ; repas conservés) ; `NotificationRepository::compterAvant()` et `supprimerAvant()` (tous destinataires) ; tâche planifiée décrite dans `docs/deploiement.md` (§8) ; pas de migration.
 
 #### F6.3 ✅ Mentions légales et données personnelles
@@ -922,9 +922,17 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F6.3) : (1) éditeur : 2CA Restauration, SAS au capital de 10 000 €, RCS Nice 840 937 247, siège 37 avenue Maréchal Foch, 06000 Nice (SIRET 840 937 247 00046) ; directeur de la publication : Christophe Casazza, dirigeant ; (2) contact : contact@2ca-restauration.com (donnée le 2026-12-13), aussi pour exercer les droits, en plus du courrier au siège ; e-mails envoyés par le serveur SMTP d'OVH, `ssl0.ovh.net` (`docs/deploiement.md`) ; (3) options de l'analyse acceptées : 2CA Restauration responsable du traitement, sans délégué à la protection des données ; hébergeur OVH SAS (Roubaix), données et e-mails en France ; base légale : consentement de l'inscription, consentement explicite pour le régime et les allergènes, facultatifs ; comptes et invitations conservés sans durée (dit tel quel ; purge des comptes inactifs demandée ensuite, §13) ; journaux du serveur non mentionnés ; liens limités au critère, plus le lien du consentement ; texte du consentement relu.
 - **Fait aussi** (validé à l'analyse) : routes servies par le `TemplateController` de Symfony (`config/routes.yaml`), accès public (`security.yaml`) ; gabarit autonome `pages_legales/_gabarit.html.twig` sur le modèle des pages d'erreur (sans messages flash : aucune session ni aucun cookie pour un visiteur ; retour à l'accueil ou à la connexion) ; liens communs `pages_legales/_liens.html.twig` ; pied de page client désormais affiché sur mobile, réduit aux liens légaux ; `ConsentementType` (case obligatoire de l'inscription et de l'activation d'une invitation, libellé HTML avec lien vers « Données personnelles » dans un nouvel onglet) ; le thème des formulaires respecte `label_html` pour les cases à cocher.
 
-#### F6.4 ⬜ Import des données de l'ancienne application
+#### F6.4 ⬜ Purge des comptes inactifs
 
-- **Dépend de** : F6.3 (anciennement F1.6, déplacée pour viser le schéma définitif)
+- **Dépend de** : F6.3
+- **Origine** : demande du responsable du projet (2026-12-13), placée avant l'import pour que celui-ci vise le schéma définitif (l'import devient F6.5, la bascule F6.6).
+- **Description** : un compte qui ne s'est pas connecté depuis 1 an est supprimé, avec ses commandes, comme une suppression par l'utilisateur (`SuppressionCompte`). Un e-mail le prévient 1 mois avant la suppression ; un e-mail lui confirme la suppression. Lancée par une tâche planifiée OVH quotidienne. « Données personnelles » (F6.3) est mise à jour.
+- **Critères** : [ ] un compte inactif depuis 11 mois reçoit un seul e-mail d'avertissement ; [ ] un compte averti depuis 1 mois et toujours inactif est supprimé et reçoit l'e-mail de confirmation ; [ ] un compte qui se reconnecte n'est pas supprimé ; [ ] le dernier administrateur actif n'est jamais supprimé.
+- **À trancher à l'analyse** (§13) : point de départ pour un compte jamais connecté (date de création ?) ; administrateurs et chefs concernés ou non ; comptes désactivés (RG-23 : commandes conservées) ; reconnexion pendant le préavis (proposition : elle annule la suppression) ; même tâche planifiée que la purge des commandes ou une seconde ; purge des invitations utilisées ou expirées ; durées fixées en configuration comme `duree_conservation_commandes`.
+
+#### F6.5 ⬜ Import des données de l'ancienne application
+
+- **Dépend de** : F6.4 (anciennement F1.6, déplacée pour viser le schéma définitif)
 - **Description** : commande `2ca:import` qui lit l'ancienne base (connexion Doctrine secondaire `ancienne`, définie par `ANCIENNE_DATABASE_URL`) et écrit dans la nouvelle. Idempotente : elle vide les tables cibles avant d'importer.
 - **Copie de la base de production** : dans le dossier `dump/` à la racine du projet, exclu de git (`.gitignore`). Ne jamais la committer ni la copier ailleurs dans le dépôt.
 - **Ancien schéma** : migrations du dépôt `2ca` (`src/Migrations/`). Les mots de passe y sont hachés avec l'algorithme `auto` (bcrypt ou argon2), vérifiables par le hacheur actuel.
@@ -951,11 +959,11 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
   - [ ] Testée sur une copie de la base de production ; la copie n'est jamais versionnée.
 - **Première analyse (2026-12-09, à revoir sur le schéma définitif)** : seconde connexion DBAL sans ORM ; écriture en DBAL dans une seule transaction (les entités remplacent les dates par l'heure courante, le workflow refuse les transitions sur des repas passés) ; identifiants d'origine conservés, sauf `plat` et `plat_repas` (dédoublonnage) ; lignes dont une donnée obligatoire est nulle dans l'ancienne base (repas sans période ou sans établissement, plat sans catégorie, commande sans utilisateur) ignorées et comptées ; confirmation avant d'effacer la nouvelle base. Questions à trancher : voir §13.
 
-#### F6.5 ⬜ Recette complète et bascule
+#### F6.6 ⬜ Recette complète et bascule
 
 - **Dépend de** : toutes les fonctionnalités précédentes
 - **Description** :
-  1. Recette complète sur le sous-domaine, avec les données réelles importées (F6.4).
+  1. Recette complète sur le sous-domaine, avec les données réelles importées (F6.5).
   2. Sauvegarde de l'ancienne base et de l'ancien dossier.
   3. Choix d'un créneau sans repas réservable proche.
   4. Mise en maintenance de l'ancienne application.
@@ -973,15 +981,15 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 | Fonctionnalité | Question |
 | --- | --- |
-| À placer | **Purge des comptes inactifs**, demandée par le responsable du projet le 2026-12-13 : un compte sans connexion depuis 1 an est supprimé (avec ses commandes, comme une suppression par l'utilisateur), après un e-mail d'avertissement envoyé 1 mois avant ; un e-mail confirme la suppression. Nouvelle fonctionnalité à insérer au §12 (place à décider ; elle ajoute sans doute une colonne, donc plutôt avant l'import pour qu'il vise le schéma définitif) ; à son analyse : point de départ pour un compte jamais connecté, sort du dernier administrateur actif et des comptes désactivés (RG-23), reconnexion pendant le mois de préavis, même tâche planifiée que la purge des commandes ou une seconde, mise à jour de « Données personnelles ». Les invitations utilisées ou expirées restent conservées sans durée (à trancher à la même analyse). |
+| F6.4 | Purge des comptes inactifs (demande du 2026-12-13, placée en F6.4) : questions listées dans F6.4 au §12 (« À trancher à l'analyse »), dont le sort des invitations utilisées ou expirées, aujourd'hui conservées sans durée. |
 | Hors lot | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 ni en F5.4 (décisions des analyses : la recherche de la liste des commandes suffit pour l'instant) ; laissée ouverte, à développer seulement si le responsable du projet le demande. |
-| F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
-| F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
-| F6.4 | Le libellé des catégories de plats est unique depuis F3.3 (sans tenir compte des majuscules ni des accents) et leur limite de choix va de 0 à 10 : vérifier que l'ancienne table `dish_category` n'a ni doublon de libellé ni `dish_limit` supérieur à 10, sinon décider comment les reprendre à l'import. |
-| F6.4 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.5) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) sans objet depuis F6.1 (plus de paramètres en base, `configuration` non importée) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
-| F6.4 | L'intitulé des plats est unique dans sa catégorie depuis F3.4 (sans tenir compte des majuscules ni des accents) : repérer les doublons de l'ancienne table des plats et décider comment les fusionner ou les renommer à l'import. |
-| F6.4 | La copie de production contient des commandes depuis janvier 2024 (la purge de l'ancienne application ne fonctionnait pas) : la première purge après l'import en supprimera la plupart (90 jours, F6.2). Importer quand même tout l'historique, ou seulement les commandes des repas des 90 derniers jours ? |
-| F6.5 | Nom définitif du dépôt et des commandes console (`jadica:utilisateur:creer`, `jadica:commandes:purger` depuis F6.2, futur `2ca:import`) : `jadica` ou `2ca` ? Un renommage change aussi la tâche planifiée OVH (`docs/deploiement.md`, §8). |
+| F6.5 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
+| F6.5 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
+| F6.5 | Le libellé des catégories de plats est unique depuis F3.3 (sans tenir compte des majuscules ni des accents) et leur limite de choix va de 0 à 10 : vérifier que l'ancienne table `dish_category` n'a ni doublon de libellé ni `dish_limit` supérieur à 10, sinon décider comment les reprendre à l'import. |
+| F6.5 | Propositions de la première analyse, à confirmer : (1) nom de la commande `2ca:import` (voir aussi F6.6) ; (2) n'importer les demandes client que pour les utilisateurs pas encore clients, et seulement la plus récente par utilisateur (RG-14) : l'ancienne application ne supprimait pas la demande quand l'administrateur rendait l'utilisateur client à la main ; (3) importer les repas en double (date, période, établissement) et les signaler dans le rapport ; (4) ignorer les plats par défaut des catégories (`dish_category.dishes`), notion absente de la nouvelle application ; (5) date de création des utilisateurs = date de l'import (absente de l'ancienne base ; `Utilisateur::horodaterCreation()` l'écrase de toute façon à l'enregistrement par l'ORM) ; (6) sans objet depuis F6.1 (plus de paramètres en base, `configuration` non importée) ; (7) tous les plats importés actifs ; (8) plusieurs commandes pour un même utilisateur et un même repas : garder la validée, sinon la plus récente. |
+| F6.5 | L'intitulé des plats est unique dans sa catégorie depuis F3.4 (sans tenir compte des majuscules ni des accents) : repérer les doublons de l'ancienne table des plats et décider comment les fusionner ou les renommer à l'import. |
+| F6.5 | La copie de production contient des commandes depuis janvier 2024 (la purge de l'ancienne application ne fonctionnait pas) : la première purge après l'import en supprimera la plupart (90 jours, F6.2). Importer quand même tout l'historique, ou seulement les commandes des repas des 90 derniers jours ? |
+| F6.6 | Nom définitif du dépôt et des commandes console (`jadica:utilisateur:creer`, `jadica:commandes:purger` depuis F6.2, futur `2ca:import`) : `jadica` ou `2ca` ? Un renommage change aussi la tâche planifiée OVH (`docs/deploiement.md`, §8). |
 | F0.6 | À vérifier au premier déploiement : PHP 8.4 disponible sur l'offre OVH et pris en compte par `.ovhconfig` placé à la racine du projet alors que le multisite pointe sur `public/` ; détection du HTTPS derrière le proxy OVH (sinon `trusted_proxies`) ; pare-feu applicatif OVH : `http.firewall=none` (actuel) ou `security` (plus protecteur, risque de faux positifs sur les formulaires) ; depuis F3.4 : extensions PHP `gd` (obligatoire) et `exif` (facultative, orientation des photos) actives, `upload_max_filesize` et `post_max_size` d'au moins 2 Mo, `memory_limit` d'au moins 256 Mo (décodage d'une photo de 24 mégapixels, revue de F3.4), dossier `public/medias/plats/` accessible en écriture par PHP et conservé d'un déploiement à l'autre (hors de git) ; depuis F5.3 : extensions PHP `dom` et `mbstring` actives (dompdf) ; depuis F6.1 : dossier `var/sessions/` accessible en écriture par PHP (un déploiement qui le vide déconnecte tout le monde) ; depuis F6.2 : la tâche planifiée OVH accepte-t-elle des arguments après le chemin du script (`bin/console jadica:commandes:purger`) ? Sinon, script shell hors du dépôt (`docs/deploiement.md`, §8). |
 
 ---
@@ -1000,6 +1008,12 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-13 · Ajout de F6.4 Purge des comptes inactifs · Claude
+
+- **Décision du responsable du projet** : la purge des comptes sans connexion depuis 1 an (avertissement par e-mail 1 mois avant, e-mail de confirmation) est une nouvelle fonctionnalité, placée avant l'import : F6.4. L'import devient F6.5, la recette complète et la bascule F6.6.
+- **Réalisé** : F6.4 décrite au §12 (description, critères, questions pour l'analyse) ; numéros mis à jour dans les sections 0 à 13 et dans un commentaire de `src/Entity/Plat.php`. Les entrées plus anciennes de ce journal gardent les numéros de leur date (F6.4 = import, F6.5 = bascule).
+- **Points d'attention pour la suite** : F6.3 reste la dernière fonctionnalité terminée, à revoir avant F6.4.
 
 ### 2026-12-13 · Complément de F6.3 Mentions légales et données personnelles · Claude
 

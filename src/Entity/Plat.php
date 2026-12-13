@@ -17,7 +17,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Fiche plat du référentiel, réutilisable d'un repas à l'autre.
  * Libellé unique dans sa catégorie, sans tenir compte des majuscules ni des accents (décision de F3.4, classement
- * utf8mb4_0900_ai_ci ; même règle que le dédoublonnage de l'import, F6.4).
+ * utf8mb4_0900_ai_ci ; même règle que le dédoublonnage de l'import, F6.5).
  */
 #[ORM\Entity(repositoryClass: PlatRepository::class)]
 #[ORM\Table(name: 'plat')]

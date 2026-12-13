@@ -80,7 +80,7 @@ final class PlatsPersistanceTest extends KernelTestCase
         self::assertNull($plat->getSel());
         self::assertNull($plat->getForme());
         self::assertNull($plat->getCouleurs());
-        self::assertSame(Plat::FORME_PAR_DEFAUT, $plat->getFormeIllustration());
+        self::assertNull($plat->getFormeIllustration());
         self::assertSame([], $plat->getLabels());
         self::assertCount(0, $plat->getAllergenes());
         self::assertFalse($plat->isActif());

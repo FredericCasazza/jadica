@@ -71,7 +71,7 @@ final class PlatTest extends TestCase
     {
         $plat = new Plat();
 
-        self::assertSame(Plat::FORME_PAR_DEFAUT, $plat->getFormeIllustration());
+        self::assertNull($plat->getFormeIllustration());
         self::assertSame(Plat::COULEURS_PAR_DEFAUT, $plat->getCouleursIllustration());
         self::assertStringStartsWith('<svg', (new GenerateurAssiette())->dessiner($plat->getFormeIllustration(), $plat->getCouleursIllustration(), 'graine', 'Plat sans illustration'));
     }

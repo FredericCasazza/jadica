@@ -23,7 +23,7 @@ final class GenerateurAssiette
     /**
      * @param array{0: string, 1: string, 2: string} $couleurs principale, secondaire, accent (#RRGGBB)
      */
-    public function dessiner(FormeAssiette $forme, array $couleurs, string $graine, string $libelle): string
+    public function dessiner(?FormeAssiette $forme, array $couleurs, string $graine, string $libelle): string
     {
         foreach ($couleurs as $couleur) {
             if (1 !== preg_match('/^#[0-9A-Fa-f]{6}$/', $couleur)) {
@@ -31,7 +31,7 @@ final class GenerateurAssiette
             }
         }
 
-        $cle = $forme->value.'|'.implode(',', $couleurs).'|'.$graine.'|'.$libelle;
+        $cle = ($forme->value ?? 'neutre').'|'.implode(',', $couleurs).'|'.$graine.'|'.$libelle;
 
         return $this->cache[$cle] ??= $this->construire($forme, $couleurs, $graine, $libelle);
     }
@@ -39,7 +39,7 @@ final class GenerateurAssiette
     /**
      * @param array{0: string, 1: string, 2: string} $couleurs
      */
-    private function construire(FormeAssiette $forme, array $couleurs, string $graine, string $libelle): string
+    private function construire(?FormeAssiette $forme, array $couleurs, string $graine, string $libelle): string
     {
         $this->amorcer($graine);
         [$c1, $c2, $c3] = $couleurs;
@@ -47,6 +47,7 @@ final class GenerateurAssiette
         $l1 = self::nuancer($c1, 0.35);
 
         $g = match ($forme) {
+            null => $this->neutre(),
             FormeAssiette::Soupe => $this->soupe($c1, $c2, $c3),
             FormeAssiette::Creme => $this->creme($c1, $c2, $c3, $l1),
             FormeAssiette::CremeBrulee => $this->cremeBrulee($c1, $c2, $c3),
@@ -83,11 +84,35 @@ final class GenerateurAssiette
             FormeAssiette::Charcuterie => $this->charcuterie($c1, $c2, $c3),
         };
 
-        $assiette = $forme->estUnBol()
+        $assiette = ($forme?->estUnBol() ?? false)
             ? '<circle cx="104" cy="108" r="84" fill="#000" opacity=".07"/><circle cx="100" cy="100" r="84" fill="#FBF8F1"/><circle cx="100" cy="100" r="84" fill="none" stroke="#E3DACB" stroke-width="1.5"/><circle cx="100" cy="100" r="64" fill="#F1EBDD"/>'
             : '<circle cx="104" cy="108" r="90" fill="#000" opacity=".07"/><circle cx="100" cy="100" r="90" fill="#FBF8F1"/><circle cx="100" cy="100" r="90" fill="none" stroke="#E3DACB" stroke-width="1.5"/><circle cx="100" cy="100" r="66" fill="none" stroke="#ECE4D4" stroke-width="1.5"/>';
 
         return '<svg class="plate" viewBox="0 0 200 200" role="img" aria-label="'.htmlspecialchars($libelle, \ENT_QUOTES | \ENT_HTML5).'">'.$assiette.$g.'</svg>';
+    }
+
+    /**
+     * Assiette neutre (plat sans forme choisie) : sur un disque crème, une fourchette, une toque de cuisinier et un
+     * couteau, en gris. Le même dessin pour tous, quelles que soient les couleurs.
+     */
+    private function neutre(): string
+    {
+        $gris = '#9EA6AE';
+        $creme = '#FBEFDD';
+
+        return '<circle cx="100" cy="100" r="52" fill="'.$creme.'"/>'
+            // Fourchette : quatre dents (les fentes sont creusées couleur crème), col resserré, manche arrondi.
+            .'<path d="M56.6 86V72.8Q56.6 71.8 57.6 71.8H70.6Q71.6 71.8 71.6 72.8V86Q71.6 92 66.6 96L67.2 128Q67.2 131.4 64.1 131.4Q61 131.4 61 128L61.6 96Q56.6 92 56.6 86Z" fill="'.$gris.'"/>'
+            .'<g fill="'.$creme.'"><rect x="58.7" y="70" width="2.1" height="14.4" rx="1.05"/><rect x="63.05" y="70" width="2.1" height="14.4" rx="1.05"/><rect x="67.4" y="70" width="2.1" height="14.4" rx="1.05"/></g>'
+            // Couteau : dos droit, lame bombée à gauche, manche arrondi.
+            .'<path d="M139.6 71.4Q141 71.4 141 73V108L141.4 127.6Q141.4 130.8 137.7 130.8Q134 130.8 134.1 127.6L134.8 109Q129.4 103 129.4 92Q129.4 80 137.4 72Q138.3 71.4 139.6 71.4Z" fill="'.$gris.'"/>'
+            // Toque : trois bouffants et un bandeau, au trait épais (silhouette grise, intérieur crème), deux plis.
+            .'<g fill="'.$gris.'"><circle cx="86" cy="94.5" r="13"/><circle cx="100.6" cy="87" r="13.8"/><circle cx="115.2" cy="94.5" r="13"/>'
+            .'<rect x="84" y="90" width="32.4" height="16" rx="2"/><path d="M83.6 102L83 120.8Q83 123.6 85.8 123.2Q100.2 120.8 114.6 123.2Q117.4 123.6 117.4 120.8L116.8 102Z"/></g>'
+            .'<g fill="'.$creme.'"><circle cx="86" cy="94.5" r="9"/><circle cx="100.6" cy="87" r="9.8"/><circle cx="115.2" cy="94.5" r="9"/>'
+            .'<rect x="88" y="91" width="24.4" height="14" rx="1"/><path d="M87.8 102L87.4 117.6Q100.2 115.6 113 117.6L112.6 102Z"/></g>'
+            .'<path d="M95.4 98.6V107.4M106.6 101.4L105.8 107.6" stroke="'.$gris.'" stroke-width="2.4" stroke-linecap="round"/>'
+            .'<path d="M91.2 80.4L93.4 82.8M110 80.4L107.8 82.8" stroke="'.$gris.'" stroke-width="2" stroke-linecap="round"/>';
     }
 
     /**

@@ -71,4 +71,14 @@ final class GenerateurAssietteTest extends TestCase
         self::assertFalse(FormeAssiette::Poisson->estUnBol());
         self::assertStringContainsString('r="64" fill="#F1EBDD"', (new GenerateurAssiette())->dessiner(FormeAssiette::Soupe, self::COULEURS, 'x', 'Soupe'));
     }
+
+    public function testSansFormeLAssietteNeutreEstLaMemeQuellesQueSoientLesCouleurs(): void
+    {
+        $generateur = new GenerateurAssiette();
+        $neutre = $generateur->dessiner(null, self::COULEURS, 'Plat', 'Plat');
+
+        self::assertStringStartsWith('<svg', $neutre);
+        self::assertStringContainsString('fill="#9EA6AE"', $neutre);
+        self::assertSame($neutre, $generateur->dessiner(null, ['#112233', '#445566', '#778899'], 'Plat', 'Plat'));
+    }
 }

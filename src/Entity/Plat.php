@@ -34,9 +34,6 @@ class Plat
     /** Sel : plus grande valeur de la colonne decimal(4,2). */
     public const string SEL_MAXIMUM = '99.99';
 
-    /** Illustration dessinée quand aucune forme ni couleur n'est choisie : une assiette neutre, la même pour tous. */
-    public const FormeAssiette FORME_PAR_DEFAUT = FormeAssiette::LegumeMix;
-
     /** @var array{0: string, 1: string, 2: string} principale, secondaire, accent */
     public const array COULEURS_PAR_DEFAUT = ['#C9B79C', '#E8DCC8', '#7C9A4E'];
 
@@ -308,10 +305,10 @@ class Plat
         return $this;
     }
 
-    /** Forme à dessiner (composant Assiette). */
-    public function getFormeIllustration(): FormeAssiette
+    /** Forme à dessiner ; null = assiette neutre (fourchette, toque et couteau), la même pour tous. */
+    public function getFormeIllustration(): ?FormeAssiette
     {
-        return $this->forme ?? self::FORME_PAR_DEFAUT;
+        return $this->forme;
     }
 
     /** @return array{0: string, 1: string, 2: string} couleurs à dessiner (composant Assiette) */

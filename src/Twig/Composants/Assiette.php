@@ -12,12 +12,14 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
  * Assiette illustrée d'un plat, en SVG :
  * <twig:Assiette forme="soupe" :couleurs="['#E58B3A', '#F7E3C6', '#6F8A3C']" libelle="Velouté de potimarron" />.
  *
- * La graine (par défaut le libellé) fixe le dessin : un même plat est toujours dessiné de la même façon.
+ * Sans forme (null ou ""), c'est l'assiette neutre. La graine (par défaut le libellé) fixe le dessin : un même plat
+ * est toujours dessiné de la même façon.
  */
 #[AsTwigComponent('Assiette')]
 final class Assiette
 {
-    public FormeAssiette $forme;
+    /** null : assiette neutre. */
+    public ?FormeAssiette $forme = null;
 
     /** @var array{0: string, 1: string, 2: string} */
     public array $couleurs;
@@ -33,9 +35,13 @@ final class Assiette
     /**
      * @param list<string> $couleurs
      */
-    public function mount(FormeAssiette|string $forme, array $couleurs): void
+    public function mount(FormeAssiette|string|null $forme, array $couleurs): void
     {
-        $this->forme = $forme instanceof FormeAssiette ? $forme : FormeAssiette::from($forme);
+        $this->forme = match (true) {
+            null === $forme, '' === $forme => null,
+            $forme instanceof FormeAssiette => $forme,
+            default => FormeAssiette::from($forme),
+        };
 
         if (3 !== \count($couleurs)) {
             throw new \InvalidArgumentException('Une assiette se dessine avec trois couleurs : principale, secondaire, accent.');

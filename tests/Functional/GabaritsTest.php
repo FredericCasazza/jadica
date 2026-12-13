@@ -31,7 +31,7 @@ final class GabaritsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('2CA');
         self::assertSelectorTextContains('.login-cap .logo', '2CA');
-        self::assertSelectorCount(7, '.login-art .plate');
+        self::assertSelectorTextContains('.login-art .carte-titre', 'Menu du jour');
         self::assertSelectorExists('label[for="email"]');
         self::assertSelectorExists('label[for="mot_de_passe"]');
     }

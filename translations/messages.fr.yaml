@@ -180,6 +180,18 @@ connexion:
     titre: Connexion
     sous_titre: Accédez à vos menus et à vos commandes.
     accroche: Restauration collective des casernes de sapeurs-pompiers.
+    carte:
+        surtitre: Aujourd'hui à la caserne
+        titre: Menu du jour
+        entree: Entrée
+        entree_exemple: Velouté de potimarron, crème de noisette
+        plat: Plat
+        plat_exemple: Blanquette de veau à l'ancienne, riz pilaf
+        fromage: Fromage
+        fromage_exemple: Comté AOP 12 mois
+        dessert: Dessert
+        dessert_exemple: Tarte fine aux pommes
+        pied: Bon appétit !
     email: Adresse e-mail
     email_exemple: prenom.nom@exemple.fr
     mot_de_passe: Mot de passe

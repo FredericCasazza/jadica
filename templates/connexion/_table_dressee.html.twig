@@ -1,10 +1,22 @@
-{# Panneau décoratif des pages de connexion et d'inscription : table dressée d'assiettes (images/assiettes). #}
-{% set assiettes = ['charcuterie', 'creme', 'fruit_agrume', 'boulettes', 'creme_brulee', 'neutre', 'creme'] %}
+{# Panneau décoratif des pages de connexion et d'inscription : une carte « Menu du jour » posée sur la nappe. #}
 <section class="login-art" aria-hidden="true">
-    <div class="table-top">
-        {% for assiette in assiettes %}
-            <div class="lp lp{{ loop.index0 }}"><img class="plate plate-image" src="{{ app.request.basePath ?? '' }}/{{ constant('App\\Service\\Illustration\\ImportIllustration::DOSSIER') }}/{{ assiette }}.webp" alt="" width="480" height="480" decoding="async"></div>
-        {% endfor %}
+    <div class="table-top"></div>
+    <div class="carte-du-jour">
+        <div class="carte-recto">
+            <p class="carte-surtitre">{{ 'connexion.carte.surtitre'|trans }}</p>
+            <p class="carte-titre">{{ 'connexion.carte.titre'|trans }}</p>
+            <span class="carte-filet"></span>
+            <dl>
+                {% for service in ['entree', 'plat', 'fromage', 'dessert'] %}
+                    <div>
+                        <dt>{{ ('connexion.carte.' ~ service)|trans }}</dt>
+                        <dd>{{ ('connexion.carte.' ~ service ~ '_exemple')|trans }}</dd>
+                    </div>
+                {% endfor %}
+            </dl>
+            <span class="carte-filet"></span>
+            <p class="carte-pied">{{ 'connexion.carte.pied'|trans }}</p>
+        </div>
     </div>
     <div class="login-cap">
         <twig:Logo />

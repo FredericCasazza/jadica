@@ -203,7 +203,6 @@ mot_de_passe_oublie:
     email: Adresse e-mail
     bouton: Recevoir le lien
     retour_connexion: Retour à la connexion
-    email_contact: contact@2ca-restauration.com
     demande_envoyee: Si un compte existe pour cette adresse, un e-mail vient de lui être envoyé avec un lien valable 2 jours.
     limite_atteinte: '{1} Trop de demandes pour cette adresse. Réessayez dans 1 minute.|]1,Inf[ Trop de demandes pour cette adresse. Réessayez dans %count% minutes.'
     lien_invalide: Ce lien n'est plus valable (expiré ou déjà utilisé). Faites une nouvelle demande.

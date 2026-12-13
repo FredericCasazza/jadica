@@ -1009,7 +1009,12 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
-### 2026-12-13 · Ajout de F6.4 Purge des comptes inactifs · Claude
+### 2026-12-13 · Revue de F6.3 Mentions légales et données personnelles (et de son complément) · Claude
+
+- **Conforme** : deux pages publiques servies par le `TemplateController`, sans session ni cookie pour un visiteur ; contenu conforme aux décisions de l'analyse et au complément (éditeur, directeur, hébergeur, adresse de contact en `mailto:`, durées de 90 jours et de 30 minutes, cookies, droits, CNIL) ; liens dans le pied de page client (aussi sur mobile), la barre latérale gestion et sous la connexion ; `ConsentementType` partagé, `label_html` sûr (seule l'adresse générée par le routeur est insérée) ; lien du consentement en nouvel onglet sans fuite du jeton d'invitation (`Referrer-Policy: no-referrer` déjà posé par `InvitationController`). Tests de `PagesLegalesTest`, `InscriptionTest` et `ActivationInvitationTest` probants. `composer qualite` vert (936 tests).
+- **Vérifié à la main** : connexion (sombre), « Données personnelles » (sombre, ordinateur), « Mentions légales » (clair, mobile).
+- **Défaut corrigé** (mineur) : clé de traduction `mot_de_passe_oublie.email_contact`, doublon inutilisé de `pages_legales.email_contact` ajouté par le complément, supprimée.
+- **Signalé** : le commit du complément contient aussi une retouche hors périmètre de l'illustration des pâtes (`GenerateurAssiette::pates()`, brin de persil retiré), non consignée ; laissée telle quelle.
 
 - **Décision du responsable du projet** : la purge des comptes sans connexion depuis 1 an (avertissement par e-mail 1 mois avant, e-mail de confirmation) est une nouvelle fonctionnalité, placée avant l'import : F6.4. L'import devient F6.5, la recette complète et la bascule F6.6.
 - **Réalisé** : F6.4 décrite au §12 (description, critères, questions pour l'analyse) ; numéros mis à jour dans les sections 0 à 13 et dans un commentaire de `src/Entity/Plat.php`. Les entrées plus anciennes de ce journal gardent les numéros de leur date (F6.4 = import, F6.5 = bascule).

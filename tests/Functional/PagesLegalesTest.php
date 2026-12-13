@@ -69,6 +69,8 @@ final class PagesLegalesTest extends WebTestCase
         self::assertStringContainsString('37 avenue Maréchal Foch, 06000 Nice', $texte);
         self::assertStringContainsString('Christophe Casazza', $texte);
         self::assertStringContainsString('OVH SAS, 2 rue Kellermann, 59100 Roubaix', $texte);
+        self::assertStringContainsString('Contact : contact@2ca-restauration.com.', $texte);
+        self::assertSelectorTextSame('main a[href="mailto:contact@2ca-restauration.com"]', 'contact@2ca-restauration.com');
         self::assertSelectorExists('main a[href="/donnees-personnelles"]');
     }
 
@@ -86,6 +88,8 @@ final class PagesLegalesTest extends WebTestCase
         self::assertSelectorTextContains('main', 'cookies indispensables');
         self::assertSelectorTextContains('main', 'aucun consentement n\'est donc demandé');
         self::assertSelectorTextContains('main', 'réclamation à la CNIL');
+        self::assertSelectorTextContains('main', 'en écrivant à contact@2ca-restauration.com ou par courrier au siège de 2CA Restauration');
+        self::assertSelectorExists('main a[href="mailto:contact@2ca-restauration.com"]');
     }
 
     public function testLaConnexionMeneAuxPagesLegales(): void

@@ -48,8 +48,8 @@
     </section>
     <section>
         <h2>{{ 'donnees_personnelles.droits.titre'|trans }}</h2>
-        {% for paragraphe in ['mon_compte', 'demande', 'cnil'] %}
-            <p>{{ ('donnees_personnelles.droits.' ~ paragraphe)|trans }}</p>
-        {% endfor %}
+        <p>{{ 'donnees_personnelles.droits.mon_compte'|trans }}</p>
+        <p>{{ 'donnees_personnelles.droits.demande'|trans }} {{ include('pages_legales/_email.html.twig') }} {{ 'donnees_personnelles.droits.demande_courrier'|trans }}</p>
+        <p>{{ 'donnees_personnelles.droits.cnil'|trans }}</p>
     </section>
 {% endblock %}

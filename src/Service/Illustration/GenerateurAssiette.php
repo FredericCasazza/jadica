@@ -208,8 +208,8 @@ final class GenerateurAssiette
 
     /**
      * Tas de macaronis : un fond de sauce, puis des coudes de plus en plus clairs (ceux du dessous teintés par la sauce,
-     * couleur d'accent), certains montrant leur ouverture, de la ciboulette et un brin de persil. La sauce est la
-     * couleur d'accent : les herbes ont leur propre vert.
+     * couleur d'accent), certains montrant leur ouverture, et de la ciboulette. La sauce est la
+     * couleur d'accent : la ciboulette a son propre vert.
      */
     private function pates(string $c1, string $c2, string $c3): string
     {
@@ -239,9 +239,7 @@ final class GenerateurAssiette
             return '<rect x="'.self::n($x - 1.6).'" y="'.self::n($y - 1.3).'" width="3.2" height="2.6" rx=".7" fill="'.$vert.'" transform="rotate('.self::n($this->hasard() * 180).' '.self::n($x).' '.self::n($y).')"/>';
         });
 
-        [$x, $y] = $this->dansCercle(5);
-
-        return $svg.$this->persil($x + 2, $y - 4, -15 + $this->hasard() * 30, 1.05, $vert);
+        return $svg;
     }
 
     /**

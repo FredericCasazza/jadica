@@ -919,7 +919,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **URL** : `/mentions-legales`, `/donnees-personnelles`
 - **Description** : éditeur, hébergeur (OVH), données collectées, finalités, durées de conservation, droits des personnes ; aucun cookie autre que ceux strictement nécessaires (session et protection des formulaires contre la falsification : pas de bandeau de consentement nécessaire).
 - **Critères** : [x] liens présents dans le pied de page (client ; barre latérale en gestion) et sur la page de connexion.
-- **Décisions** (responsable du projet, analyse de F6.3) : (1) éditeur : 2CA Restauration, SAS au capital de 10 000 €, RCS Nice 840 937 247, siège 37 avenue Maréchal Foch, 06000 Nice (SIRET 840 937 247 00046) ; directeur de la publication : Christophe Casazza, dirigeant ; (2) pas encore d'adresse e-mail de contact : on écrit au siège (§13) ; (3) options de l'analyse acceptées : 2CA Restauration responsable du traitement, sans délégué à la protection des données ; hébergeur OVH SAS (Roubaix), données et e-mails en France ; base légale : consentement de l'inscription, consentement explicite pour le régime et les allergènes, facultatifs ; comptes et invitations conservés sans durée (dit tel quel, purge éventuelle au §13) ; journaux du serveur non mentionnés ; liens limités au critère, plus le lien du consentement ; texte du consentement relu.
+- **Décisions** (responsable du projet, analyse de F6.3) : (1) éditeur : 2CA Restauration, SAS au capital de 10 000 €, RCS Nice 840 937 247, siège 37 avenue Maréchal Foch, 06000 Nice (SIRET 840 937 247 00046) ; directeur de la publication : Christophe Casazza, dirigeant ; (2) contact : contact@2ca-restauration.com (donnée le 2026-12-13), aussi pour exercer les droits, en plus du courrier au siège ; e-mails envoyés par le serveur SMTP d'OVH, `ssl0.ovh.net` (`docs/deploiement.md`) ; (3) options de l'analyse acceptées : 2CA Restauration responsable du traitement, sans délégué à la protection des données ; hébergeur OVH SAS (Roubaix), données et e-mails en France ; base légale : consentement de l'inscription, consentement explicite pour le régime et les allergènes, facultatifs ; comptes et invitations conservés sans durée (dit tel quel ; purge des comptes inactifs demandée ensuite, §13) ; journaux du serveur non mentionnés ; liens limités au critère, plus le lien du consentement ; texte du consentement relu.
 - **Fait aussi** (validé à l'analyse) : routes servies par le `TemplateController` de Symfony (`config/routes.yaml`), accès public (`security.yaml`) ; gabarit autonome `pages_legales/_gabarit.html.twig` sur le modèle des pages d'erreur (sans messages flash : aucune session ni aucun cookie pour un visiteur ; retour à l'accueil ou à la connexion) ; liens communs `pages_legales/_liens.html.twig` ; pied de page client désormais affiché sur mobile, réduit aux liens légaux ; `ConsentementType` (case obligatoire de l'inscription et de l'activation d'une invitation, libellé HTML avec lien vers « Données personnelles » dans un nouvel onglet) ; le thème des formulaires respecte `label_html` pour les cases à cocher.
 
 #### F6.4 ⬜ Import des données de l'ancienne application
@@ -973,8 +973,7 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 
 | Fonctionnalité | Question |
 | --- | --- |
-| F6.5 | Adresse e-mail de contact de 2CA Restauration, inconnue en F6.3 : à ajouter avant la mise en production aux mentions légales (`mentions_legales.editeur.contact`) et aux droits des personnes (`donnees_personnelles.droits.demande`), qui renvoient pour l'instant au courrier au siège. Un téléphone peut aussi y figurer. |
-| Hors lot | Comptes inactifs et invitations utilisées ou expirées sont conservés sans limite de durée (ce que dit « Données personnelles », F6.3) : faut-il une purge, comme pour les commandes (F6.2) ? Si oui, mettre à jour la page. |
+| À placer | **Purge des comptes inactifs**, demandée par le responsable du projet le 2026-12-13 : un compte sans connexion depuis 1 an est supprimé (avec ses commandes, comme une suppression par l'utilisateur), après un e-mail d'avertissement envoyé 1 mois avant ; un e-mail confirme la suppression. Nouvelle fonctionnalité à insérer au §12 (place à décider ; elle ajoute sans doute une colonne, donc plutôt avant l'import pour qu'il vise le schéma définitif) ; à son analyse : point de départ pour un compte jamais connecté, sort du dernier administrateur actif et des comptes désactivés (RG-23), reconnexion pendant le mois de préavis, même tâche planifiée que la purge des commandes ou une seconde, mise à jour de « Données personnelles ». Les invitations utilisées ou expirées restent conservées sans durée (à trancher à la même analyse). |
 | Hors lot | La recherche globale de l'en-tête gestion (convive, commande, plat) est-elle à développer ? Non faite en F5.1 ni en F5.4 (décisions des analyses : la recherche de la liste des commandes suffit pour l'instant) ; laissée ouverte, à développer seulement si le responsable du projet le demande. |
 | F6.4 | Version exacte de MySQL sur l'hébergement OVH, à vérifier en SSH. |
 | F6.4 | Le libellé des périodes est unique depuis F3.2 (sans tenir compte des majuscules ni des accents) : vérifier que l'ancienne table `period` n'a pas de doublons, sinon décider comment les fusionner ou les renommer à l'import. |
@@ -1002,6 +1001,12 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-13 · Complément de F6.3 Mentions légales et données personnelles · Claude
+
+- **Réalisé** : adresse de contact contact@2ca-restauration.com (réponse du responsable du projet) en lien `mailto:` dans les mentions légales et dans les droits des personnes, en plus du courrier au siège (`pages_legales/_email.html.twig`, clé `pages_legales.email_contact`) ; serveur SMTP d'OVH `ssl0.ovh.net` indiqué dans `docs/deploiement.md` (§2, `MAILER_DSN`). Tests de `PagesLegalesTest` complétés.
+- **Décisions prises** : le responsable du projet demande une purge des comptes sans connexion depuis 1 an, avec e-mail d'avertissement 1 mois avant et e-mail de confirmation : consignée au §13 comme fonctionnalité à placer au §12, non développée ; « Données personnelles » dit toujours que les comptes sont conservés jusqu'à leur suppression, ce qui reste vrai tant qu'elle n'est pas livrée.
+- **Points d'attention pour la suite** : décider de la place de la purge des comptes inactifs avant de démarrer F6.4.
+
 ### 2026-12-12 · F6.3 Mentions légales et données personnelles · Claude
 
 - **Réalisé** :
@@ -1014,7 +1019,6 @@ Modèle d'entrée :
 - **Vérifié à la main** : pages en clair et en sombre, sur ordinateur ; connexion et inscription ; « Mon compte » sur mobile (liens au-dessus de la barre d'onglets) ; barre latérale gestion en sombre (chef de test supprimé ensuite).
 - **Décisions prises** : voir F6.3 au §12. Faute de précision : le téléphone d'OVH (1007) figure avec son adresse ; « hébergées en France » et « e-mails envoyés par OVH » sont les options proposées à l'analyse et acceptées, à confirmer au déploiement si le prestataire SMTP change.
 - **Points d'attention pour la suite** :
-  - F6.5 : ajouter l'adresse e-mail de contact avant la mise en production (§13).
   - Toute nouvelle donnée, durée ou tout nouveau cookie doit être reporté dans « Données personnelles » (gabarit commenté en ce sens).
   - Dans la barre latérale gestion, les deux liens passent sur deux lignes (largeur de 244 px) : voulu, centrés.
 

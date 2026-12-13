@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
-use App\Enum\FormeAssiette;
 use App\Enum\LabelPlat;
 use App\Repository\PlatRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -33,9 +32,6 @@ class Plat
 
     /** Sel : plus grande valeur de la colonne decimal(4,2). */
     public const string SEL_MAXIMUM = '99.99';
-
-    /** @var array{0: string, 1: string, 2: string} principale, secondaire, accent */
-    public const array COULEURS_PAR_DEFAUT = ['#C9B79C', '#E8DCC8', '#7C9A4E'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -92,19 +88,10 @@ class Plat
     #[Assert\Range(min: 0, max: 99.99)]
     private ?string $sel = null;
 
-    /** Nom du fichier de la photo, dans le dossier des photos de plats (PhotoPlat) ; null = illustration générée. */
+    /** Nom du fichier de la photo, dans le dossier des photos de plats (PhotoPlat) ; null = assiette 2CA par défaut. */
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 255)]
     private ?string $photo = null;
-
-    #[ORM\Column(length: 20, nullable: true, enumType: FormeAssiette::class)]
-    private ?FormeAssiette $forme = null;
-
-    /** @var array{0: string, 1: string, 2: string}|null principale, secondaire, accent (#RRGGBB) */
-    #[ORM\Column(type: Types::JSON, nullable: true)]
-    #[Assert\Count(exactly: 3)]
-    #[Assert\All([new Assert\Regex('/^#[0-9A-Fa-f]{6}$/')])]
-    private ?array $couleurs = null;
 
     /** Un plat inactif n'est plus proposable dans un nouveau repas. */
     #[ORM\Column]
@@ -276,45 +263,6 @@ class Plat
         $this->photo = $photo;
 
         return $this;
-    }
-
-    /** Forme choisie dans la fiche plat ; null = illustration par défaut. */
-    public function getForme(): ?FormeAssiette
-    {
-        return $this->forme;
-    }
-
-    public function setForme(?FormeAssiette $forme): static
-    {
-        $this->forme = $forme;
-
-        return $this;
-    }
-
-    /** @return array{0: string, 1: string, 2: string}|null couleurs choisies ; null = illustration par défaut */
-    public function getCouleurs(): ?array
-    {
-        return $this->couleurs;
-    }
-
-    /** @param array{0: string, 1: string, 2: string}|null $couleurs */
-    public function setCouleurs(?array $couleurs): static
-    {
-        $this->couleurs = $couleurs;
-
-        return $this;
-    }
-
-    /** Forme à dessiner ; null = assiette neutre (fourchette, toque et couteau), la même pour tous. */
-    public function getFormeIllustration(): ?FormeAssiette
-    {
-        return $this->forme;
-    }
-
-    /** @return array{0: string, 1: string, 2: string} couleurs à dessiner (composant Assiette) */
-    public function getCouleursIllustration(): array
-    {
-        return $this->couleurs ?? self::COULEURS_PAR_DEFAUT;
     }
 
     public function isActif(): bool

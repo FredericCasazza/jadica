@@ -1,12 +1,12 @@
 {#
-    Visuel d'un plat (F3.4) : sa photo, ou à défaut l'assiette illustrée générée (forme et couleurs choisies, sinon
-    l'assiette neutre). decoratif : le libellé est déjà écrit à côté, le visuel est masqué aux lecteurs d'écran.
+    Visuel d'un plat (F3.4) : sa photo, ou à défaut l'assiette 2CA (images/assiettes/neutre.webp).
+    decoratif : le libellé est déjà écrit à côté, le visuel est masqué aux lecteurs d'écran.
 #}
 {% props plat, decoratif = false %}
 <span {{ attributes.defaults({class: 'visuel-plat'}) }}{% if decoratif %} aria-hidden="true"{% endif %}>
     {%- if plat.photo -%}
         <img class="plate photo-plat" src="{{ app.request.basePath ?? '' }}/{{ constant('App\\Service\\PhotoPlat::CHEMIN_PUBLIC') }}/{{ plat.photo }}" alt="{{ decoratif ? '' : plat.libelle }}" loading="lazy">
     {%- else -%}
-        <twig:Assiette :forme="plat.formeIllustration" :couleurs="plat.couleursIllustration" libelle="{{ plat.libelle }}" />
+        <img class="plate plate-image" src="{{ app.request.basePath ?? '' }}/{{ constant('App\\Service\\Illustration\\ImportIllustration::DOSSIER') }}/neutre.webp" alt="{{ decoratif ? '' : plat.libelle }}" width="480" height="480" loading="lazy" decoding="async">
     {%- endif -%}
 </span>

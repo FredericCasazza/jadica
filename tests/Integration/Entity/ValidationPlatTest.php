@@ -15,7 +15,7 @@ final class ValidationPlatTest extends KernelTestCase
     public function testUnPlatCompletEstValide(): void
     {
         $plat = $this->plat()->setLibelle(str_repeat('a', 255))->setCalories(0)->setProteines(0)->setGlucides(0)
-            ->setLipides(0)->setSel('99.99')->setCouleurs(['#E58B3A', '#f7e3c6', '#6F8A3C']);
+            ->setLipides(0)->setSel('99.99');
 
         self::assertSame([], $this->erreurs($plat));
         self::assertSame([], $this->erreurs($this->plat()->setSel('0')));
@@ -38,13 +38,6 @@ final class ValidationPlatTest extends KernelTestCase
     {
         self::assertSame(['sel'], array_keys($this->erreurs($this->plat()->setSel('100'))));
         self::assertSame(['sel'], array_keys($this->erreurs($this->plat()->setSel('beaucoup'))));
-    }
-
-    public function testLesCouleursSontTroisCodesHexadecimaux(): void
-    {
-        self::assertSame(['couleurs'], array_keys($this->erreurs($this->plat()->setCouleurs(['#E58B3A', '#F7E3C6'])))); // @phpstan-ignore argument.type
-        self::assertSame(['couleurs[1]'], array_keys($this->erreurs($this->plat()->setCouleurs(['#E58B3A', 'orange', '#6F8A3C']))));
-        self::assertSame(['couleurs[2]'], array_keys($this->erreurs($this->plat()->setCouleurs(['#E58B3A', '#F7E3C6', '#6F8A3']))));
     }
 
     private function plat(): Plat

@@ -7,7 +7,6 @@ namespace App\Form\Donnees;
 use App\Entity\Allergene;
 use App\Entity\CategoriePlat;
 use App\Entity\Plat;
-use App\Enum\FormeAssiette;
 use App\Enum\LabelPlat;
 use App\Service\PhotoPlat;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -70,22 +69,6 @@ final class SaisiePlat
     #[Assert\Range(notInRangeMessage: 'plat.sel_hors_limites', min: 0, max: Plat::SEL_MAXIMUM)]
     public ?string $sel = null;
 
-    /** Forme de l'illustration ; null = assiette neutre par défaut. */
-    public ?FormeAssiette $forme = null;
-
-    /** Couleurs de l'illustration (principale, secondaire, accent) ; celles par défaut ne sont pas enregistrées. */
-    #[Assert\NotBlank]
-    #[Assert\CssColor(formats: Assert\CssColor::HEX_LONG)]
-    public string $couleurPrincipale = Plat::COULEURS_PAR_DEFAUT[0];
-
-    #[Assert\NotBlank]
-    #[Assert\CssColor(formats: Assert\CssColor::HEX_LONG)]
-    public string $couleurSecondaire = Plat::COULEURS_PAR_DEFAUT[1];
-
-    #[Assert\NotBlank]
-    #[Assert\CssColor(formats: Assert\CssColor::HEX_LONG)]
-    public string $couleurAccent = Plat::COULEURS_PAR_DEFAUT[2];
-
     #[Assert\Image(
         maxSize: self::TAILLE_PHOTO_MAXIMUM,
         mimeTypes: ['image/jpeg', 'image/png'],
@@ -96,7 +79,7 @@ final class SaisiePlat
     )]
     public ?UploadedFile $photo = null;
 
-    /** Retirer la photo actuelle (l'illustration générée la remplace). */
+    /** Retirer la photo actuelle (l'assiette 2CA par défaut la remplace). */
     public bool $retirerPhoto = false;
 
     public static function depuis(Plat $plat): self
@@ -114,22 +97,8 @@ final class SaisiePlat
         $saisie->glucides = $plat->getGlucides();
         $saisie->lipides = $plat->getLipides();
         $saisie->sel = $plat->getSel();
-        $saisie->forme = $plat->getForme();
-        [$saisie->couleurPrincipale, $saisie->couleurSecondaire, $saisie->couleurAccent] = $plat->getCouleursIllustration();
 
         return $saisie;
-    }
-
-    /**
-     * Couleurs à enregistrer, en majuscules ; null si ce sont celles par défaut.
-     *
-     * @return array{0: string, 1: string, 2: string}|null
-     */
-    public function getCouleurs(): ?array
-    {
-        $couleurs = [strtoupper($this->couleurPrincipale), strtoupper($this->couleurSecondaire), strtoupper($this->couleurAccent)];
-
-        return Plat::COULEURS_PAR_DEFAUT === $couleurs ? null : $couleurs;
     }
 
     /** Les allergènes sont déclarés : au moins un coché, ou « Aucun allergène majeur », mais pas les deux. */

@@ -53,13 +53,6 @@
         <div class="panel" style="margin:12px 0 32px"><twig:EtatVide icone="cal" titre="Aucun repas cette semaine" texte="Les menus seront publiés par la cuisine." /></div>
         <div style="margin-bottom:32px"><twig:Squelette lignes="2" /></div>
 
-        <h2>Assiettes ({{ formes|length }} formes)</h2>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:16px;margin:12px 0 32px">
-            {% for forme in formes %}
-                <figure style="margin:0;text-align:center"><twig:Assiette :forme="forme" :couleurs="['#E58B3A', '#F7E3C6', '#6F8A3C']" libelle="{{ forme.value }}" /><figcaption class="small muted">{{ forme.value }}</figcaption></figure>
-            {% endfor %}
-        </div>
-
         <h2>Icônes</h2>
         <p style="display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 32px">
             {% for nom in icones %}<span title="{{ nom }}"><twig:Icone nom="{{ nom }}" taille="22" /></span>{% endfor %}

@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Service;
 
 use App\Entity\Utilisateur;
-use App\Enum\FormeAssiette;
 use App\Enum\TypeNotification;
 use App\Service\Import\ImportAncienneApplication;
 use App\Service\Import\RapportImport;
-use App\Service\SuggestionIllustration;
 use App\Tests\Factory\EtablissementFactory;
 use App\Tests\Factory\UtilisateurFactory;
 use App\Tests\Outillage\AncienneBase;
@@ -139,17 +137,11 @@ final class ImportAncienneApplicationTest extends KernelTestCase
         self::assertSame([[101, 1], [102, 1], [105, 1]], array_map(static fn (array $lien): array => array_values($lien), $this->lignes('SELECT repas_id, etablissement_id FROM repas_etablissement ORDER BY repas_id')));
         self::assertContains('Repas en double le 10/09/2026 (Dîner) : repas n° 102, 105, établissements « Caserne Magnan ».', $rapport->getSignalements());
 
-        $suggestion = self::getContainer()->get(SuggestionIllustration::class);
-        $salade = $suggestion->proposer('Salade verte');
-        $poulet = $suggestion->proposer('Poulet rôti');
-        self::assertInstanceOf(FormeAssiette::class, $salade);
-        self::assertInstanceOf(FormeAssiette::class, $poulet);
         self::assertSame([
-            ['libelle' => 'Salade verte', 'categorie_id' => 1, 'forme' => $salade->value, 'actif' => 1],
-            ['libelle' => 'Poulet rôti', 'categorie_id' => 2, 'forme' => $poulet->value, 'actif' => 1],
-            ['libelle' => 'Poulet roti', 'categorie_id' => 1, 'forme' => $poulet->value, 'actif' => 1],
-        ], $this->lignes('SELECT libelle, categorie_id, forme, actif FROM plat ORDER BY id'), 'Un plat par libellé et catégorie, sans tenir compte des espaces, majuscules et accents.');
-        self::assertSame($salade->couleurs(), json_decode((string) $this->connexion()->fetchOne('SELECT couleurs FROM plat WHERE id = 1'), true), 'Les couleurs de la forme proposée.');
+            ['libelle' => 'Salade verte', 'categorie_id' => 1, 'actif' => 1],
+            ['libelle' => 'Poulet rôti', 'categorie_id' => 2, 'actif' => 1],
+            ['libelle' => 'Poulet roti', 'categorie_id' => 1, 'actif' => 1],
+        ], $this->lignes('SELECT libelle, categorie_id, actif FROM plat ORDER BY id'), 'Un plat par libellé et catégorie, sans tenir compte des espaces, majuscules et accents.');
 
         self::assertSame([
             ['id' => 200, 'repas_id' => 102, 'plat_id' => 1, 'position' => 0],

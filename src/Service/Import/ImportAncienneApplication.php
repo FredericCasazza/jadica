@@ -10,7 +10,6 @@ use App\Enum\Regime;
 use App\Enum\StatutCommande;
 use App\Enum\StatutDemande;
 use App\Enum\TypeNotification;
-use App\Service\SuggestionIllustration;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -78,7 +77,6 @@ final readonly class ImportAncienneApplication
         private Connection $ancienne,
         #[Autowire(service: 'doctrine.dbal.default_connection')]
         private Connection $nouvelle,
-        private SuggestionIllustration $suggestion,
         private ClockInterface $horloge,
         #[Autowire('%duree_inactivite_comptes%')]
         private int $dureeInactiviteComptes,
@@ -412,13 +410,10 @@ final readonly class ImportAncienneApplication
             $cle = $categorie.'|'.u($libelle)->ascii()->lower()->collapseWhitespace()->toString();
             if (!isset($plats[$cle])) {
                 $plats[$cle] = \count($plats) + 1;
-                $forme = $this->suggestion->proposer($libelle);
                 $lignesPlats[] = [
                     'id' => $plats[$cle],
                     'libelle' => $libelle,
                     'labels' => '[]',
-                    'forme' => $forme?->value,
-                    'couleurs' => null === $forme ? null : json_encode($forme->couleurs(), \JSON_THROW_ON_ERROR),
                     'actif' => 1,
                     'categorie_id' => $categorie,
                 ];

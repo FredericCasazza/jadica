@@ -6,7 +6,6 @@ namespace App\Tests\Integration\Service;
 
 use App\Entity\Plat;
 use App\Entity\Repas;
-use App\Enum\FormeAssiette;
 use App\Enum\LabelPlat;
 use App\Exception\PhotoIllisibleException;
 use App\Form\Donnees\SaisiePlat;
@@ -59,32 +58,7 @@ final class GestionPlatsTest extends KernelTestCase
         self::assertEquals([LabelPlat::Bio, LabelPlat::Vegetarien], $plat->getLabels());
         self::assertSame([180, 4, 20, 8, '0.80'], [$plat->getCalories(), $plat->getProteines(), $plat->getGlucides(), $plat->getLipides(), $plat->getSel()]);
         self::assertNull($plat->getPhoto());
-        self::assertNull($plat->getForme(), 'Illustration par défaut.');
-        self::assertNull($plat->getCouleurs(), 'Couleurs par défaut non enregistrées.');
         self::assertTrue($plat->isActif());
-    }
-
-    /** Décision de F3.4 : forme et couleurs facultatives ; les couleurs par défaut ne sont pas enregistrées. */
-    public function testLIllustrationChoisieEstEnregistree(): void
-    {
-        $saisie = $this->saisie();
-        $saisie->forme = FormeAssiette::Soupe;
-        $saisie->couleurPrincipale = '#e58b3a';
-
-        $plat = $this->relire($this->gestion()->creer($saisie));
-
-        self::assertSame(FormeAssiette::Soupe, $plat->getForme());
-        self::assertSame(['#E58B3A', Plat::COULEURS_PAR_DEFAUT[1], Plat::COULEURS_PAR_DEFAUT[2]], $plat->getCouleurs());
-
-        $saisie = SaisiePlat::depuis($plat);
-        self::assertSame('#E58B3A', $saisie->couleurPrincipale);
-        $saisie->forme = null;
-        $saisie->couleurPrincipale = strtolower(Plat::COULEURS_PAR_DEFAUT[0]);
-        $this->gestion()->modifier($plat, $saisie);
-
-        $plat = $this->relire($plat);
-        self::assertNull($plat->getForme());
-        self::assertNull($plat->getCouleurs(), 'Retour aux couleurs par défaut.');
     }
 
     public function testModifierUnPlatRemplaceSesAllergenesEtSesLabels(): void

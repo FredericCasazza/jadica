@@ -7,7 +7,6 @@ namespace App\Tests\Functional;
 use App\Entity\Allergene;
 use App\Entity\Plat;
 use App\Entity\Utilisateur;
-use App\Enum\FormeAssiette;
 use App\Enum\LabelPlat;
 use App\Tests\Factory\AllergeneFactory;
 use App\Tests\Factory\CategoriePlatFactory;
@@ -41,6 +40,9 @@ final class GestionPlatsTest extends WebTestCase
 
     private const string PAGE = '/gestion/plats';
 
+    /** Assiette 2CA, affichée à la place de la photo absente. */
+    private const string ASSIETTE_PAR_DEFAUT = 'img.plate-image[src$="/images/assiettes/neutre.webp"]';
+
     private KernelBrowser $navigateur;
     private Utilisateur $administrateur;
     private string $sources;
@@ -70,7 +72,6 @@ final class GestionPlatsTest extends WebTestCase
             ['POST', $this->fiche($plat)],
             ['POST', $this->fiche($plat).'/suspendre'],
             ['POST', $this->fiche($plat).'/reactiver'],
-            ['GET', self::PAGE.'/illustration?libelle=Soupe'],
         ];
 
         foreach ($chemins as [$methode, $chemin]) {
@@ -108,12 +109,12 @@ final class GestionPlatsTest extends WebTestCase
         self::assertSelectorNotExists('.g-side a[href="'.self::PAGE.'"]');
     }
 
-    /** Critère : sans photo, l'illustration générée s'affiche (liste, fiche, aperçu). */
+    /** Critère : sans photo, l'assiette par défaut s'affiche (liste, fiche, aperçu). */
     public function testLaListeMontreLesPlatsAvecLeurIllustration(): void
     {
         $entree = CategoriePlatFactory::createOne(['libelle' => 'Entrée']);
         $velouté = PlatFactory::new()->avecAllergenes('lait', 'celeri')->avecLabels(LabelPlat::Bio)->create([
-            'libelle' => 'Velouté', 'categorie' => $entree, 'calories' => 1200, 'forme' => FormeAssiette::Soupe,
+            'libelle' => 'Velouté', 'categorie' => $entree, 'calories' => 1200,
         ]);
         PlatFactory::new()->inactif()->create(['libelle' => 'Ancien plat', 'categorie' => CategoriePlatFactory::new()->inactive()->create(['libelle' => 'Goûter']), 'calories' => null]);
         RepasFactory::new()->avecPlats($velouté)->create();
@@ -131,8 +132,8 @@ final class GestionPlatsTest extends WebTestCase
         self::assertSame(['0', '1'], $this->colonne($lignes, 6), 'Nombre de repas où le plat est proposé.');
         self::assertSame(['Inactive', 'Active'], $this->colonne($lignes, 7));
         self::assertSelectorExists('a[href="'.$this->fiche($velouté).'"]');
-        self::assertCount(2, $page->filter('.cell-dish .visuel-plat.tl-pic[aria-hidden="true"] svg.plate'), 'Illustration générée, décorative à côté du libellé.');
-        self::assertSelectorNotExists('.cell-dish img');
+        self::assertCount(2, $page->filter('.cell-dish .visuel-plat.tl-pic[aria-hidden="true"] '.self::ASSIETTE_PAR_DEFAUT), 'Assiette par défaut, décorative à côté du libellé.');
+        self::assertSelectorNotExists('.cell-dish img.photo-plat');
         self::assertSame(self::PAGE.'/nouveau', $page->selectLink('Nouvelle fiche plat')->attr('href'));
     }
 
@@ -210,8 +211,6 @@ final class GestionPlatsTest extends WebTestCase
             'plat[glucides]' => '',
             'plat[lipides]' => '0',
             'plat[sel]' => '0.8',
-            'plat[forme]' => 'soupe',
-            'plat[couleurPrincipale]' => '#e58b3a',
         ]);
 
         $cree = $this->platNomme('Velouté de potimarron');
@@ -221,15 +220,13 @@ final class GestionPlatsTest extends WebTestCase
         self::assertCount(2, $cree->getAllergenes());
         self::assertEquals([LabelPlat::Vegetarien, LabelPlat::Bio], $cree->getLabels());
         self::assertSame([180, 4, null, 0, '0.80'], [$cree->getCalories(), $cree->getProteines(), $cree->getGlucides(), $cree->getLipides(), $cree->getSel()]);
-        self::assertSame(FormeAssiette::Soupe, $cree->getForme());
-        self::assertSame(['#E58B3A', Plat::COULEURS_PAR_DEFAUT[1], Plat::COULEURS_PAR_DEFAUT[2]], $cree->getCouleurs());
         self::assertNull($cree->getPhoto());
         self::assertTrue($cree->isActif());
 
         $page = $this->navigateur->followRedirect();
         self::assertSelectorTextContains('.toast.ok', 'La fiche plat Velouté de potimarron est créée.');
         self::assertSelectorTextContains('h1', 'Velouté de potimarron');
-        self::assertCount(1, $page->filter('.apercu-plat .ds-pic svg.plate'), 'Critère : illustration générée sans photo.');
+        self::assertCount(1, $page->filter('.apercu-plat .ds-pic '.self::ASSIETTE_PAR_DEFAUT), 'Critère : assiette par défaut sans photo.');
         self::assertSelectorTextContains('.apercu-plat .ds-cat', 'Entrée');
         self::assertSelectorTextContains('.apercu-plat .ds-desc', 'Potimarron rôti, crème fraîche.');
         self::assertSelectorTextContains('.apercu-plat .labs', 'Bio');
@@ -259,42 +256,17 @@ final class GestionPlatsTest extends WebTestCase
         self::assertSelectorTextContains('.apercu-plat', 'Aucun allergène majeur.');
         self::assertSelectorNotExists('.apercu-plat .allerg');
         self::assertCheckboxChecked('plat[aucunAllergene]');
-        self::assertNull($plat->getForme());
-        self::assertNull($plat->getCouleurs(), 'Couleurs par défaut non enregistrées.');
     }
 
-    /**
-     * Demande du responsable du projet (revue de F3.5) : formes par ordre alphabétique, assiette neutre en tête, chacune
-     * avec ses couleurs ; forme proposée d'après l'intitulé (contrôleur Stimulus illustration, SuggestionIllustration).
-     */
-    public function testLaFormeDIllustrationEstProposeeDApresLIntitule(): void
+    /** Demande du responsable du projet : la fiche ne propose plus que la photo, ni forme ni couleurs d'illustration. */
+    public function testLaFicheNeProposePlusDeFormeNiDeCouleurs(): void
     {
         $page = $this->pageCreation();
-        $options = $page->filter('select[name="plat[forme]"] option');
-        $libelles = $options->each(static fn (Crawler $option): string => $option->text());
-        self::assertSame('Assiette neutre (par défaut)', $libelles[0]);
-        $formes = \array_slice($libelles, 1);
-        $triees = $formes;
-        new \Collator('fr_FR')->sort($triees);
-        self::assertSame($triees, $formes, 'Formes par ordre alphabétique.');
-        self::assertSame(['Agrume', 'Boulettes', 'Charcuterie'], \array_slice($formes, 0, 3));
-        self::assertCount(\count(FormeAssiette::cases()), $formes);
 
-        self::assertSame(json_encode(FormeAssiette::Soupe->couleurs()), $page->filter('select[name="plat[forme]"] option[value="soupe"]')->attr('data-couleurs'));
-        self::assertSame(json_encode(Plat::COULEURS_PAR_DEFAUT), $page->filter('select[name="plat[forme]"]')->attr('data-couleurs'));
-        self::assertSame('illustration', $page->filter('form[name="plat"]')->attr('data-controller'));
-        self::assertSame('/gestion/plats/illustration', $page->filter('form[name="plat"]')->attr('data-illustration-url-value'));
-        self::assertSame('change->illustration#proposer blur->illustration#proposer', $page->filter('input[name="plat[libelle]"]')->attr('data-action'));
-        self::assertSame('true', $page->filter('form[name="plat"]')->attr('data-illustration-nouvelle-value'), 'Création : un intitulé pré-rempli est proposé en quittant le champ.');
-        self::assertSelectorExists('input[name="plat[libelle]"][autofocus]', 'Création : le curseur est dans l\'intitulé (F3.8).');
-        self::assertCount(3, $page->filter('input[type="color"][data-illustration-target="couleur"]'));
-
-        $cas = ['Velouté de potiron' => 'soupe', 'Carottes râpées' => 'rapee', 'POULET basquaise' => 'volaille', 'Steak haché' => 'viande', 'Plat mystère' => null, '' => null];
-        foreach ($cas as $libelle => $forme) {
-            $this->navigateur->request('GET', self::PAGE.'/illustration', ['libelle' => $libelle]);
-            self::assertResponseIsSuccessful();
-            self::assertSame(['forme' => $forme], json_decode((string) $this->navigateur->getResponse()->getContent(), true), $libelle);
-        }
+        self::assertSelectorNotExists('select[name="plat[forme]"]');
+        self::assertCount(0, $page->filter('input[type="color"]'));
+        self::assertNull($page->filter('form[name="plat"]')->attr('data-controller'));
+        self::assertSelectorExists('input[type="file"][name="plat[photo]"]');
     }
 
     /** Décisions : intitulé unique dans sa catégorie ; allergènes déclarés ; photo JPEG ou PNG de 2 Mo et 24 mégapixels au plus. */
@@ -307,7 +279,7 @@ final class GestionPlatsTest extends WebTestCase
         $formulaire = $this->pageCreation()->filter('form[name="plat"]')->form();
         $this->case($formulaire, 'plat[aucunAllergene]')->tick();
         // Chaque cas part d'une saisie valide : le formulaire garde les valeurs du cas précédent.
-        $valide = ['plat[libelle]' => 'Salade', 'plat[categorie]' => (string) $entree->getId(), 'plat[calories]' => '', 'plat[proteines]' => '', 'plat[sel]' => '', 'plat[couleurPrincipale]' => Plat::COULEURS_PAR_DEFAUT[0]];
+        $valide = ['plat[libelle]' => 'Salade', 'plat[categorie]' => (string) $entree->getId(), 'plat[calories]' => '', 'plat[proteines]' => '', 'plat[sel]' => ''];
 
         $cas = [
             'intitulé déjà utilisé dans la catégorie' => [['plat[libelle]' => 'VELOUTE'], 'Une fiche de cette catégorie porte déjà cet intitulé.'],
@@ -319,7 +291,6 @@ final class GestionPlatsTest extends WebTestCase
             'protéines non numériques' => [['plat[proteines]' => 'beaucoup'], 'Saisissez un nombre.'],
             'sel trop grand' => [['plat[sel]' => '100'], 'Le sel doit être compris entre 0 et 99,99 g par portion.'],
             'sel négatif' => [['plat[sel]' => '-0.5'], 'Le sel doit être compris entre 0 et 99,99 g par portion.'],
-            'couleur invalide' => [['plat[couleurPrincipale]' => 'rouge'], 'Cette valeur n\'est pas une couleur CSS valide.'],
         ];
         foreach ($cas as $nom => [$valeurs, $message]) {
             $this->navigateur->submit($formulaire, array_merge($valide, $valeurs));
@@ -328,7 +299,7 @@ final class GestionPlatsTest extends WebTestCase
         }
 
         // Catégorie désactivée, forgée : refusée (RG-19).
-        $this->navigateur->request('POST', self::PAGE.'/nouveau', ['plat' => ['libelle' => 'Pain', 'categorie' => (string) $goûter->getId(), 'aucunAllergene' => '1', 'couleurPrincipale' => '#C9B79C', 'couleurSecondaire' => '#E8DCC8', 'couleurAccent' => '#7C9A4E', '_token' => $this->jeton($formulaire)]]);
+        $this->navigateur->request('POST', self::PAGE.'/nouveau', ['plat' => ['libelle' => 'Pain', 'categorie' => (string) $goûter->getId(), 'aucunAllergene' => '1', '_token' => $this->jeton($formulaire)]]);
         self::assertResponseStatusCodeSame(422, 'Catégorie désactivée.');
 
         $sansDeclaration = $this->pageCreation()->filter('form[name="plat"]')->form();
@@ -375,11 +346,6 @@ final class GestionPlatsTest extends WebTestCase
         $this->case($formulaire, 'plat[aucunAllergene]')->tick();
         $this->navigateur->submit($formulaire, ['plat[libelle]' => 'Velouté', 'plat[categorie]' => (string) $dessert->getId(), 'plat[sel]' => '99.99', 'plat[calories]' => '2147483647']);
         self::assertResponseRedirects(message: 'Même intitulé dans une autre catégorie ; bornes acceptées.');
-
-        // Envoi sans les champs de couleur (formulaire forgé) : couleurs par défaut, pas d'erreur 500.
-        $this->navigateur->request('POST', self::PAGE.'/nouveau', ['plat' => ['libelle' => 'Pain', 'categorie' => (string) $dessert->getId(), 'aucunAllergene' => '1', '_token' => $this->jeton($formulaire)]]);
-        self::assertResponseRedirects();
-        self::assertNull($this->platNomme('Pain')->getCouleurs());
     }
 
     public function testAjouterRemplacerEtRetirerLaPhoto(): void
@@ -400,7 +366,7 @@ final class GestionPlatsTest extends WebTestCase
         $page = $this->navigateur->followRedirect();
         self::assertSame('/medias/plats/'.$premiere, $page->filter('.apercu-plat .ds-pic img.photo-plat')->attr('src'));
         self::assertSame('Tarte', $page->filter('.apercu-plat .ds-pic img')->attr('alt'));
-        self::assertSelectorNotExists('.apercu-plat .ds-pic svg', 'La photo remplace l\'illustration.');
+        self::assertSelectorNotExists('.apercu-plat .ds-pic '.self::ASSIETTE_PAR_DEFAUT, 'La photo remplace l\'assiette par défaut.');
         self::assertSelectorExists('.photo-actuelle img[alt=""]');
         $this->navigateur->request('GET', self::PAGE);
         self::assertSelectorExists('.cell-dish img[src="/medias/plats/'.$premiere.'"]');
@@ -419,7 +385,7 @@ final class GestionPlatsTest extends WebTestCase
         self::assertNull($this->relire($plat)->getPhoto());
         self::assertFileDoesNotExist($this->dossierPhotos().'/'.$seconde);
         $this->navigateur->followRedirect();
-        self::assertSelectorExists('.apercu-plat .ds-pic svg.plate', 'Critère : l\'illustration revient sans photo.');
+        self::assertSelectorExists('.apercu-plat .ds-pic '.self::ASSIETTE_PAR_DEFAUT, 'Critère : l\'assiette par défaut revient sans photo.');
     }
 
     /** Une photo dont l'en-tête est valide mais le contenu abîmé passe les contrôles de format : refusée à la lecture. */
@@ -448,12 +414,11 @@ final class GestionPlatsTest extends WebTestCase
         $goûter = CategoriePlatFactory::new()->inactive()->create(['libelle' => 'Goûter', 'position' => 3]);
         $entree = CategoriePlatFactory::createOne(['libelle' => 'Entrée', 'position' => 1]);
         $plat = PlatFactory::new()->avecAllergenes('gluten')->avecLabels(LabelPlat::Maison)->create([
-            'libelle' => 'Crêpe', 'categorie' => $goûter, 'calories' => 250, 'sel' => '0.30', 'forme' => FormeAssiette::Tarte, 'couleurs' => ['#E9B95A', '#F2D99A', '#B9762E'],
+            'libelle' => 'Crêpe', 'categorie' => $goûter, 'calories' => 250, 'sel' => '0.30',
         ]);
         PlatFactory::createOne(['libelle' => 'Velouté', 'categorie' => $entree]);
         $page = $this->pageFiche($plat);
 
-        self::assertSame('false', $page->filter('form[name="plat"]')->attr('data-illustration-nouvelle-value'));
         self::assertSelectorNotExists('input[name="plat[libelle]"][autofocus]', 'Fiche existante : pas de focus imposé.');
         self::assertSelectorTextContains('.g-head', 'Goûter · catégorie suspendue');
         self::assertSame([(string) $entree->getId(), (string) $goûter->getId()], array_values(array_filter($page->filter('select[name="plat[categorie]"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value')))), 'RG-19 : catégories actives, plus celle, désactivée, du plat.');
@@ -461,8 +426,7 @@ final class GestionPlatsTest extends WebTestCase
         self::assertSame((string) $goûter->getId(), $page->filter('select[name="plat[categorie]"] option[selected]')->attr('value'));
         self::assertInputValueSame('plat[calories]', '250');
         self::assertInputValueSame('plat[sel]', '0.30');
-        self::assertInputValueSame('plat[couleurPrincipale]', '#E9B95A');
-        self::assertSame('tarte', $page->filter('select[name="plat[forme]"] option[selected]')->attr('value'));
+        self::assertSelectorNotExists('input[name="plat[couleurPrincipale]"]');
         self::assertCheckboxNotChecked('plat[aucunAllergene]');
         $formulaire = $page->filter('form[name="plat"]')->form();
 
@@ -489,10 +453,6 @@ final class GestionPlatsTest extends WebTestCase
             'plat[categorie]' => (string) $entree->getId(),
             'plat[calories]' => '',
             'plat[sel]' => '',
-            'plat[forme]' => '',
-            'plat[couleurPrincipale]' => '#C9B79C',
-            'plat[couleurSecondaire]' => '#E8DCC8',
-            'plat[couleurAccent]' => '#7C9A4E',
         ]);
         self::assertResponseRedirects($this->fiche($plat));
         $this->navigateur->followRedirect();
@@ -503,8 +463,6 @@ final class GestionPlatsTest extends WebTestCase
         self::assertSame([], $plat->getLabels());
         self::assertNull($plat->getCalories());
         self::assertNull($plat->getSel());
-        self::assertNull($plat->getForme());
-        self::assertNull($plat->getCouleurs());
     }
 
     /** Critère : un plat désactivé reste affiché dans les repas existants (et dans leur décompte). */

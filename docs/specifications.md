@@ -182,7 +182,7 @@ La référence est la maquette « Tablée », rangée dans `docs/maquette` (voir
 | Intention | Une maison de restauration, pas un logiciel de gestion : menus mis en page comme une carte imprimée, production comme un bon de cuisine |
 | Couleurs | Variables de `docs/maquette/css/app.css` (`--bg`, `--paper`, `--ink`, `--terra`, `--ochre`, `--ok`, `--red`…), thème clair et sombre avec `light-dark()`. Renommer `--green` (qui contient en fait du terracotta) en `--accent`. |
 | Typographie | Fraunces (titres, chiffres) et Instrument Sans (interface), **hébergées dans `assets/fonts/`**, jamais chargées depuis Google Fonts |
-| Illustrations | Assiettes vues de dessus générées en SVG (`docs/maquette/js/ui.js`), en attendant de vraies photos |
+| Illustrations | Photo du plat ; sans photo, l'assiette 2CA (`public/images/assiettes/neutre.webp`, commande `jadica:illustration:importer`), la même pour tous les plats (le dessin SVG, les formes et les couleurs ont été abandonnés le 13 décembre 2026, migration `Version20261213180000`) |
 | Espace client | Barre de navigation en haut sur ordinateur, barre d'onglets en bas sur mobile ; contenu aéré |
 | Espace gestion | Barre latérale, tableaux denses, tableau de bord chiffré |
 | Accessibilité | RGAA / WCAG 2.1 niveau AA : contrastes, focus visible, libellés de formulaires, navigation au clavier |
@@ -339,9 +339,7 @@ Référentiel fixe des 14 allergènes réglementaires, chargé par migration : g
 | allergenes | ManyToMany Allergene | |
 | labels | json | liste de valeurs de l'enum `LabelPlat` : `vegetarien`, `bio`, `local`, `maison`, `peche_durable` |
 | calories, proteines, glucides, lipides, sel | int / decimal, nullables | valeurs nutritionnelles par portion |
-| photo | string, nullable | nom du fichier |
-| forme | enum `FormeAssiette`, nullable | forme de l'illustration ; nulle = assiette neutre commune (fourchette, toque et couteau, dessinée à part par `GenerateurAssiette`) |
-| couleurs | json, nullable | trois couleurs `#RRGGBB` de l'illustration ; nul = `Plat::COULEURS_PAR_DEFAUT` |
+| photo | string, nullable | nom du fichier ; nul = assiette 2CA par défaut |
 | actif | bool | un plat inactif n'est plus proposable dans un nouveau repas |
 
 ### Repas (`repas`)

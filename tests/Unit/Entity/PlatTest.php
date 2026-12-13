@@ -7,9 +7,7 @@ namespace App\Tests\Unit\Entity;
 use App\Entity\Allergene;
 use App\Entity\CategoriePlat;
 use App\Entity\Plat;
-use App\Enum\FormeAssiette;
 use App\Enum\LabelPlat;
-use App\Service\Illustration\GenerateurAssiette;
 use PHPUnit\Framework\TestCase;
 
 final class PlatTest extends TestCase
@@ -30,8 +28,6 @@ final class PlatTest extends TestCase
         self::assertNull($plat->getLipides());
         self::assertNull($plat->getSel());
         self::assertNull($plat->getPhoto());
-        self::assertNull($plat->getForme());
-        self::assertNull($plat->getCouleurs());
         self::assertTrue($plat->isActif());
     }
 
@@ -65,24 +61,6 @@ final class PlatTest extends TestCase
         self::assertTrue($plat->hasLabel(LabelPlat::Vegetarien));
         self::assertFalse($plat->hasLabel(LabelPlat::Maison));
         self::assertSame([], $plat->setLabels([])->getLabels());
-    }
-
-    public function testSansIllustrationChoisieLAssietteNeutreEstDessinee(): void
-    {
-        $plat = new Plat();
-
-        self::assertNull($plat->getFormeIllustration());
-        self::assertSame(Plat::COULEURS_PAR_DEFAUT, $plat->getCouleursIllustration());
-        self::assertStringStartsWith('<svg', (new GenerateurAssiette())->dessiner($plat->getFormeIllustration(), $plat->getCouleursIllustration(), 'graine', 'Plat sans illustration'));
-    }
-
-    public function testLIllustrationChoisieRemplaceLAssietteNeutre(): void
-    {
-        $couleurs = ['#E58B3A', '#F7E3C6', '#6F8A3C'];
-        $plat = (new Plat())->setForme(FormeAssiette::Soupe)->setCouleurs($couleurs);
-
-        self::assertSame(FormeAssiette::Soupe, $plat->getFormeIllustration());
-        self::assertSame($couleurs, $plat->getCouleursIllustration());
     }
 
     public function testLesAutresProprietesSontModifiables(): void

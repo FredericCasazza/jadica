@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Enum\FormeAssiette;
 use App\Twig\Composants\Icone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +16,6 @@ final class CharteController extends AbstractController
     public function charte(): Response
     {
         return $this->render('charte/charte.html.twig', [
-            'formes' => FormeAssiette::cases(),
             'icones' => array_keys(Icone::CHEMINS),
         ]);
     }

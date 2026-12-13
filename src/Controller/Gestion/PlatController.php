@@ -20,13 +20,11 @@ use App\Repository\RepasRepository;
 use App\Security\Voter\GestionVoter;
 use App\Service\GestionPlats;
 use App\Service\GestionRepas;
-use App\Service\SuggestionIllustration;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -73,16 +71,6 @@ final class PlatController extends AbstractController
             'pages' => $pages,
             'total' => $total,
         ]);
-    }
-
-    /**
-     * Forme d'illustration proposée pour un intitulé (contrôleur Stimulus illustration de la fiche plat, en quittant le
-     * champ Intitulé) : `{"forme": "soupe"}`, ou `{"forme": null}` si rien ne convient.
-     */
-    #[Route('/gestion/plats/illustration', name: 'gestion_plat_illustration', methods: ['GET'])]
-    public function proposerIllustration(SuggestionIllustration $suggestion, #[MapQueryParameter] string $libelle = ''): JsonResponse
-    {
-        return $this->json(['forme' => $suggestion->proposer(mb_substr($libelle, 0, 255))?->value]);
     }
 
     #[Route('/gestion/plats/nouveau', name: 'gestion_plat_creer', methods: ['GET', 'POST'])]

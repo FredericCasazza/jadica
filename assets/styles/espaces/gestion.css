@@ -430,19 +430,6 @@ dialog.modal.drawer {
     margin-top: 6px;
 }
 
-.grille-illustration {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-    gap: 0 16px;
-
-    & input[type=color] { width: 100%; height: 42px; padding: 3px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--paper); cursor: pointer; }
-}
-
-@media (max-width: 600px) {
-    .grille-illustration { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .grille-illustration > :first-child { grid-column: 1 / -1; }
-}
-
 .photo-actuelle {
     display: flex;
     align-items: center;

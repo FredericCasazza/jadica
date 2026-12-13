@@ -6,7 +6,6 @@ namespace App\Tests\Integration\Persistance;
 
 use App\Entity\Allergene;
 use App\Entity\Plat;
-use App\Enum\FormeAssiette;
 use App\Enum\LabelPlat;
 use App\Repository\AllergeneRepository;
 use App\Tests\Factory\AllergeneFactory;
@@ -51,8 +50,6 @@ final class PlatsPersistanceTest extends KernelTestCase
             'description' => 'Potimarron de la ferme du Bois-Joli.',
             'calories' => 145, 'proteines' => 3, 'glucides' => 14, 'lipides' => 8, 'sel' => '0.7',
             'photo' => 'veloute.jpg',
-            'forme' => FormeAssiette::Soupe,
-            'couleurs' => ['#E58B3A', '#F7E3C6', '#6F8A3C'],
         ])->getId();
 
         $plat = $this->relire($id);
@@ -64,12 +61,10 @@ final class PlatsPersistanceTest extends KernelTestCase
         self::assertSame([LabelPlat::Vegetarien, LabelPlat::Local, LabelPlat::Maison], $plat->getLabels());
         self::assertSame([145, 3, 14, 8, '0.70'], [$plat->getCalories(), $plat->getProteines(), $plat->getGlucides(), $plat->getLipides(), $plat->getSel()]);
         self::assertSame('veloute.jpg', $plat->getPhoto());
-        self::assertSame(FormeAssiette::Soupe, $plat->getForme());
-        self::assertSame(['#E58B3A', '#F7E3C6', '#6F8A3C'], $plat->getCouleurs());
         self::assertTrue($plat->isActif());
     }
 
-    public function testUnPlatSansIllustrationNiNutritionEstRelu(): void
+    public function testUnPlatSansPhotoNiNutritionEstRelu(): void
     {
         $id = PlatFactory::new()->inactif()->create(['description' => null, 'calories' => null, 'proteines' => null, 'glucides' => null, 'lipides' => null, 'sel' => null])->getId();
 
@@ -78,9 +73,6 @@ final class PlatsPersistanceTest extends KernelTestCase
         self::assertNull($plat->getDescription());
         self::assertNull($plat->getCalories());
         self::assertNull($plat->getSel());
-        self::assertNull($plat->getForme());
-        self::assertNull($plat->getCouleurs());
-        self::assertNull($plat->getFormeIllustration());
         self::assertSame([], $plat->getLabels());
         self::assertCount(0, $plat->getAllergenes());
         self::assertFalse($plat->isActif());

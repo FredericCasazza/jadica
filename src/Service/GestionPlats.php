@@ -68,9 +68,7 @@ final readonly class GestionPlats
             ->setProteines($saisie->proteines)
             ->setGlucides($saisie->glucides)
             ->setLipides($saisie->lipides)
-            ->setSel($saisie->sel)
-            ->setForme($saisie->forme)
-            ->setCouleurs($saisie->getCouleurs());
+            ->setSel($saisie->sel);
 
         if (null !== $nouvellePhoto) {
             $plat->setPhoto($nouvellePhoto);

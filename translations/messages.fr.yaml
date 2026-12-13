@@ -925,40 +925,6 @@ categorie:
         texte: '%libelle% sera de nouveau proposée dans les fiches plats et dans la composition des commandes.'
         confirmer: Réactiver
 
-forme_assiette:
-    soupe: Soupe
-    creme: Crème
-    creme_brulee: Crème brûlée
-    pot: Petit pot
-    mijote: Plat mijoté
-    rapee: Crudité râpée
-    salade: Salade
-    graine: Graines, riz, semoule
-    puree: Purée
-    pates: Pâtes
-    frites: Frites
-    legume_long: Légumes longs
-    legume_rond: Légumes ronds
-    legume_mix: Légumes variés
-    poisson: Poisson
-    viande: Viande
-    volaille: Volaille
-    boulettes: Boulettes
-    gratin: Gratin
-    tarte: Tarte sucrée
-    tarte_salee: Tarte salée
-    gateau: Gâteau
-    fromage: Fromage en part
-    fromage_rond: Fromage rond
-    fruit_agrume: Agrume
-    fruit_pomme: Pomme
-    fruit_poire: Poire
-    salade_fruits: Salade de fruits
-    oeuf: Œuf
-    omelette: Omelette
-    terrine: Terrine
-    charcuterie: Charcuterie
-
 repas:
     titre: Menus
     nouveau: Nouveau repas
@@ -1191,16 +1157,11 @@ plat:
         lipides: Lipides (g)
         sel: Sel (g)
         visuel: Visuel
-        visuel_aide: La photo s'affiche si elle existe ; sinon, une assiette illustrée est dessinée avec la forme et les couleurs choisies.
+        visuel_aide: La photo s'affiche si elle existe ; sinon, le plat est illustré par l'assiette 2CA.
         photo: Photo
         photo_aide: JPEG ou PNG, 2 Mo et 24 mégapixels au plus ; elle est redimensionnée à l'enregistrement.
         photo_actuelle: Photo actuelle.
-        retirer_photo: Retirer la photo (l'assiette illustrée la remplace)
-        forme: Forme de l'illustration
-        forme_defaut: Assiette neutre (par défaut)
-        couleur_principale: Couleur principale
-        couleur_secondaire: Couleur secondaire
-        couleur_accent: Couleur d'accent
+        retirer_photo: Retirer la photo (l'assiette 2CA la remplace)
         enregistrer: Enregistrer
     apercu:
         titre: Aperçu

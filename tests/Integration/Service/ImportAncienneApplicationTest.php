@@ -12,6 +12,7 @@ use App\Tests\Factory\EtablissementFactory;
 use App\Tests\Factory\UtilisateurFactory;
 use App\Tests\Outillage\AncienneBase;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Zenstruck\Foundry\Test\Factories;
@@ -181,6 +182,41 @@ final class ImportAncienneApplicationTest extends KernelTestCase
         $rapport = $this->importer();
 
         self::assertContains('Commandes importées telles quelles : 1 sans aucun plat, 1 avec trop de plats d\'une catégorie (RG-7), 1 validées sans plat d\'une catégorie obligatoire (RG-8) ; 1 remarque(s) tronquée(s) à 140 caractères.', $rapport->getSignalements());
+    }
+
+    public function testLesCommandesSansUtilisateurOuEnDoubleSontIgnorees(): void
+    {
+        // Revue de F6.5 : une commande dont le compte a été supprimé, une seconde commande du même compte pour un repas.
+        self::ancienneLigne('orders', ['id' => 307, 'meal_id' => 102, 'user_id' => null, 'establishment_id' => 1, 'comment' => null, 'creation_date' => '2026-09-09 09:00:00', 'modification_date' => '2026-09-09 09:00:00', 'validation_date' => '2026-09-09 09:00:00']);
+        self::ancienneLigne('orders', ['id' => 308, 'meal_id' => 102, 'user_id' => 2, 'establishment_id' => 1, 'comment' => null, 'creation_date' => '2026-09-09 09:00:00', 'modification_date' => '2026-09-09 09:00:00', 'validation_date' => null]);
+        self::ancienneLigne('order_dish', ['order_id' => 308, 'dish_id' => 200]);
+
+        $rapport = $this->importer();
+
+        self::assertSame(2, $rapport->getImportees('orders'));
+        self::assertSame(1, $rapport->getRaisons('orders')['commande sans utilisateur'] ?? 0);
+        self::assertSame(1, $rapport->getRaisons('orders')['autre commande du même compte pour ce repas'] ?? 0);
+        self::assertSame(2, $rapport->getRaisons('order_dish')['commande non importée'] ?? 0);
+        self::assertTrue($rapport->estEquilibre('orders'));
+        self::assertTrue($rapport->estEquilibre('order_dish'));
+        self::assertSame([300, 303], array_column($this->lignes('SELECT id FROM commande ORDER BY id'), 'id'), 'La première commande du compte est gardée.');
+    }
+
+    public function testUneErreurPendantLImportLaisseLaNouvelleBaseIntacte(): void
+    {
+        // Revue de F6.5 : deux anciens comptes dont les e-mails ne diffèrent que par des espaces entrent en conflit.
+        UtilisateurFactory::new()->admin()->create(['email' => 'nouvelle-base@exemple.fr']);
+        EtablissementFactory::createOne(['libelle' => 'Donnée de la nouvelle base']);
+        self::ancienneLigne('user', ['id' => 8, 'establishment_id' => null, 'email' => ' client@exemple.fr ', 'lastname' => 'Nom', 'firstname' => 'Prénom', 'roles' => '["ROLE_USER"]', 'password' => 'hash']);
+
+        try {
+            $this->importer();
+            self::fail('L\'import aurait dû échouer.');
+        } catch (UniqueConstraintViolationException) {
+        }
+
+        self::assertSame([['email' => 'nouvelle-base@exemple.fr']], $this->lignes('SELECT email FROM utilisateur'));
+        self::assertSame([['libelle' => 'Donnée de la nouvelle base']], $this->lignes('SELECT libelle FROM etablissement'));
     }
 
     public function testLeRapportResumeLesDatesDActiviteDesComptes(): void

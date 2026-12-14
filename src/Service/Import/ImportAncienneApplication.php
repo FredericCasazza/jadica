@@ -30,7 +30,7 @@ use function Symfony\Component\String\u;
  *  - repas des périodes actives depuis le 1er janvier 2026, proposés à au moins un établissement actif ; repas en double
  *    (date, période, établissement) importés et signalés ; plats créés à partir des plats proposés dans ces repas, sans
  *    doublon (libellé sans tenir compte des espaces en trop, des majuscules ni des accents, par catégorie), actifs et
- *    illustrés d'après leur intitulé ; plats par défaut des catégories ignorés ;
+ *    sans photo (assiette 2CA) ; plats par défaut des catégories ignorés ;
  *  - commandes des repas importés depuis le 1er septembre 2026, remarque tronquée à 140 caractères ; commandes vides ou
  *    hors des règles RG-7 et RG-8 importées telles quelles et signalées ; plats choisis dans un autre repas ignorés (D-5) ;
  *  - demandes client en attente : la plus récente de chaque compte qui n'est ni client ni membre de l'équipe ;

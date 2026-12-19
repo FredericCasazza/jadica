@@ -1,0 +1,18 @@
+# 2CA : ancienne application fermée pendant la bascule (F6.6, docs/bascule.md, étape 4).
+# À copier sous le nom .htaccess dans le dossier public de l'ancienne application, à côté de maintenance.html,
+# après avoir renommé l'ancien .htaccess en .htaccess.avant-bascule. Pour rouvrir : supprimer ce fichier et
+# maintenance.html, puis renommer .htaccess.avant-bascule en .htaccess.
+#
+# Toute adresse, sauf la page elle-même, répond « 503 Service indisponible » avec maintenance.html : les moteurs de
+# recherche et les navigateurs savent que la fermeture est temporaire et ne gardent rien en cache.
+
+ErrorDocument 503 /maintenance.html
+
+<IfModule mod_headers.c>
+    Header always set Retry-After "3600"
+    Header always set Cache-Control "no-store"
+</IfModule>
+
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !=/maintenance.html
+RewriteRule ^ - [R=503,L]

@@ -7,6 +7,8 @@ Procédure de déploiement sur l'hébergement mutualisé OVH (offre Pro ou Perfo
 | Recette | `recette.2ca-sdis.com` | `~/recette` | `develop` | base de recette dédiée |
 | Production | `2ca-sdis.com` | `~/production` | `main` | base de production |
 
+La mise en production, qui remplace l'ancienne application, suit `docs/bascule.md` (F6.6) : recette complète, import des données, fermeture de l'ancienne application, bascule du domaine et retour arrière.
+
 Le déploiement se fait **en SSH, sur le serveur**, avec le script `bin/deployer`. Il ne transfère rien depuis le poste de travail : le serveur récupère le code sur GitHub (dépôt public, lecture en HTTPS, sans clé).
 
 ---
@@ -77,7 +79,7 @@ Lancer le déploiement :
 bin/deployer
 ```
 
-Le script crée les tables (migrations). Créer ensuite le premier administrateur (le mot de passe est demandé de façon masquée) :
+Le script crée les tables (migrations). Créer ensuite le premier administrateur (le mot de passe est demandé de façon masquée) ; **pas en production** : les comptes, administrateurs compris, viennent de l'import (`docs/bascule.md`, §2) :
 
 ```sh
 php bin/console jadica:utilisateur:creer
@@ -85,7 +87,7 @@ php bin/console jadica:utilisateur:creer
 
 Vérifier dans le navigateur : l'adresse du site affiche la page de connexion 2CA, en HTTPS ; une adresse inexistante affiche la page « Page introuvable » de l'application.
 
-Planifier enfin la purge des commandes (§8) et celle des comptes inactifs (§9).
+Planifier enfin la purge des commandes (§8) et celle des comptes inactifs (§9). En production, la purge des comptes inactifs n'est planifiée qu'une semaine après la bascule ; en recette, aucune purge tant que la base contient les vrais comptes importés (`docs/bascule.md`, §1 et §8).
 
 ## 4. Déploiements suivants
 

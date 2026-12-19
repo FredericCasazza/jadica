@@ -25,3 +25,36 @@ donnees_personnelles:
     methods: [GET]
     defaults:
         template: pages_legales/donnees_personnelles.html.twig
+
+# F6.6 : adresses de l'ancienne application (favoris des convives), redirigées de façon permanente vers leurs
+# équivalents ; publiques (security.yaml), la page d'arrivée décide de l'accès.
+ancienne_connexion:
+    path: /login
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    methods: [GET, HEAD]
+    defaults: { route: connexion, permanent: true }
+
+ancienne_inscription:
+    path: /registration
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    methods: [GET, HEAD]
+    defaults: { route: inscription, permanent: true }
+
+ancienne_reservation:
+    path: /booking/{reste}
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    methods: [GET, HEAD]
+    requirements: { reste: '.+' }
+    defaults: { reste: '', route: client_menus, permanent: true, ignoreAttributes: true }
+
+ancien_profil:
+    path: /profile
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    methods: [GET, HEAD]
+    defaults: { route: compte, permanent: true }
+
+ancien_mot_de_passe_oublie:
+    path: /reinitialization/start
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    methods: [GET, HEAD]
+    defaults: { route: mot_de_passe_oublie, permanent: true }

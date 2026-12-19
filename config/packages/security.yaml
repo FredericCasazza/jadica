@@ -50,6 +50,9 @@ security:
         - { path: ^/mot-de-passe-oublie(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/invitation/, roles: PUBLIC_ACCESS }
         - { path: ^/(mentions-legales|donnees-personnelles)$, roles: PUBLIC_ACCESS }
+        # Anciennes adresses (F6.6) : simples redirections, la page d'arrivée applique ses propres droits.
+        - { path: ^/(login|registration|profile|reinitialization/start)$, roles: PUBLIC_ACCESS }
+        - { path: ^/booking(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/gestion, roles: ROLE_CHEF }
         - { path: ^/, roles: ROLE_UTILISATEUR }
 

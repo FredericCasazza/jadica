@@ -217,7 +217,7 @@ Ce qui est repris (décisions de l'analyse de F6.5) : les établissements, péri
    ANCIENNE_DATABASE_URL="mysql://<utilisateur>:<mot de passe>@<serveur>:3306/<ancienne base>?serverVersion=8.0.46&charset=utf8mb4"
    ```
 
-   L'ancienne base de production tourne sous MySQL 8.0.46 (en-tête de la copie du 8 décembre 2026).
+   L'ancienne base de production tourne sous MySQL 8.0.46 (en-tête de la copie du 8 décembre 2026). Au jour de la bascule, l'import porte sur les données du jour : l'ancienne base elle-même, ou sa sauvegarde prise après la fermeture de l'ancienne application et rechargée dans une base temporaire (`docs/bascule.md`, §3 à 5) ; jamais une sauvegarde plus ancienne.
 
 2. Sauvegarder la nouvelle base si elle contient déjà des données à garder (export phpMyAdmin ou `mysqldump`).
 

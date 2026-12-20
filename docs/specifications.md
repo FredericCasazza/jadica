@@ -1007,6 +1007,12 @@ Modèle d'entrée :
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
 
+### 2026-12-20 · Correction : CI en échec sur l'import d'illustration · Claude
+
+- **Constat** : premier passage en CI du commit bdf3547 (illustrations), poussé avec F6.6 ; `ImportIllustrationTest` échoue (coin à 126 au lieu de 127 : pas tout à fait transparent), alors qu'il passe en local.
+- **Cause** : `imagescale()` de la libgd 2.3.3 du système (CI, et probablement les serveurs) rend une zone entièrement transparente avec un alpha de 126 ; la libgd intégrée à PHP (conteneur de développement, 2.0.35) garde 127. Reproduit dans un conteneur Ubuntu 24.04 ; l'encodage WebP n'y est pour rien.
+- **Correction** : `ImportIllustration` redimensionne par `imagecopyresampled()` sur un fond transparent : même résultat avec les deux versions (vérifié). L'assiette `neutre.webp` déjà livrée, produite avec la libgd intégrée, n'est pas à refaire. `composer qualite` vert (915 tests).
+
 ### 2026-12-19 · Complément de F6.6 : import sur les données du jour J · Claude
 
 - **Demande du responsable du projet** : l'import de la bascule porte sur les données du jour J (ou d'une sauvegarde de ce jour), pas sur la copie du 8 décembre.

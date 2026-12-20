@@ -42,12 +42,7 @@ final readonly class ImportIllustration
         }
 
         $image = $this->recadrer($this->detourer($image));
-        $finale = imagescale($image, self::COTE, self::COTE, \IMG_BICUBIC);
-        if (false === $finale) {
-            throw new \RuntimeException('Redimensionnement impossible.');
-        }
-        imagealphablending($finale, false);
-        imagesavealpha($finale, true);
+        $finale = $this->redimensionner($image);
 
         $dossier = $this->dossierPublic.'/'.self::DOSSIER;
         if (!is_dir($dossier) && !mkdir($dossier, 0o775, true) && !is_dir($dossier)) {
@@ -142,6 +137,23 @@ final readonly class ImportIllustration
         imagecopy($carre, $image, intdiv($cote - ($droite - $gauche + 1), 2), intdiv($cote - ($bas - $haut + 1), 2), $gauche, $haut, $droite - $gauche + 1, $bas - $haut + 1);
 
         return $carre;
+    }
+
+    /**
+     * Ramène l'image à COTE pixels de côté. imagecopyresampled() plutôt qu'imagescale() : avec la libgd 2.3 du système
+     * (CI, serveurs), imagescale() rend une zone entièrement transparente à peine opaque (alpha 126 au lieu de 127).
+     */
+    private function redimensionner(\GdImage $image): \GdImage
+    {
+        $finale = imagecreatetruecolor(self::COTE, self::COTE);
+        imagealphablending($finale, false);
+        imagesavealpha($finale, true);
+        imagefill($finale, 0, 0, (int) imagecolorallocatealpha($finale, 255, 255, 255, 127));
+        if (!imagecopyresampled($finale, $image, 0, 0, 0, 0, self::COTE, self::COTE, imagesx($image), imagesy($image))) {
+            throw new \RuntimeException('Redimensionnement impossible.');
+        }
+
+        return $finale;
     }
 
     private function estDuFond(\GdImage $image, int $x, int $y): bool

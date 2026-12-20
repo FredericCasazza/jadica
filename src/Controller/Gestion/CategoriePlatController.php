@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Controller\Gestion;
 
 use App\Entity\CategoriePlat;
+use App\Entity\Plat;
 use App\Exception\OrdreCategoriesPerimeException;
+use App\Exception\PlatParDefautRefuseException;
 use App\Form\CategoriePlatType;
 use App\Form\Donnees\SaisieCategorie;
 use App\Repository\CategoriePlatRepository;
+use App\Repository\PlatRepository;
 use App\Security\Voter\GestionVoter;
 use App\Service\GestionCategories;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -16,6 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,12 +27,16 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Catégories de plats (F3.3), réservées aux administrateurs : liste dans l'ordre de la composition, réordonnancement
  * (glisser-déposer ou boutons « Monter » / « Descendre »), création dans un panneau, fiche (libellé, limite de choix,
- * obligatoire, position ; suspension et réactivation après confirmation).
+ * obligatoire, position ; suspension et réactivation après confirmation) ; plats par défaut de la catégorie, ajoutés par
+ * recherche ou retirés (F3.9).
  */
 #[IsGranted(GestionVoter::CATALOGUE)]
 final class CategoriePlatController extends AbstractController
 {
-    private const string JETON_CSRF = 'categories';
+    public const string JETON_CSRF = 'categories';
+
+    /** Plats proposés au plus par la recherche « Ajouter un plat par défaut… » (F3.9). */
+    private const int POSSIBLES_AFFICHES = 8;
 
     public function __construct(
         private readonly GestionCategories $gestion,
@@ -94,7 +102,7 @@ final class CategoriePlatController extends AbstractController
     }
 
     #[Route('/gestion/categories/{id<\d+>}', name: 'gestion_categorie', methods: ['GET', 'POST'])]
-    public function fiche(#[MapEntity(id: 'id')] CategoriePlat $categorie, Request $request): Response
+    public function fiche(#[MapEntity(id: 'id')] CategoriePlat $categorie, Request $request, PlatRepository $plats): Response
     {
         $saisie = SaisieCategorie::depuis($categorie);
         $formulaire = $this->createForm(CategoriePlatType::class, $saisie)->handleRequest($request);
@@ -109,6 +117,7 @@ final class CategoriePlatController extends AbstractController
         return $this->render('gestion/categorie/fiche.html.twig', [
             'categorie' => $categorie,
             'formulaire' => $formulaire,
+            'platsParDefaut' => $plats->trouverParDefaut($categorie),
         ]);
     }
 
@@ -124,16 +133,75 @@ final class CategoriePlatController extends AbstractController
         return $this->changerStatut($categorie, $request, true);
     }
 
-    private function changerStatut(CategoriePlat $categorie, Request $request, bool $actif): Response
+    /**
+     * Plats à ajouter aux plats par défaut (champ « Ajouter un plat… » de la fiche, F3.9) : chargés dans le cadre
+     * Turbo du panneau, ou en page entière sans JavaScript.
+     */
+    #[Route('/gestion/categories/{id<\d+>}/plats-par-defaut/possibles', name: 'gestion_categorie_par_defaut_possibles', methods: ['GET'])]
+    public function platsParDefautPossibles(
+        #[MapEntity(id: 'id')] CategoriePlat $categorie,
+        PlatRepository $plats,
+        #[MapQueryParameter] string $q = '',
+    ): Response {
+        return $this->render('gestion/categorie/par_defaut_possibles.html.twig', [
+            'categorie' => $categorie,
+            'recherche' => trim($q),
+            'plats' => $plats->rechercherParDefautPossibles($categorie, $q, self::POSSIBLES_AFFICHES),
+        ]);
+    }
+
+    #[Route('/gestion/categories/{id<\d+>}/plats-par-defaut', name: 'gestion_categorie_par_defaut_ajouter', methods: ['POST'])]
+    public function ajouterPlatParDefaut(#[MapEntity(id: 'id')] CategoriePlat $categorie, Request $request, PlatRepository $plats): Response
     {
-        if (!$this->isCsrfTokenValid(self::JETON_CSRF, $request->getPayload()->getString('_token'))) {
-            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        $this->verifierJeton($request);
+        $identifiant = $request->getPayload()->getString('plat');
+        $plat = ctype_digit($identifiant) ? $plats->find((int) $identifiant) : null;
+        if (!$plat instanceof Plat) {
+            throw $this->createNotFoundException('Plat inconnu.');
         }
 
+        try {
+            $this->gestion->ajouterPlatParDefaut($categorie, $plat);
+            $this->addFlash('ok', $this->traducteur->trans('categorie.par_defaut.ajoute', ['%libelle%' => $plat->getLibelle()]));
+        } catch (PlatParDefautRefuseException $refus) {
+            $this->addFlash('err', $this->traducteur->trans($refus->cleMessage, ['%libelle%' => $plat->getLibelle()]));
+        }
+
+        return $this->redirectToRoute('gestion_categorie', ['id' => $categorie->getId()]);
+    }
+
+    #[Route('/gestion/categories/{id<\d+>}/plats-par-defaut/{plat<\d+>}/retirer', name: 'gestion_categorie_par_defaut_retirer', methods: ['POST'])]
+    public function retirerPlatParDefaut(
+        #[MapEntity(id: 'id')] CategoriePlat $categorie,
+        #[MapEntity(id: 'plat')] Plat $plat,
+        Request $request,
+    ): Response {
+        $this->verifierJeton($request);
+
+        try {
+            $this->gestion->retirerPlatParDefaut($categorie, $plat);
+            $this->addFlash('ok', $this->traducteur->trans('categorie.par_defaut.retire', ['%libelle%' => $plat->getLibelle()]));
+        } catch (PlatParDefautRefuseException $refus) {
+            $this->addFlash('err', $this->traducteur->trans($refus->cleMessage, ['%libelle%' => $plat->getLibelle()]));
+        }
+
+        return $this->redirectToRoute('gestion_categorie', ['id' => $categorie->getId()]);
+    }
+
+    private function changerStatut(CategoriePlat $categorie, Request $request, bool $actif): Response
+    {
+        $this->verifierJeton($request);
         $this->gestion->changerStatut($categorie, $actif);
         $this->addFlash('ok', $this->traducteur->trans($actif ? 'categorie.reactivee' : 'categorie.suspendue', ['%libelle%' => $categorie->getLibelle()]));
 
         return $this->redirectToRoute('gestion_categorie', ['id' => $categorie->getId()]);
+    }
+
+    private function verifierJeton(Request $request): void
+    {
+        if (!$this->isCsrfTokenValid(self::JETON_CSRF, $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
     }
 
     /** @return FormInterface<SaisieCategorie> */

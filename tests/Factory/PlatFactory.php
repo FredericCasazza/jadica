@@ -36,6 +36,12 @@ final class PlatFactory extends PersistentObjectFactory
         return $this->with(['actif' => false]);
     }
 
+    /** Plat par défaut de sa catégorie (F3.9). */
+    public function parDefaut(): self
+    {
+        return $this->with(['parDefaut' => true]);
+    }
+
     /** @return array<string, mixed> */
     protected function defaults(): array
     {

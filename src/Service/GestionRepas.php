@@ -19,6 +19,7 @@ use App\Form\Donnees\SaisieRepas;
 use App\Kernel;
 use App\Repository\CategoriePlatRepository;
 use App\Repository\CommandeRepository;
+use App\Repository\PlatRepository;
 use App\Repository\RepasRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -39,11 +40,15 @@ final readonly class GestionRepas
         private CategoriePlatRepository $categories,
         private RepasRepository $repas,
         private CommandeRepository $commandes,
+        private PlatRepository $plats,
         private ClockInterface $horloge,
     ) {
     }
 
-    /** RG-1, RG-2 : le repas est créé non publié, avec sa date limite calculée. */
+    /**
+     * RG-1, RG-2 : le repas est créé non publié, avec sa date limite calculée. F3.9 : les plats par défaut actifs des
+     * catégories actives (RG-19) y sont proposés d'office, par intitulé, sans plat du jour ni suggestion du chef.
+     */
     public function creer(SaisieRepas $saisie): Repas
     {
         if (null === $saisie->date || null === $saisie->periode) {
@@ -55,6 +60,9 @@ final readonly class GestionRepas
             ->setPeriode($saisie->periode)
             ->setEtablissements($saisie->etablissements);
         $repas->setDateLimite($this->calculateur->calculer($saisie->date, $saisie->periode));
+        foreach ($this->plats->trouverParDefautProposables() as $plat) {
+            $repas->proposerPlat($plat);
+        }
 
         $this->entityManager->persist($repas);
         $this->entityManager->flush();

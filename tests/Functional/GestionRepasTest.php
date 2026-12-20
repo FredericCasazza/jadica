@@ -133,6 +133,24 @@ final class GestionRepasTest extends WebTestCase
         self::assertSelectorTextContains('.fiche-cote', 'Ajoutez au moins un plat avant de publier.', 'Critère : sans plat, pas de publication.');
     }
 
+    /** F3.9 : le nouveau repas reçoit les plats par défaut, et le message le dit. */
+    public function testUnNouveauRepasRecoitLesPlatsParDefaut(): void
+    {
+        $dejeuner = PeriodeFactory::new()->dejeuner()->create();
+        EtablissementFactory::createOne();
+        $dessert = CategoriePlatFactory::createOne(['libelle' => 'Dessert']);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Fruit de saison', 'categorie' => $dessert]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Yaourt nature', 'categorie' => $dessert]);
+
+        $page = $this->pageCreation();
+        $this->navigateur->submit($page->filter('form[name="repas"]')->form(), ['repas[date]' => '2030-03-12', 'repas[periode]' => (string) $dejeuner->getId()]);
+        $this->navigateur->followRedirect();
+
+        self::assertSelectorTextContains('.toasts', 'Le repas est créé avec 2 plats par défaut.');
+        self::assertSame(['Fruit de saison', 'Yaourt nature'], $this->navigateur->getCrawler()->filter('#categorie-'.$dessert->getId().' .ed-list li .ed-n b')->each(static fn (Crawler $b): string => $b->text()));
+        self::assertSelectorTextNotContains('.fiche-cote', 'Ajoutez au moins un plat avant de publier.');
+    }
+
     /** Unicité date + période + établissement ; pas de date passée ; champs obligatoires ; RG-19 forgée ; CSRF. */
     public function testUneSaisieInvalideEstRefusee(): void
     {

@@ -154,6 +154,22 @@ final class GestionPlatsTest extends KernelTestCase
         self::assertTrue($this->relire($plat)->isActif());
     }
 
+    /** F3.9 : changer la catégorie d'un plat par défaut lui retire ce statut ; une autre modification le lui laisse. */
+    public function testChangerDeCategorieRetireLeStatutDePlatParDefaut(): void
+    {
+        $plat = PlatFactory::new()->parDefaut()->create(['libelle' => 'Fruit']);
+        $saisie = SaisiePlat::depuis($plat);
+        $saisie->libelle = 'Fruit de saison';
+        $this->gestion()->modifier($plat, $saisie);
+        self::assertTrue($this->relire($plat)->isParDefaut(), 'Même catégorie.');
+
+        $plat = $this->relire($plat);
+        $saisie = SaisiePlat::depuis($plat);
+        $saisie->categorie = CategoriePlatFactory::createOne();
+        $this->gestion()->modifier($plat, $saisie);
+        self::assertFalse($this->relire($plat)->isParDefaut(), 'Autre catégorie.');
+    }
+
     private function saisie(?UploadedFile $photo = null): SaisiePlat
     {
         $saisie = new SaisiePlat();

@@ -101,6 +101,21 @@ final class DuplicationRepasTest extends KernelTestCase
         self::assertSame(['Fermé'], $bilan->etablissementsEcartes);
     }
 
+    /** F3.9 (décision) : la copie reprend les plats du repas source, sans y ajouter les plats par défaut. */
+    public function testLaCopieNAjoutePasLesPlatsParDefaut(): void
+    {
+        $categorie = CategoriePlatFactory::createOne();
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Fruit', 'categorie' => $categorie]);
+        $source = RepasFactory::new()
+            ->avecPlats(PlatFactory::createOne(['libelle' => 'Colin', 'categorie' => $categorie]))
+            ->create(['date' => new \DateTimeImmutable('2026-12-15')]);
+
+        $bilan = $this->service()->dupliquer($source, new \DateTimeImmutable('2026-12-22'), $source->getPeriode() ?? throw new \LogicException());
+        $this->entityManager()->clear();
+
+        self::assertSame(['Colin'], array_map(static fn (PlatRepas $p): string => $p->getPlat()->getLibelle(), $this->relire($bilan->copies[0])->getPlatsProposes()->toArray()));
+    }
+
     /** Unicité, date passée, période suspendue, aucun établissement actif : refus, rien n'est créé. */
     public function testUneDuplicationImpossibleEstRefusee(): void
     {

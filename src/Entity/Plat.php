@@ -97,6 +97,13 @@ class Plat
     #[ORM\Column]
     private bool $actif = true;
 
+    /**
+     * Plat par défaut de sa catégorie (F3.9) : proposé d'office dans chaque nouveau repas, s'il est actif et sa
+     * catégorie aussi (RG-19). Perdu quand le plat change de catégorie.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $parDefaut = false;
+
     public function __construct()
     {
         $this->allergenes = new ArrayCollection();
@@ -124,8 +131,12 @@ class Plat
         return $this->categorie;
     }
 
+    /** Un plat qui change de catégorie n'est plus un plat par défaut (décision de F3.9). */
     public function setCategorie(CategoriePlat $categorie): static
     {
+        if (null !== $this->categorie && $categorie !== $this->categorie) {
+            $this->parDefaut = false;
+        }
         $this->categorie = $categorie;
 
         return $this;
@@ -273,6 +284,18 @@ class Plat
     public function setActif(bool $actif): static
     {
         $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function isParDefaut(): bool
+    {
+        return $this->parDefaut;
+    }
+
+    public function setParDefaut(bool $parDefaut): static
+    {
+        $this->parDefaut = $parDefaut;
 
         return $this;
     }

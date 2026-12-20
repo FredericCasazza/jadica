@@ -111,7 +111,7 @@ final class RepasController extends AbstractController
         $formulaire = $this->createForm(RepasType::class, $saisie)->handleRequest($request);
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
             $repas = $this->gestion->creer($saisie);
-            $this->addFlash('ok', $this->traducteur->trans('repas.cree'));
+            $this->addFlash('ok', $this->traducteur->trans('repas.cree', ['%count%' => $repas->getPlatsProposes()->count()]));
 
             return $this->redirectToRoute('gestion_repas', ['id' => $repas->getId()]);
         }

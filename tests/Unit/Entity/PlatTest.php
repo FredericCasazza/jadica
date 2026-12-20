@@ -73,4 +73,20 @@ final class PlatTest extends TestCase
         self::assertSame([145, 3, 14, 8, '0.70', 'velours.jpg'], [$plat->getCalories(), $plat->getProteines(), $plat->getGlucides(), $plat->getLipides(), $plat->getSel(), $plat->getPhoto()]);
         self::assertFalse($plat->isActif());
     }
+
+    /** F3.9 : un plat n'est pas un plat par défaut, sauf à le marquer ; il cesse de l'être en changeant de catégorie. */
+    public function testUnPlatParDefautCesseDeLEtreEnChangeantDeCategorie(): void
+    {
+        $entree = new CategoriePlat();
+        $dessert = new CategoriePlat();
+        $plat = (new Plat())->setCategorie($entree);
+        self::assertFalse($plat->isParDefaut());
+
+        $plat->setParDefaut(true)->setCategorie($entree);
+        self::assertTrue($plat->isParDefaut(), 'Même catégorie : inchangé.');
+
+        $plat->setCategorie($dessert);
+        self::assertFalse($plat->isParDefaut(), 'Autre catégorie : perdu.');
+        self::assertSame($dessert, $plat->getCategorie());
+    }
 }

@@ -936,13 +936,31 @@ categorie:
         titre: Réactiver cette catégorie ?
         texte: '%libelle% sera de nouveau proposée dans les fiches plats et dans la composition des commandes.'
         confirmer: Réactiver
+    par_defaut:
+        titre: Plats par défaut
+        aide: Ces plats sont ajoutés d'office à chaque nouveau repas, s'ils sont actifs. Les repas déjà créés ne changent pas ; la duplication reprend les plats du repas copié.
+        categorie_suspendue: Catégorie suspendue ; ses plats par défaut ne sont pas ajoutés aux nouveaux repas.
+        aucun: Aucun plat par défaut.
+        plat_suspendu_note: Plat suspendu, non ajouté aux nouveaux repas
+        retirer: 'Retirer %libelle% des plats par défaut'
+        ajouter: Ajouter un plat par défaut
+        ajouter_placeholder: Ajouter un plat…
+        ajouter_plat: Ajouter aux plats par défaut
+        chercher: Chercher
+        retour_fiche: Retour à la catégorie
+        aucun_possible: Aucune autre fiche active dans cette catégorie.
+        aucun_trouve: 'Aucune fiche active de cette catégorie ne contient « %recherche% ».'
+        ajoute: '%libelle% sera ajouté d''office aux nouveaux repas.'
+        retire: '%libelle% n''est plus un plat par défaut.'
+        autre_categorie: '%libelle% n''est pas un plat de cette catégorie.'
+        plat_suspendu: '%libelle% est suspendu : réactivez sa fiche pour en faire un plat par défaut.'
 
 repas:
     titre: Menus
     nouveau: Nouveau repas
     nouveau_aide: Le repas est créé en brouillon, invisible des convives ; vous le composez ensuite plat par plat.
     creer: Créer le repas
-    cree: Le repas est créé. Composez-le maintenant.
+    cree: '{0} Le repas est créé. Composez-le maintenant.|{1} Le repas est créé avec 1 plat par défaut. Complétez-le maintenant.|]1,Inf[ Le repas est créé avec %count% plats par défaut. Complétez-le maintenant.'
     retour_planning: Planning des menus
     retour_fiche: Retour au repas
     servi_dans: 'Servi dans : %etablissements%'

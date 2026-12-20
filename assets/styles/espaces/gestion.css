@@ -637,6 +637,10 @@ turbo-frame:empty { display: none; }
 @media (max-width: 640px) {
     .ed-list li { flex-wrap: wrap; }
     .ed-actions { width: 100%; }
+
+    /* Plats par défaut d'une catégorie (F3.9) : un seul bouton, gardé sur la ligne du plat. */
+    .par-defaut .ed-list li { flex-wrap: nowrap; }
+    .par-defaut .ed-actions { width: auto; }
 }
 
 /* Liste des commandes (F5.1) : maquette .tbl.orders (.comp, tr.cancel, .d-block), statut en boutons avec compteurs (.seg em). */

@@ -137,6 +137,32 @@ final class PlatRepositoryTest extends KernelTestCase
         self::assertTrue($allergenes->isInitialized(), 'Allergènes chargés avec la recherche.');
     }
 
+    /** F3.9 : plats par défaut d'une catégorie, recherche de ceux à ajouter, plats proposés d'office (RG-19). */
+    public function testLesPlatsParDefaut(): void
+    {
+        $dessert = CategoriePlatFactory::createOne(['libelle' => 'Dessert', 'position' => 3]);
+        $entree = CategoriePlatFactory::createOne(['libelle' => 'Entrée', 'position' => 1]);
+        $fromage = CategoriePlatFactory::new()->inactive()->create(['libelle' => 'Fromage', 'position' => 2]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Yaourt', 'categorie' => $dessert]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Fruit', 'categorie' => $dessert]);
+        PlatFactory::new()->parDefaut()->inactif()->create(['libelle' => 'Compote', 'categorie' => $dessert]);
+        PlatFactory::createOne(['libelle' => 'Flan', 'categorie' => $dessert]);
+        PlatFactory::createOne(['libelle' => 'Flan pâtissier', 'categorie' => $dessert]);
+        PlatFactory::new()->inactif()->create(['libelle' => 'Flan coco', 'categorie' => $dessert]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Salade verte', 'categorie' => $entree]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Comté', 'categorie' => $fromage]);
+
+        self::assertSame(['Compote', 'Fruit', 'Yaourt'], $this->libellesPlats($this->depot()->trouverParDefaut($dessert)), 'Suspendus compris, par intitulé.');
+        self::assertSame(['Flan', 'Flan pâtissier'], $this->libellesPlats($this->depot()->rechercherParDefautPossibles($dessert, 'FLAN', 8)), 'Actifs, pas encore par défaut.');
+        self::assertSame(['Flan'], $this->libellesPlats($this->depot()->rechercherParDefautPossibles($dessert, '', 1)), 'Limite.');
+        self::assertSame([], $this->depot()->rechercherParDefautPossibles($dessert, '100%', 8), 'Caractères spéciaux échappés.');
+        self::assertSame(
+            ['Salade verte', 'Fruit', 'Yaourt'],
+            $this->libellesPlats($this->depot()->trouverParDefautProposables()),
+            'RG-19 : ni plat suspendu, ni catégorie suspendue ; ordre de la composition, puis intitulé.',
+        );
+    }
+
     /**
      * @param list<Plat> $plats
      *

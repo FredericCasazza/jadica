@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use App\Entity\CategoriePlat;
 use App\Entity\Utilisateur;
 use App\Tests\Factory\CategoriePlatFactory;
+use App\Tests\Factory\PlatFactory;
 use App\Tests\Factory\UtilisateurFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -42,6 +43,8 @@ final class GestionCategoriesTest extends WebTestCase
     public function testSeulsLesAdministrateursGerentLesCategories(): void
     {
         $categorie = CategoriePlatFactory::createOne(['libelle' => 'Entrée', 'position' => 1]);
+        $plat = PlatFactory::new()->parDefaut()->create(['categorie' => $categorie]);
+        $autre = PlatFactory::createOne(['categorie' => $categorie]);
         $chemins = [
             ['GET', self::PAGE],
             ['POST', self::PAGE.'/nouvelle'],
@@ -50,6 +53,9 @@ final class GestionCategoriesTest extends WebTestCase
             ['POST', $this->fiche($categorie)],
             ['POST', $this->fiche($categorie).'/suspendre'],
             ['POST', $this->fiche($categorie).'/reactiver'],
+            ['GET', $this->fiche($categorie).'/plats-par-defaut/possibles'],
+            ['POST', $this->fiche($categorie).'/plats-par-defaut'],
+            ['POST', $this->fiche($categorie).'/plats-par-defaut/'.$plat->getId().'/retirer'],
         ];
 
         foreach ($chemins as [$methode, $chemin]) {
@@ -65,7 +71,7 @@ final class GestionCategoriesTest extends WebTestCase
         foreach ($cas as $role => $utilisateur) {
             $this->navigateur->loginUser($utilisateur, 'principal');
             foreach ($chemins as [$methode, $chemin]) {
-                $this->navigateur->request($methode, $chemin, ['categorie_plat' => ['libelle' => 'Pirate'], 'ordre' => [(string) $categorie->getId()]]);
+                $this->navigateur->request($methode, $chemin, ['categorie_plat' => ['libelle' => 'Pirate'], 'ordre' => [(string) $categorie->getId()], 'plat' => (string) $autre->getId()]);
                 self::assertResponseStatusCodeSame(403, $role.' : '.$methode.' '.$chemin);
             }
         }
@@ -75,6 +81,8 @@ final class GestionCategoriesTest extends WebTestCase
         self::assertSame(1, $enBase->getPosition());
         self::assertTrue($enBase->isActif());
         self::assertSame(1, CategoriePlatFactory::count(), 'Aucune catégorie créée.');
+        self::assertTrue(PlatFactory::find($plat->getId())->isParDefaut(), 'Plat par défaut non retiré.');
+        self::assertFalse(PlatFactory::find($autre->getId())->isParDefaut(), 'Plat non ajouté.');
     }
 
     public function testLaBarreLateraleMeneAuxCategoriesPourLesAdministrateursSeulement(): void
@@ -339,10 +347,83 @@ final class GestionCategoriesTest extends WebTestCase
     {
         $this->navigateur->loginUser($this->administrateur, 'principal');
 
-        foreach ([['GET', ''], ['POST', ''], ['POST', '/suspendre'], ['POST', '/reactiver']] as [$methode, $suite]) {
+        $suites = [['GET', ''], ['POST', ''], ['POST', '/suspendre'], ['POST', '/reactiver'], ['GET', '/plats-par-defaut/possibles'], ['POST', '/plats-par-defaut'], ['POST', '/plats-par-defaut/1/retirer']];
+        foreach ($suites as [$methode, $suite]) {
             $this->navigateur->request($methode, self::PAGE.'/999999'.$suite);
             self::assertResponseStatusCodeSame(404, $methode.' '.$suite);
         }
+    }
+
+    /** F3.9 : panneau « Plats par défaut » : recherche, ajout, retrait ; un plat suspendu est signalé. */
+    public function testAjouterEtRetirerDesPlatsParDefaut(): void
+    {
+        $dessert = CategoriePlatFactory::createOne(['libelle' => 'Dessert']);
+        PlatFactory::new()->parDefaut()->inactif()->create(['libelle' => 'Compote', 'categorie' => $dessert]);
+        $flan = PlatFactory::createOne(['libelle' => 'Flan', 'categorie' => $dessert]);
+        PlatFactory::createOne(['libelle' => 'Fruit', 'categorie' => $dessert]);
+        PlatFactory::new()->inactif()->create(['libelle' => 'Flan coco', 'categorie' => $dessert]);
+        PlatFactory::createOne(['libelle' => 'Flan d\'ailleurs']);
+
+        $page = $this->pageFiche($dessert);
+        self::assertSelectorTextContains('.par-defaut', 'ajoutés d\'office à chaque nouveau repas');
+        self::assertSame(['Compote'], $page->filter('.par-defaut .ed-list li b')->each(static fn (Crawler $b): string => $b->text()));
+        self::assertSelectorTextContains('.par-defaut .ed-list', 'Plat suspendu, non ajouté aux nouveaux repas');
+
+        $resultats = $this->navigateur->submit($page->filter('.par-defaut form[role="search"]')->form(), ['q' => 'flan']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Flan'], $resultats->filter('turbo-frame#par-defaut-possibles li b')->each(static fn (Crawler $b): string => $b->text()), 'Fiches actives de la catégorie, pas encore par défaut.');
+
+        $this->navigateur->submit($resultats->filter('turbo-frame#par-defaut-possibles form')->form());
+        self::assertResponseRedirects($this->fiche($dessert));
+        $page = $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast.ok', 'Flan sera ajouté d\'office aux nouveaux repas.');
+        self::assertSame(['Compote', 'Flan'], $page->filter('.par-defaut .ed-list li b')->each(static fn (Crawler $b): string => $b->text()));
+
+        $this->navigateur->request('GET', $this->fiche($dessert).'/plats-par-defaut/possibles?q=zzz');
+        self::assertSelectorTextContains('turbo-frame#par-defaut-possibles', 'Aucune fiche active de cette catégorie ne contient « zzz ».');
+
+        $this->navigateur->request('POST', $this->fiche($dessert).'/plats-par-defaut/'.$flan->getId().'/retirer', ['_token' => 'faux']);
+        self::assertResponseStatusCodeSame(403, 'Jeton CSRF faux.');
+        $page = $this->navigateur->request('GET', $this->fiche($dessert));
+        $this->navigateur->submit($page->filter('#retirer-par-defaut-'.$flan->getId())->form());
+        self::assertResponseRedirects($this->fiche($dessert));
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast.ok', 'Flan n\'est plus un plat par défaut.');
+        self::assertFalse(PlatFactory::find($flan->getId())->isParDefaut());
+    }
+
+    /** F3.9 : un plat d'une autre catégorie, suspendu ou inconnu est refusé, avec un message ou une 404. */
+    public function testUnPlatParDefautInterditEstRefuse(): void
+    {
+        $dessert = CategoriePlatFactory::createOne(['libelle' => 'Dessert']);
+        $ailleurs = PlatFactory::new()->parDefaut()->create(['libelle' => 'Salade']);
+        $suspendu = PlatFactory::new()->inactif()->create(['libelle' => 'Flan coco', 'categorie' => $dessert]);
+        $page = $this->pageFiche($dessert);
+        // Jeton « categories », commun aux formulaires de la fiche.
+        $jeton = (string) $page->filter('dialog#statut-categorie input[name="_token"]')->attr('value');
+        $ajouter = $this->fiche($dessert).'/plats-par-defaut';
+
+        $this->navigateur->request('POST', $ajouter, ['_token' => $jeton, 'plat' => (string) $ailleurs->getId()]);
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast.err', 'Salade n\'est pas un plat de cette catégorie.');
+
+        $this->navigateur->request('POST', $ajouter, ['_token' => $jeton, 'plat' => (string) $suspendu->getId()]);
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast.err', 'Flan coco est suspendu : réactivez sa fiche pour en faire un plat par défaut.');
+
+        $this->navigateur->request('POST', $this->fiche($dessert).'/plats-par-defaut/'.$ailleurs->getId().'/retirer', ['_token' => $jeton]);
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toast.err', 'Salade n\'est pas un plat de cette catégorie.');
+
+        foreach (['999999', 'abc', ''] as $identifiant) {
+            $this->navigateur->request('POST', $ajouter, ['_token' => $jeton, 'plat' => $identifiant]);
+            self::assertResponseStatusCodeSame(404, 'Plat « '.$identifiant.' ».');
+        }
+        $this->navigateur->request('POST', $this->fiche($dessert).'/plats-par-defaut/999999/retirer', ['_token' => $jeton]);
+        self::assertResponseStatusCodeSame(404);
+
+        self::assertTrue(PlatFactory::find($ailleurs->getId())->isParDefaut());
+        self::assertFalse(PlatFactory::find($suspendu->getId())->isParDefaut());
     }
 
     /** @return array{CategoriePlat, CategoriePlat, CategoriePlat} Entrée, Plat, Dessert, aux positions 1, 2, 3 */

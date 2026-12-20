@@ -109,6 +109,63 @@ class PlatRepository extends ServiceEntityRepository
     }
 
     /**
+     * Plats par défaut d'une catégorie (F3.9), suspendus compris, par intitulé : panneau de la fiche catégorie.
+     *
+     * @return list<Plat>
+     */
+    public function trouverParDefaut(CategoriePlat $categorie): array
+    {
+        return $this->createQueryBuilder('plat')
+            ->where('plat.categorie = :categorie')
+            ->andWhere('plat.parDefaut = true')
+            ->setParameter('categorie', $categorie)
+            ->orderBy('plat.libelle')
+            ->addOrderBy('plat.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Recherche d'un plat à ajouter aux plats par défaut d'une catégorie (F3.9) : fiches actives de la catégorie, pas
+     * encore par défaut, dont l'intitulé contient le texte (sans tenir compte des majuscules ni des accents).
+     *
+     * @return list<Plat>
+     */
+    public function rechercherParDefautPossibles(CategoriePlat $categorie, string $texte, int $limite): array
+    {
+        $requete = $this->requeteProposables()
+            ->andWhere('plat.categorie = :categorie')
+            ->andWhere('plat.parDefaut = false')
+            ->setParameter('categorie', $categorie)
+            ->setMaxResults($limite);
+        if ('' !== trim($texte)) {
+            $requete->andWhere('plat.libelle LIKE :texte')->setParameter('texte', '%'.addcslashes(trim($texte), '%_\\').'%');
+        }
+
+        return $requete->getQuery()->getResult();
+    }
+
+    /**
+     * Plats proposés d'office dans un nouveau repas (F3.9) : les plats par défaut actifs des catégories actives
+     * (RG-19), dans l'ordre de la composition puis par intitulé.
+     *
+     * @return list<Plat>
+     */
+    public function trouverParDefautProposables(): array
+    {
+        return $this->requeteProposables()
+            ->join('plat.categorie', 'categorie')
+            ->andWhere('categorie.actif = true')
+            ->andWhere('plat.parDefaut = true')
+            ->orderBy('categorie.position')
+            ->addOrderBy('categorie.id')
+            ->addOrderBy('plat.libelle')
+            ->addOrderBy('plat.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Menus du client (F4.2, D-2) : ce plat, d'une catégorie active, est-il proposé dans un repas publié d'une période
      * active (RG-19, revue de F4.2), servi à cet établissement ? Sinon, sa fiche n'est pas montrée au client.
      */

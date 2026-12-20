@@ -1,0 +1,38 @@
+{#
+    Plats à ajouter aux plats par défaut d'une catégorie (F3.9) : chargés par Turbo dans le cadre du panneau « Plats par
+    défaut » de la fiche, ou en page entière sans JavaScript. Chaque plat s'ajoute par un formulaire POST qui revient à la
+    fiche (data-turbo-frame="_top"). Variables : categorie, recherche, plats.
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'categories' %}
+
+{% block title %}{{ 'categorie.par_defaut.ajouter'|trans }} · {{ categorie.libelle }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_categorie', {id: categorie.id}) }}" icone="left">{{ 'categorie.par_defaut.retour_fiche'|trans }}</twig:Lien></p>
+    <turbo-frame id="par-defaut-possibles">
+        <div class="sugg" aria-live="polite">
+            {% if plats is empty %}
+                <p class="muted pad">{{ (recherche == '' ? 'categorie.par_defaut.aucun_possible' : 'categorie.par_defaut.aucun_trouve')|trans({'%recherche%': recherche}) }}</p>
+            {% else %}
+                <ul>
+                    {% for plat in plats %}
+                        <li>
+                            <form method="post" action="{{ path('gestion_categorie_par_defaut_ajouter', {id: categorie.id}) }}" data-turbo-frame="_top">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\Gestion\\CategoriePlatController::JETON_CSRF')) }}">
+                                <input type="hidden" name="plat" value="{{ plat.id }}">
+                                <button type="submit">
+                                    <twig:VisuelPlat :plat="plat" decoratif class="tl-pic" />
+                                    <span class="ed-n"><b>{{ plat.libelle }}</b></span>
+                                    <span class="sr-only">{{ 'categorie.par_defaut.ajouter_plat'|trans }}</span>
+                                    <twig:Icone nom="plus" taille="16" />
+                                </button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </turbo-frame>
+{% endblock %}

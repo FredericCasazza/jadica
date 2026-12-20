@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Service;
 use App\Entity\CategoriePlat;
 use App\Entity\Plat;
 use App\Exception\OrdreCategoriesPerimeException;
+use App\Exception\PlatParDefautRefuseException;
 use App\Form\Donnees\SaisieCategorie;
 use App\Service\GestionCategories;
 use App\Tests\Factory\CategoriePlatFactory;
@@ -16,7 +17,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
-/** Gestion des catégories de plats (F3.3) : création, modification, réordonnancement, suspension et réactivation. */
+/**
+ * Gestion des catégories de plats (F3.3) : création, modification, réordonnancement, suspension et réactivation ; plats
+ * par défaut (F3.9).
+ */
 final class GestionCategoriesTest extends KernelTestCase
 {
     use Factories;
@@ -127,6 +131,59 @@ final class GestionCategoriesTest extends KernelTestCase
 
         $this->gestion()->changerStatut($categorie, true);
         self::assertTrue($this->relire($categorie)->isActif());
+    }
+
+    /** F3.9 : ajouter puis retirer un plat par défaut, sans effet sur le reste. */
+    public function testAjouterEtRetirerUnPlatParDefaut(): void
+    {
+        $categorie = CategoriePlatFactory::createOne();
+        $plat = PlatFactory::createOne(['categorie' => $categorie]);
+
+        $this->gestion()->ajouterPlatParDefaut($categorie, $plat);
+        self::assertTrue($this->relirePlat($plat)->isParDefaut());
+        $plat = $this->relirePlat($plat);
+        $this->gestion()->ajouterPlatParDefaut($plat->getCategorie() ?? throw new \LogicException(), $plat);
+        self::assertTrue($this->relirePlat($plat)->isParDefaut(), 'Déjà par défaut : sans effet.');
+
+        $plat = $this->relirePlat($plat);
+        $this->gestion()->retirerPlatParDefaut($plat->getCategorie() ?? throw new \LogicException(), $plat);
+        $plat = $this->relirePlat($plat);
+        self::assertFalse($plat->isParDefaut());
+        self::assertTrue($plat->isActif(), 'Le plat reste actif.');
+    }
+
+    /** F3.9 : un plat d'une autre catégorie, ou suspendu, est refusé ; rien ne change. */
+    public function testUnPlatDUneAutreCategorieOuSuspenduEstRefuse(): void
+    {
+        $categorie = CategoriePlatFactory::createOne();
+        $autre = PlatFactory::createOne();
+        $suspendu = PlatFactory::new()->inactif()->create(['categorie' => $categorie]);
+        $autreParDefaut = PlatFactory::new()->parDefaut()->create();
+
+        foreach ([
+            'autre catégorie' => [fn () => $this->gestion()->ajouterPlatParDefaut($categorie, $autre), 'categorie.par_defaut.autre_categorie'],
+            'suspendu' => [fn () => $this->gestion()->ajouterPlatParDefaut($categorie, $suspendu), 'categorie.par_defaut.plat_suspendu'],
+            'retrait d\'une autre catégorie' => [fn () => $this->gestion()->retirerPlatParDefaut($categorie, $autreParDefaut), 'categorie.par_defaut.autre_categorie'],
+        ] as $cas => [$action, $cle]) {
+            try {
+                $action();
+                self::fail('Refus attendu : '.$cas.'.');
+            } catch (PlatParDefautRefuseException $refus) {
+                self::assertSame($cle, $refus->cleMessage, $cas);
+            }
+        }
+
+        self::assertFalse($this->relirePlat($autre)->isParDefaut());
+        self::assertFalse($this->relirePlat($suspendu)->isParDefaut());
+        self::assertTrue($this->relirePlat($autreParDefaut)->isParDefaut());
+    }
+
+    private function relirePlat(Plat $plat): Plat
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+
+        return $entityManager->find(Plat::class, $plat->getId()) ?? throw new \LogicException('Plat introuvable.');
     }
 
     private function gestion(): GestionCategories

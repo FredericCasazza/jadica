@@ -54,7 +54,8 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F6.6** : Recette complète et bascule, **préparée** (guide `docs/bascule.md`, redirections des anciennes adresses, page de maintenance, répétition locale) ; reste ⬜ jusqu'à la recette et la bascule sur OVH (décision 1 de F6.6) |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.9** : Plats par défaut d'une catégorie, ajoutée au §12 le 2026-12-20 à la demande du responsable du projet, après F6.6 |
+| En cours | **F6.6** : Recette complète et bascule, **préparée** (guide `docs/bascule.md`, redirections des anciennes adresses, page de maintenance, répétition locale) ; reste ⬜ jusqu'à la recette et la bascule sur OVH (décision 1 de F6.6) |
 | Fonctionnalité suivante, **à réaliser** | Aucune dans le dépôt : toutes les fonctionnalités du §12 sont développées. Restent, sur le serveur et par le responsable du projet : installer la recette (F0.6), la recette complète puis la bascule (F6.6, `docs/bascule.md`) |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.5** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.6 (numéros décalés le 2026-12-13 par l'insertion de la purge des comptes inactifs en F6.4). |
 | En attente | **F0.6** : Déploiement et recette. Développée et revue ; l'installation de la recette sur le serveur OVH est reportée par le responsable du projet (voir F0.6 et §14). |
@@ -341,6 +342,7 @@ Référentiel fixe des 14 allergènes réglementaires, chargé par migration : g
 | calories, proteines, glucides, lipides, sel | int / decimal, nullables | valeurs nutritionnelles par portion |
 | photo | string, nullable | nom du fichier ; nul = assiette 2CA par défaut |
 | actif | bool | un plat inactif n'est plus proposable dans un nouveau repas |
+| parDefaut | bool | défaut faux ; plat par défaut de sa catégorie, proposé d'office dans chaque nouveau repas (F3.9) ; perdu au changement de catégorie |
 
 ### Repas (`repas`)
 
@@ -776,6 +778,16 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F3.8) : (1) la liste `/gestion/repas` de F3.5 disparaît (redirection permanente vers le planning) ; l'entrée « Menus », les retours de la fiche et de la création et « Publier la semaine » mènent au planning de la semaine du repas ; (2) dupliquer une semaine copie chaque repas pour les établissements encore libres dans la case cible ; les établissements déjà servis sont signalés, et le repas n'est ignoré que si aucun n'est libre ; (3) les plats suspendus (ou de catégorie suspendue) et les établissements désactivés du repas source ne sont pas copiés et sont nommés dans le message (RG-19) ; un plat du jour ou une suggestion portés par un plat écarté sont perdus ; (4) dupliquer un repas : l'administrateur choisit la date et la période (proposées d'office : une semaine plus tard, même période si elle est active).
 - **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GestionVoter::CATALOGUE`) ; semaine ISO (404 pour une semaine inexistante), libellé relatif (« Cette semaine », « Dans 2 semaines »…), jour courant marqué, cases passées grisées ; lignes : périodes actives, plus les suspendues qui ont un repas dans la semaine ; plusieurs repas par case (un par groupe d'établissements) ; « Créer » dans une case à venir où un établissement actif n'est pas servi, vers la création pré-remplie (date, période, établissement filtré, ou l'unique établissement actif) ; filtre par établissement (GET, conservé par la navigation ; un établissement inconnu vaut « tous ») ; onglets « Planning des menus / Fiches plats » (aussi sur la liste des plats) ; « Publier N brouillons » (F3.6, brouillons d'aujourd'hui au dimanche, de tous les établissements même filtré, « (tous établissements) » : revue de F3.8) ou « Semaine publiée » ; « Dupliquer la semaine » (dialogue : n'importe quel jour de la semaine cible ; toute la semaine, quel que soit le filtre) ; semaine vide : « Dupliquer la semaine précédente » si celle-ci a des repas ; panneau « Dupliquer » sur la fiche du repas (copie ouverte ensuite) ; copie en brouillon, date limite recalculée (RG-1), dans une transaction ; jours passés et périodes suspendues de la semaine cible ignorés et signalés ; duplication d'un repas refusée vers une date passée, une période suspendue, ou une case déjà servie (établissements nommés) ; à la demande du responsable du projet, la fiche plat créée depuis la composition d'un repas (recherche sans résultat) reprend la recherche et la catégorie, puis est proposée dans le repas, où l'administrateur revient ; à la création d'une fiche, curseur dans l'intitulé et illustration proposée en quittant un intitulé pré-rempli ; pas de migration.
 
+#### F3.9 ✅ Plats par défaut d'une catégorie
+
+- **Dépend de** : F3.8 (ajoutée le 2026-12-20, après F6.6, à la demande du responsable du projet : « en tant qu'administrateur, je souhaite pouvoir configurer des plats par défaut à une catégorie, qui seront automatiquement ajoutés à la catégorie lors de la création d'un nouveau menu »). L'ancienne application les avait (`dish_category.dishes`), ignorés par l'import (F6.5).
+- **URL** : panneau « Plats par défaut » de la fiche `/gestion/categories/{id}` ; `/gestion/categories/{id}/plats-par-defaut` (POST), `…/plats-par-defaut/possibles` (GET), `…/plats-par-defaut/{plat}/retirer` (POST)
+- **Description** : l'administrateur choisit, parmi les fiches actives d'une catégorie, des plats par défaut ; à la création d'un repas, ils y sont proposés d'office.
+- **Règles** : RG-2, RG-19 ; RG-12 inchangée.
+- **Critères** : [x] un nouveau repas (« Nouveau repas » ou case vide du planning) reçoit les plats par défaut actifs des catégories actives (`GestionRepas::creer()`, `PlatRepository::trouverParDefautProposables()`) ; [x] l'administrateur ajoute et retire les plats par défaut depuis la fiche de la catégorie.
+- **Décisions** (responsable du projet, analyse de F3.9) : (1) une case `Plat::parDefaut` (migration `Version20261220100000`), pas de liste ordonnée : dans le nouveau repas, les plats par défaut arrivent par intitulé ; (2) un plat qui change de catégorie perd ce statut (`Plat::setCategorie()`) ; (3) la duplication (repas ou semaine) n'ajoute pas les plats par défaut : la copie reprend les plats du repas source.
+- **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GestionVoter::CATALOGUE`) ; ajout par recherche (cadre Turbo, 8 résultats, fiches actives de la catégorie pas encore par défaut), retrait par un bouton ; page rafraîchie en place (morphing) ; un plat d'une autre catégorie ou suspendu est refusé avec un message (`PlatParDefautRefuseException`) ; un plat par défaut suspendu reste dans la liste, signalé, et n'est plus ajouté (il l'est de nouveau s'il est réactivé) ; catégorie suspendue signalée dans le panneau ; dans le nouveau repas, ni plat du jour ni suggestion du chef, et le message de création donne le nombre de plats ajoutés ; changer les plats par défaut ne touche pas les repas déjà créés ; l'import F6.5 n'est pas modifié (les plats par défaut seront saisis à la main après la bascule).
+
 ### Lot L4 : réservation
 
 #### F4.1 ✅ Accueil client
@@ -1006,6 +1018,15 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-20 · F3.9 Plats par défaut d'une catégorie · Claude
+
+- **Réalisé** : case `Plat::parDefaut` (migration réversible, passée en descente puis en montée) ; panneau « Plats par défaut » sur la fiche d'une catégorie (recherche et ajout, retrait) ; `GestionRepas::creer()` propose d'office les plats par défaut actifs des catégories actives, par intitulé ; message de création avec le nombre de plats ajoutés ; `Plat::setCategorie()` retire le statut au changement de catégorie.
+- **Revue de F6.6** : non faite : F6.6 n'est pas terminée (⬜ jusqu'aux opérations sur le serveur) ; signalé au responsable du projet, qui ne l'a pas demandée.
+- **Tests** : unitaire (`PlatTest` : statut perdu au changement de catégorie) ; intégration (`PlatRepositoryTest`, `GestionCategoriesTest`, `GestionRepasTest`, `GestionPlatsTest`, `DuplicationRepasTest` : rien d'ajouté à une copie) ; fonctionnels (`GestionCategoriesTest` : accès réservé, recherche, ajout, retrait, CSRF, refus, 404 ; `GestionRepasTest` : nouveau repas avec ses plats par défaut). `composer qualite` vert.
+- **Vérifié à la main** : fiche d'une catégorie sur ordinateur (clair) et mobile (sombre), ajout et retrait, création d'un repas qui reçoit le plat par défaut ; administrateur local temporaire, repas de test et statut de test supprimés ensuite.
+- **Décisions prises** : celles du responsable du projet (§12, F3.9). Faute de précision : les plats par défaut sont ajoutés à la création seulement (modifier les plats par défaut ne touche pas les repas existants).
+- **Points d'attention pour la suite** : après la bascule, saisir les plats par défaut de chaque catégorie (ceux de l'ancienne application ne sont pas importés).
 
 ### 2026-12-20 · Correction : CI en échec sur l'import d'illustration · Claude
 

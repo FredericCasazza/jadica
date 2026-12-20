@@ -60,6 +60,42 @@ final class GestionRepasTest extends KernelTestCase
         self::assertCount(0, $enBase->getPlatsProposes());
     }
 
+    /**
+     * F3.9 : les plats par défaut actifs des catégories actives (RG-19) sont proposés d'office, par intitulé dans leur
+     * catégorie, sans plat du jour ni suggestion du chef ; le repas reste non publié (RG-2).
+     */
+    public function testCreerUnRepasAvecLesPlatsParDefaut(): void
+    {
+        $entree = CategoriePlatFactory::createOne(['position' => 1]);
+        $dessert = CategoriePlatFactory::createOne(['position' => 2]);
+        $fromage = CategoriePlatFactory::new()->inactive()->create(['position' => 3]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Yaourt', 'categorie' => $dessert]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Fruit', 'categorie' => $dessert]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Salade verte', 'categorie' => $entree]);
+        PlatFactory::new()->parDefaut()->inactif()->create(['libelle' => 'Compote', 'categorie' => $dessert]);
+        PlatFactory::new()->parDefaut()->create(['libelle' => 'Comté', 'categorie' => $fromage]);
+        PlatFactory::createOne(['libelle' => 'Flan', 'categorie' => $dessert]);
+        $saisie = new SaisieRepas();
+        $saisie->date = new \DateTimeImmutable('2026-12-15');
+        $saisie->periode = PeriodeFactory::new()->dejeuner()->create();
+        $saisie->etablissements = [EtablissementFactory::createOne()];
+
+        $repas = $this->service()->creer($saisie);
+        $this->entityManager()->clear();
+        $enBase = $this->relire($repas);
+
+        self::assertFalse($enBase->isPublie(), 'RG-2.');
+        $proposes = array_map(
+            static fn (array $groupe): array => array_map(static fn ($p): array => [$p->getPlat()->getLibelle(), $p->getPosition()], $groupe['plats']),
+            $this->service()->composition($enBase),
+        );
+        self::assertSame([[['Salade verte', 0]], [['Fruit', 0], ['Yaourt', 1]]], $proposes, 'Ni plat suspendu, ni catégorie suspendue, ni plat non par défaut.');
+        self::assertNull($enBase->getPlatDuJour());
+        foreach ($enBase->getPlatsProposes() as $propose) {
+            self::assertFalse($propose->isSuggestionChef());
+        }
+    }
+
     public function testUneSaisieIncompleteEstUneErreurDeProgrammation(): void
     {
         $this->expectException(\LogicException::class);

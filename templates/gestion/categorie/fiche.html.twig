@@ -1,10 +1,18 @@
 {#
     Fiche d'une catégorie de plats (F3.3) : libellé, limite de choix, obligatoire, position ; suspension ou réactivation.
-    Variables : categorie, formulaire.
+    Plats par défaut (F3.9) : retrait par un formulaire POST, ajout par une recherche chargée dans un cadre Turbo ;
+    chaque action revient ici, rafraîchie en place (morphing, défilement conservé).
+    Variables : categorie, formulaire, platsParDefaut.
 #}
 {% extends 'espaces/gestion.html.twig' %}
 
 {% set rubrique = 'categories' %}
+{% set jeton = csrf_token(constant('App\\Controller\\Gestion\\CategoriePlatController::JETON_CSRF')) %}
+
+{% block meta %}
+    <meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-refresh-scroll" content="preserve">
+{% endblock %}
 
 {% block title %}{{ categorie.libelle }} · {{ 'categorie.titre'|trans }} · {{ parent() }}{% endblock %}
 
@@ -48,10 +56,51 @@
             {{ form_end(formulaire, {render_rest: false}) }}
         </section>
 
-        <section class="panel" aria-labelledby="titre-commandes">
-            <h2 id="titre-commandes">{{ 'categorie.commandes.titre'|trans }}</h2>
-            <p>{{ 'categorie.commandes.texte'|trans }}</p>
-            <p class="muted">{{ (categorie.actif ? 'categorie.commandes.texte_active' : 'categorie.commandes.texte_inactive')|trans }}</p>
-        </section>
+        <div class="fiche-cote">
+            <section class="panel par-defaut" aria-labelledby="titre-par-defaut">
+                <h2 id="titre-par-defaut">{{ 'categorie.par_defaut.titre'|trans }}</h2>
+                <p class="small muted">{{ 'categorie.par_defaut.aide'|trans }}</p>
+                {% if not categorie.actif %}
+                    <p class="small"><span class="chip muted">{{ 'categorie.inactive'|trans }}</span> {{ 'categorie.par_defaut.categorie_suspendue'|trans }}</p>
+                {% endif %}
+                {% if platsParDefaut is empty %}
+                    <p class="small">{{ 'categorie.par_defaut.aucun'|trans }}</p>
+                {% else %}
+                    <ul class="ed-list">
+                        {% for plat in platsParDefaut %}
+                            <li>
+                                <twig:VisuelPlat :plat="plat" decoratif class="tl-pic" />
+                                <span class="ed-n">
+                                    <b>{{ plat.libelle }}</b>
+                                    {% if not plat.actif %}<small>{{ 'categorie.par_defaut.plat_suspendu_note'|trans }}</small>{% endif %}
+                                </span>
+                                <form method="post" action="{{ path('gestion_categorie_par_defaut_retirer', {id: categorie.id, plat: plat.id}) }}" class="ed-actions">
+                                    <input type="hidden" name="_token" value="{{ jeton }}">
+                                    <button type="submit" class="icon-btn sm" id="retirer-par-defaut-{{ plat.id }}" title="{{ 'categorie.par_defaut.retirer'|trans({'%libelle%': plat.libelle}) }}">
+                                        <twig:Icone nom="x" taille="16" /><span class="sr-only">{{ 'categorie.par_defaut.retirer'|trans({'%libelle%': plat.libelle}) }}</span>
+                                    </button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                <form method="get" action="{{ path('gestion_categorie_par_defaut_possibles', {id: categorie.id}) }}" class="ed-add" role="search" data-turbo-frame="par-defaut-possibles" aria-label="{{ 'categorie.par_defaut.ajouter'|trans }}">
+                    <label class="search sm" for="recherche-par-defaut">
+                        <twig:Icone nom="plus" taille="15" />
+                        <span class="sr-only">{{ 'categorie.par_defaut.ajouter'|trans }}</span>
+                        <input type="search" name="q" id="recherche-par-defaut" autocomplete="off" placeholder="{{ 'categorie.par_defaut.ajouter_placeholder'|trans }}">
+                    </label>
+                    <twig:Bouton type="submit" variante="ghost" taille="sm" icone="search">{{ 'categorie.par_defaut.chercher'|trans }}</twig:Bouton>
+                </form>
+                <turbo-frame id="par-defaut-possibles"></turbo-frame>
+            </section>
+
+            <section class="panel" aria-labelledby="titre-commandes">
+                <h2 id="titre-commandes">{{ 'categorie.commandes.titre'|trans }}</h2>
+                <p>{{ 'categorie.commandes.texte'|trans }}</p>
+                <p class="muted">{{ (categorie.actif ? 'categorie.commandes.texte_active' : 'categorie.commandes.texte_inactive')|trans }}</p>
+            </section>
+        </div>
     </div>
 {% endblock %}

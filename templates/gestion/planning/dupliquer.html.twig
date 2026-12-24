@@ -1,0 +1,36 @@
+{#
+    Duplication des menus d'une plage de dates vers une autre (F3.10, RG-12). Même mise en page que « Nouveau repas ».
+    Variables : formulaire, retour (lundi de la semaine du planning d'où l'on vient).
+#}
+{% extends 'espaces/gestion.html.twig' %}
+
+{% set rubrique = 'repas' %}
+
+{% block title %}{{ 'planning.plage.titre'|trans }} · {{ 'repas.titre'|trans }} · {{ parent() }}{% endblock %}
+
+{% block contenu %}
+    <p class="retour"><twig:Lien href="{{ path('gestion_planning_semaine', {annee: retour|date('o'), semaine: retour|date('W') * 1}) }}" icone="left">{{ 'repas.retour_planning'|trans }}</twig:Lien></p>
+    <div class="g-head">
+        <div>
+            <h1>{{ 'planning.plage.titre'|trans }}</h1>
+            <p class="muted">{{ 'planning.plage.aide'|trans }}</p>
+        </div>
+    </div>
+
+    <section class="panel fiche-plat-seule" aria-label="{{ 'planning.plage.titre'|trans }}">
+        {{ form_start(formulaire, {attr: {novalidate: 'novalidate'}}) }}
+            {% for erreur in formulaire.vars.errors %}
+                <p class="form-err" role="alert"><twig:Icone nom="alert" taille="16" />{{ erreur.message }}</p>
+            {% endfor %}
+            <div class="form-grid">
+                {{ form_row(formulaire.du) }}
+                {{ form_row(formulaire.au) }}
+            </div>
+            {{ form_row(formulaire.vers) }}
+            {{ form_rest(formulaire) }}
+            <div class="form-foot">
+                <twig:Bouton type="submit" icone="copy">{{ 'planning.plage.confirmer'|trans }}</twig:Bouton>
+            </div>
+        {{ form_end(formulaire, {render_rest: false}) }}
+    </section>
+{% endblock %}

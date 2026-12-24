@@ -15,7 +15,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Duplication d'un repas vers une date et une période, ou d'une semaine entière vers une autre semaine (F3.8, RG-12).
+ * Duplication d'un repas vers une date et une période, d'une semaine entière vers une autre semaine (F3.8, RG-12), ou
+ * d'une plage de dates vers une autre (F3.10).
  *
  * La copie reprend les plats proposés (ordre, plat du jour, suggestion du chef) et les établissements ; elle n'est pas
  * publiée (RG-2), sa date limite est recalculée (RG-1) et elle n'a aucune commande (D-5). Les plats suspendus (ou de
@@ -65,9 +66,7 @@ final readonly class DuplicationRepas
     }
 
     /**
-     * Copie les repas d'une semaine (du lundi au dimanche) vers une autre, au même jour et pour la même période, en une
-     * transaction. Les jours passés de la semaine cible, les périodes suspendues et les établissements déjà servis sont
-     * ignorés et signalés (critère de F3.8) ; un repas dont aucun établissement n'est libre n'est pas copié.
+     * Copie les repas d'une semaine (du lundi au dimanche) vers une autre, au même jour (dupliquerPlage()).
      *
      * @throws \InvalidArgumentException si les deux dates ne sont pas des lundis ou désignent la même semaine
      */
@@ -80,15 +79,36 @@ final readonly class DuplicationRepas
             throw new \InvalidArgumentException('La semaine cible doit être différente de la semaine source.');
         }
 
+        return $this->dupliquerPlage($source, $source->modify('+6 days'), $cible);
+    }
+
+    /**
+     * F3.10 : copie les repas d'une plage de dates (premier et dernier jours inclus) vers la plage de même durée qui
+     * commence au jour cible, pour la même période, en une transaction : le premier jour va au premier jour, et ainsi de
+     * suite. Les jours passés de la plage cible, les périodes suspendues et les établissements déjà servis sont ignorés
+     * et signalés (critère de F3.8) ; un repas dont aucun établissement n'est libre n'est pas copié.
+     *
+     * @throws \InvalidArgumentException si la plage est inversée ou si les deux plages se chevauchent
+     */
+    public function dupliquerPlage(\DateTimeImmutable $du, \DateTimeImmutable $au, \DateTimeImmutable $cible): BilanDuplication
+    {
+        if ($au->format('Y-m-d') < $du->format('Y-m-d')) {
+            throw new \InvalidArgumentException('La plage source finit avant de commencer.');
+        }
+        $finCible = $cible->modify(\sprintf('+%d days', (int) $du->diff($au)->days));
+        if ($cible->format('Y-m-d') <= $au->format('Y-m-d') && $finCible->format('Y-m-d') >= $du->format('Y-m-d')) {
+            throw new \InvalidArgumentException('Les plages source et cible se chevauchent.');
+        }
+
         $aujourdhui = $this->aujourdhui();
-        $decalage = (int) $source->diff($cible)->format('%r%a');
-        $occupations = $this->repas->trouverOccupationsEntre($cible, $cible->modify('+6 days'));
+        $decalage = (int) $du->diff($cible)->format('%r%a');
+        $occupations = $this->repas->trouverOccupationsEntre($cible, $finCible);
 
         $copies = [];
         $ignorees = [];
         $platsEcartes = [];
         $etablissementsEcartes = [];
-        foreach ($this->repas->trouverSemaine($source) as $repas) {
+        foreach ($this->repas->trouverEntre($du, $au) as $repas) {
             $periode = $repas->getPeriode() ?? throw new \LogicException('Repas sans période.');
             $date = ($repas->getDate() ?? throw new \LogicException('Repas sans date.'))->modify(\sprintf('%+d days', $decalage));
             if ($date->format('Y-m-d') < $aujourdhui) {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Gestion;
 
+use App\Form\Donnees\SaisieDuplicationPlage;
+use App\Form\DuplicationPlageType;
 use App\Kernel;
 use App\Repository\EtablissementRepository;
 use App\Repository\RepasRepository;
@@ -26,7 +28,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * Grille d'une semaine ISO (jours en colonnes, périodes en lignes), navigation de semaine en semaine, filtre par
  * établissement dans l'adresse, création pré-remplie depuis une case, « Publier la semaine » (F3.6) et duplication
- * d'une semaine vers une autre (RG-12).
+ * d'une semaine vers une autre (RG-12) ou d'une plage de dates vers une autre (F3.10).
  */
 #[IsGranted(GestionVoter::CATALOGUE)]
 final class PlanningController extends AbstractController
@@ -99,6 +101,40 @@ final class PlanningController extends AbstractController
         }
 
         return $this->redirectToRoute('gestion_planning_semaine', SemaineIso::parametres($cible));
+    }
+
+    /**
+     * F3.10 : duplication des menus d'une plage de dates vers une autre (RG-12), tous établissements. Le premier jour
+     * proposé est le lundi de la semaine du paramètre « du » (la semaine affichée), ignoré s'il est invalide. Revient au
+     * planning de la première semaine de la plage cible.
+     */
+    #[Route('/gestion/planning/dupliquer', name: 'gestion_planning_dupliquer_plage', methods: ['GET', 'POST'])]
+    public function dupliquerPlage(Request $request, DuplicationRepas $duplication, MessagesDuplication $messages, #[MapQueryParameter] ?string $du = null): Response
+    {
+        $propose = null === $du ? null : SemaineIso::lundiDeSaisie($du);
+        $saisie = new SaisieDuplicationPlage();
+        $saisie->du = $propose;
+        $formulaire = $this->createForm(DuplicationPlageType::class, $saisie)->handleRequest($request);
+
+        if ($formulaire->isSubmitted() && $formulaire->isValid() && null !== $saisie->du && null !== $saisie->au && null !== $saisie->vers) {
+            $bilan = $duplication->dupliquerPlage($saisie->du, $saisie->au, $saisie->vers);
+            $format = new \IntlDateFormatter('fr', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, Kernel::FUSEAU, null, 'd MMMM y');
+            $this->addFlash([] === $bilan->copies ? 'info' : 'ok', $this->traducteur->trans('planning.plage.copies', [
+                '%count%' => \count($bilan->copies),
+                '%du%' => $format->format($saisie->vers),
+                '%au%' => $format->format($saisie->vers->modify(\sprintf('+%d days', (int) $saisie->du->diff($saisie->au)->days))),
+            ]));
+            foreach ($messages->avertissements($bilan) as $avertissement) {
+                $this->addFlash('info', $avertissement);
+            }
+
+            return $this->redirectToRoute('gestion_planning_semaine', SemaineIso::parametres($saisie->vers));
+        }
+
+        return $this->render('gestion/planning/dupliquer.html.twig', [
+            'formulaire' => $formulaire,
+            'retour' => $propose ?? SemaineIso::lundiDe($this->horloge->now()),
+        ]);
     }
 
     private function afficher(PlanningSemaine $planning, \DateTimeImmutable $lundi, ?int $etablissement): Response

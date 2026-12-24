@@ -53,6 +53,8 @@ final class PlanningTest extends WebTestCase
             ['GET', self::PAGE],
             ['GET', self::PAGE.'/2026-S51'],
             ['POST', self::PAGE.'/2026-S51/dupliquer'],
+            ['GET', self::PAGE.'/dupliquer'],
+            ['POST', self::PAGE.'/dupliquer'],
             ['POST', '/gestion/repas/'.$repas->getId().'/dupliquer'],
         ];
 
@@ -317,6 +319,82 @@ final class PlanningTest extends WebTestCase
         $this->navigateur->request('POST', self::PAGE.'/2026-S00/dupliquer', ['_token' => $jeton, 'cible' => '2026-12-21']);
         self::assertResponseStatusCodeSame(404);
         self::assertSame(1, RepasFactory::count(), 'Rien de dupliqué.');
+    }
+
+    /** F3.10 : depuis le planning, une plage de deux semaines est copiée en brouillon ; cases déjà servies signalées. */
+    public function testDupliquerUnePlage(): void
+    {
+        $dejeuner = PeriodeFactory::new()->dejeuner()->create();
+        $magnan = EtablissementFactory::createOne(['libelle' => 'Magnan']);
+        foreach (['2026-12-14', '2026-12-22', '2026-12-27', '2026-12-28'] as $date) {
+            RepasFactory::new()->publie()->avecPlats(PlatFactory::createOne())->pour($magnan)->create(['date' => new \DateTimeImmutable($date), 'periode' => $dejeuner]);
+        }
+        RepasFactory::new()->pour($magnan)->create(['date' => new \DateTimeImmutable('2027-01-19'), 'periode' => $dejeuner]);
+
+        $page = $this->page(self::PAGE);
+        $page = $this->navigateur->click($page->selectLink('Dupliquer une plage de dates')->link());
+        self::assertResponseIsSuccessful();
+        self::assertInputValueSame('duplication_plage[du]', '2026-12-14', 'Le lundi de la semaine affichée.');
+        self::assertSame(self::PAGE.'/2026-S51', $page->filter('.retour a')->attr('href'));
+        $this->navigateur->submit($page->filter('form[name="duplication_plage"]')->form(), ['duplication_plage[au]' => '2026-12-27', 'duplication_plage[vers]' => '2027-01-11']);
+
+        self::assertResponseRedirects(self::PAGE.'/2027-S2');
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toasts', '2 repas copiés en brouillon du 11 janvier 2027 au 24 janvier 2027.');
+        self::assertSelectorTextContains('.toasts', 'Case ignorée : mardi 19 janvier · Déjeuner (déjà servi : Magnan).');
+        $copies = array_filter(RepasFactory::all(), static fn (Repas $r): bool => !$r->isPublie() && 1 === $r->getPlatsProposes()->count());
+        self::assertSame(['2027-01-11', '2027-01-24'], array_values(array_map(static fn (Repas $r): ?string => $r->getDate()?->format('Y-m-d'), $copies)));
+        self::assertSame(7, RepasFactory::count());
+    }
+
+    /** F3.10 : une longue plage ne détaille que les premières cases ignorées et compte les autres. */
+    public function testUneLonguePlageResumeLesCasesIgnorees(): void
+    {
+        $dejeuner = PeriodeFactory::new()->dejeuner()->create();
+        $magnan = EtablissementFactory::createOne(['libelle' => 'Magnan']);
+        for ($jour = 0; $jour < 16; ++$jour) {
+            foreach (['2027-01-04', '2027-02-01'] as $debut) {
+                RepasFactory::new()->pour($magnan)->create(['date' => new \DateTimeImmutable($debut)->modify('+'.$jour.' days'), 'periode' => $dejeuner]);
+            }
+        }
+
+        $this->page(self::PAGE.'/dupliquer');
+        $this->navigateur->submitForm('Dupliquer les menus', ['duplication_plage[du]' => '2027-01-04', 'duplication_plage[au]' => '2027-01-19', 'duplication_plage[vers]' => '2027-02-01']);
+        $this->navigateur->followRedirect();
+        self::assertSelectorTextContains('.toasts', 'Aucun repas copié du 1 février 2027 au 16 février 2027.');
+        self::assertSelectorTextContains('.toasts', 'vendredi 5 février · Déjeuner (déjà servi : Magnan) ; et 11 autres.');
+        self::assertSelectorTextNotContains('.toasts', 'samedi 6 février');
+        self::assertSame(32, RepasFactory::count());
+    }
+
+    /** F3.10 : dates manquantes ou invalides, plage inversée, trop longue, cible passée ou qui chevauche, jeton faux. */
+    public function testUneDuplicationDePlageInvalideEstRefusee(): void
+    {
+        RepasFactory::createOne(['date' => new \DateTimeImmutable('2026-12-17')]);
+        $cas = [
+            ['', '', '', 'Saisissez une date.'],
+            ['2026-02-30', '2026-12-20', '2027-01-04', 'Saisissez une date valide.'],
+            ['2026-12-20', '2026-12-14', '2027-01-04', 'La fin de la plage ne peut pas précéder son début.'],
+            ['2026-09-21', '2026-12-14', '2027-01-04', 'La plage est trop longue : 84 jours au plus.'],
+            ['2026-11-02', '2026-11-08', '2026-12-15', 'Les menus ne peuvent pas être copiés vers une date passée.'],
+            ['2026-12-14', '2026-12-20', '2026-12-20', 'Les menus copiés chevaucheraient la plage à dupliquer.'],
+            ['2026-12-28', '2027-01-03', '2026-12-22', 'Les menus copiés chevaucheraient la plage à dupliquer.'],
+        ];
+        $this->page(self::PAGE.'/dupliquer?du=pas-une-date');
+        self::assertInputValueSame('duplication_plage[du]', '');
+        foreach ($cas as [$du, $au, $vers, $message]) {
+            $this->navigateur->submitForm('Dupliquer les menus', ['duplication_plage[du]' => $du, 'duplication_plage[au]' => $au, 'duplication_plage[vers]' => $vers]);
+            self::assertResponseStatusCodeSame(422, $message);
+            self::assertSelectorTextContains('form[name="duplication_plage"]', $message);
+        }
+        $this->navigateur->request('POST', self::PAGE.'/dupliquer', ['duplication_plage' => ['du' => '2026-12-14', 'au' => '2026-12-20', 'vers' => '2027-01-04', '_token' => 'faux']]);
+        self::assertResponseStatusCodeSame(422, 'Jeton invalide : formulaire refusé.');
+        self::assertSame(1, RepasFactory::count(), 'Rien de dupliqué.');
+
+        // Bornes permises : 84 jours, aujourd'hui, plages qui se touchent.
+        $this->page(self::PAGE.'/dupliquer');
+        $this->navigateur->submitForm('Dupliquer les menus', ['duplication_plage[du]' => '2026-09-23', 'duplication_plage[au]' => '2026-12-15', 'duplication_plage[vers]' => '2026-12-16']);
+        self::assertResponseRedirects(self::PAGE.'/2026-S51');
     }
 
     /** RG-12 depuis la fiche : date et période proposées, copie en brouillon sans commande, refus nommant l'établissement. */

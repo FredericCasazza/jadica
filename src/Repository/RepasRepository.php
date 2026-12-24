@@ -117,14 +117,24 @@ class RepasRepository extends ServiceEntityRepository
     }
 
     /**
-     * Planning (F3.8) et duplication d'une semaine : repas du lundi au dimanche, par date puis dans l'ordre des périodes,
-     * avec leur période, leurs établissements, leurs plats proposés, les fiches et leurs catégories, en une requête.
-     * Filtré, seulement les repas servis à cet établissement (tous leurs établissements restent chargés). $publies :
-     * seulement les repas publiés (accueil et menus du client, F4.1 et F4.2).
+     * Planning (F3.8) : repas du lundi au dimanche (trouverEntre()).
      *
      * @return list<Repas>
      */
     public function trouverSemaine(\DateTimeImmutable $lundi, ?Etablissement $etablissement = null, bool $publies = false): array
+    {
+        return $this->trouverEntre($lundi, $lundi->modify('+6 days'), $etablissement, $publies);
+    }
+
+    /**
+     * Repas entre deux dates incluses (semaine du planning, duplication F3.8 et F3.10), par date puis dans l'ordre des
+     * périodes, avec leur période, leurs établissements, leurs plats proposés, les fiches et leurs catégories, en une
+     * requête. Filtré, seulement les repas servis à cet établissement (tous leurs établissements restent chargés).
+     * $publies : seulement les repas publiés (accueil et menus du client, F4.1 et F4.2).
+     *
+     * @return list<Repas>
+     */
+    public function trouverEntre(\DateTimeImmutable $du, \DateTimeImmutable $au, ?Etablissement $etablissement = null, bool $publies = false): array
     {
         $requete = $this->createQueryBuilder('repas')
             ->addSelect('periode', 'servi', 'propose', 'plat', 'categorie')
@@ -134,8 +144,8 @@ class RepasRepository extends ServiceEntityRepository
             ->leftJoin('propose.plat', 'plat')
             ->leftJoin('plat.categorie', 'categorie')
             ->where('repas.date BETWEEN :du AND :au')
-            ->setParameter('du', $lundi, Types::DATE_IMMUTABLE)
-            ->setParameter('au', $lundi->modify('+6 days'), Types::DATE_IMMUTABLE)
+            ->setParameter('du', $du, Types::DATE_IMMUTABLE)
+            ->setParameter('au', $au, Types::DATE_IMMUTABLE)
             ->orderBy('repas.date')
             ->addOrderBy('periode.position')
             ->addOrderBy('periode.id')
@@ -155,8 +165,8 @@ class RepasRepository extends ServiceEntityRepository
     }
 
     /**
-     * Duplication d'une semaine (F3.8) : établissements déjà servis entre deux dates incluses, par date et période, en
-     * une requête.
+     * Duplication d'une semaine ou d'une plage (F3.8, F3.10) : établissements déjà servis entre deux dates incluses, par
+     * date et période, en une requête.
      *
      * @return array<string, list<int>> identifiants d'établissements, par clé « Y-m-d|identifiant de période »
      */

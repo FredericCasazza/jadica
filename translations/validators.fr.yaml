@@ -56,6 +56,14 @@ repas:
     une_suggestion_par_categorie: La suggestion du chef compte au plus un plat par catégorie.
     un_seul_plat_du_jour: Un repas ne peut avoir qu'un seul plat du jour.
 
+planning:
+    plage:
+        date_obligatoire: Saisissez une date.
+        cible_passee: Les menus ne peuvent pas être copiés vers une date passée.
+        fin_avant_debut: La fin de la plage ne peut pas précéder son début.
+        trop_longue: 'La plage est trop longue : %jours% jours au plus.'
+        chevauchement: Les menus copiés chevaucheraient la plage à dupliquer. Choisissez une date plus éloignée.
+
 invitation:
     etablissement_obligatoire: Choisissez l'établissement du client invité.
     etablissement_invalide: Cet établissement n'est pas proposé.

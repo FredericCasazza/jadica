@@ -226,6 +226,55 @@ final class DuplicationRepasTest extends KernelTestCase
         }
     }
 
+    /**
+     * F3.10 : une plage est copiée jour pour jour, bornes incluses, même vers un autre jour de la semaine et par-dessus
+     * un changement d'heure ; les cases déjà servies sont signalées et ignorées ; aucune commande copiée (RG-12, D-5).
+     */
+    public function testDupliquerUnePlage(): void
+    {
+        $dejeuner = PeriodeFactory::new()->dejeuner()->create(['delaiReservation' => 24]);
+        $magnan = EtablissementFactory::createOne(['libelle' => 'Magnan']);
+        $nice = EtablissementFactory::createOne(['libelle' => 'Nice']);
+        $plat = PlatFactory::createOne(['libelle' => 'Blanquette']);
+        foreach (['2027-02-28', '2027-03-01', '2027-03-15', '2027-03-20', '2027-03-21'] as $date) {
+            $repas = RepasFactory::new()->publie()->avecPlats($plat)->pour($magnan, $nice)->create(['date' => new \DateTimeImmutable($date), 'periode' => $dejeuner]);
+            CommandeFactory::new()->validee()->create(['repas' => $repas]);
+        }
+        // Cible, du 25 mars au 13 avril 2027 (heure d'été le 28 mars) : Nice déjà servi le 8 avril.
+        RepasFactory::new()->pour($nice)->create(['date' => new \DateTimeImmutable('2027-04-08'), 'periode' => $dejeuner]);
+        $commandes = CommandeFactory::count();
+
+        $bilan = $this->service()->dupliquerPlage(new \DateTimeImmutable('2027-03-01'), new \DateTimeImmutable('2027-03-20'), new \DateTimeImmutable('2027-03-25'));
+        $this->entityManager()->clear();
+        $copies = array_map(fn (Repas $r): Repas => $this->relire($r), $bilan->copies);
+
+        self::assertSame(['2027-03-25', '2027-04-08', '2027-04-13'], array_map(static fn (Repas $r): ?string => $r->getDate()?->format('Y-m-d'), $copies), 'Ni la veille ni le lendemain de la plage.');
+        self::assertSame([2, 1, 2], array_map(static fn (Repas $r): int => $r->getEtablissements()->count(), $copies), 'Nice, déjà servi le 8 avril, est ignoré.');
+        self::assertSame([['2027-04-08', BilanDuplication::DEJA_SERVI, ['Nice']]], array_map(static fn (array $c): array => [$c['date']->format('Y-m-d'), $c['raison'], $c['etablissements']], $bilan->ignorees));
+        foreach ($copies as $copie) {
+            self::assertFalse($copie->isPublie(), 'RG-12.');
+            self::assertSame('Blanquette', $copie->getPlatDuJour()?->getPlat()->getLibelle());
+        }
+        self::assertSame('2027-04-12 12:00', $copies[2]->getDateLimite()?->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d H:i'), 'RG-1.');
+        self::assertSame($commandes, CommandeFactory::count(), 'D-5.');
+    }
+
+    /** F3.10 : plage inversée ou qui chevauche la cible, refusée ; deux plages qui se touchent sont permises. */
+    public function testLesPlagesDoiventEtreOrdonneesEtDisjointes(): void
+    {
+        foreach ([['2027-01-10', '2027-01-04', '2027-02-01'], ['2027-01-04', '2027-01-10', '2027-01-10'], ['2027-01-11', '2027-01-17', '2027-01-05']] as [$du, $au, $cible]) {
+            try {
+                $this->service()->dupliquerPlage(new \DateTimeImmutable($du), new \DateTimeImmutable($au), new \DateTimeImmutable($cible));
+                self::fail('Refus attendu : '.$du.' - '.$au.' → '.$cible);
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        foreach (['2027-01-18', '2027-01-04'] as $cible) {
+            self::assertSame([], $this->service()->dupliquerPlage(new \DateTimeImmutable('2027-01-11'), new \DateTimeImmutable('2027-01-17'), new \DateTimeImmutable($cible))->copies);
+        }
+    }
+
     private function relire(Repas $repas): Repas
     {
         return $this->entityManager()->find(Repas::class, $repas->getId()) ?? throw new \LogicException('Repas introuvable.');

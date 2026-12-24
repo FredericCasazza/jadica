@@ -54,7 +54,7 @@ Ne commencez jamais une fonctionnalité si la revue de la précédente n'est pas
 
 | | Fonctionnalité |
 | --- | --- |
-| Dernière fonctionnalité terminée, **à vérifier** | **F3.9** : Plats par défaut d'une catégorie, ajoutée au §12 le 2026-12-20 à la demande du responsable du projet, après F6.6 |
+| Dernière fonctionnalité terminée, **à vérifier** | **F3.10** : Duplication des menus d'une plage de dates, ajoutée au §12 le 2026-12-22 à la demande du responsable du projet. **La revue de F3.9** (Plats par défaut d'une catégorie) **reste aussi à faire** : le responsable du projet a demandé de développer F3.10 sans l'attendre |
 | En cours | **F6.6** : Recette complète et bascule, **préparée** (guide `docs/bascule.md`, redirections des anciennes adresses, page de maintenance, répétition locale) ; reste ⬜ jusqu'à la recette et la bascule sur OVH (décision 1 de F6.6) |
 | Fonctionnalité suivante, **à réaliser** | Aucune dans le dépôt : toutes les fonctionnalités du §12 sont développées. Restent, sur le serveur et par le responsable du projet : installer la recette (F0.6), la recette complète puis la bascule (F6.6, `docs/bascule.md`) |
 | Déplacée | **F1.6** : Import des données, déplacée en **F6.5** par le responsable du projet (à développer sur le schéma définitif) ; la bascule devient F6.6 (numéros décalés le 2026-12-13 par l'insertion de la purge des comptes inactifs en F6.4). |
@@ -421,7 +421,7 @@ Chaque règle est couverte par au moins un test unitaire. Les références RG so
 | RG-9 | Une commande (brouillon ou validée) peut être modifiée ou annulée tant que la date limite du repas n'est pas atteinte. Après, elle est figée. |
 | RG-10 | Seul le propriétaire d'une commande peut la modifier, la valider ou l'annuler. Chefs et administrateurs peuvent la consulter. |
 | RG-11 | La synthèse de production, son impression et ses exports (CSV, PDF) ne prennent que les commandes **validées**. Un brouillon non validé à la date limite n'est pas servi. L'export CSV de la liste des commandes reprend la liste affichée, tous statuts selon le filtre, avec une colonne Statut (décision de F5.3). |
-| RG-12 | La duplication d'un repas (ou d'une semaine) copie les plats proposés (avec plat du jour et suggestion) et les établissements vers une nouvelle date. Le nouveau repas n'est pas publié, sa date limite est recalculée (RG-1), il n'a aucune commande. |
+| RG-12 | La duplication d'un repas (d'une semaine ou d'une plage de dates) copie les plats proposés (avec plat du jour et suggestion) et les établissements vers une nouvelle date. Le nouveau repas n'est pas publié, sa date limite est recalculée (RG-1), il n'a aucune commande. |
 | RG-13 | Un repas qui a des commandes validées ne peut pas être supprimé : on le dépublie. Un plat proposé déjà choisi dans une commande validée ne peut pas être retiré du repas. |
 | RG-14 | Un utilisateur a au plus une demande client en attente. Une demande reste en attente jusqu'à ce qu'un administrateur l'accepte ou la refuse. |
 | RG-15 | Accepter une demande donne le rôle client et l'établissement demandé à l'utilisateur. |
@@ -788,6 +788,16 @@ Décision du responsable du projet (2026-12-09) : l'import est développé une f
 - **Décisions** (responsable du projet, analyse de F3.9) : (1) une case `Plat::parDefaut` (migration `Version20261220100000`), pas de liste ordonnée : dans le nouveau repas, les plats par défaut arrivent par intitulé ; (2) un plat qui change de catégorie perd ce statut (`Plat::setCategorie()`) ; (3) la duplication (repas ou semaine) n'ajoute pas les plats par défaut : la copie reprend les plats du repas source.
 - **Fait aussi** (validé à l'analyse) : administrateurs seulement (`GestionVoter::CATALOGUE`) ; ajout par recherche (cadre Turbo, 8 résultats, fiches actives de la catégorie pas encore par défaut), retrait par un bouton ; page rafraîchie en place (morphing) ; un plat d'une autre catégorie ou suspendu est refusé avec un message (`PlatParDefautRefuseException`) ; un plat par défaut suspendu reste dans la liste, signalé, et n'est plus ajouté (il l'est de nouveau s'il est réactivé) ; catégorie suspendue signalée dans le panneau ; dans le nouveau repas, ni plat du jour ni suggestion du chef, et le message de création donne le nombre de plats ajoutés ; changer les plats par défaut ne touche pas les repas déjà créés ; l'import F6.5 n'est pas modifié (les plats par défaut seront saisis à la main après la bascule).
 
+#### F3.10 ✅ Duplication des menus d'une plage de dates
+
+- **Dépend de** : F3.8 (ajoutée le 2026-12-22 à la demande du responsable du projet : « en tant qu'admin je veux pouvoir dupliquer les menus d'une période vers une autre période » ; « période » désigne ici une plage de dates, pas l'entité `Periode`)
+- **URL** : `/gestion/planning/dupliquer` (GET, POST ; `?du=AAAA-MM-JJ` propose le lundi de cette semaine)
+- **Écran maquette** : aucun ; présentation reprise de « Nouveau repas »
+- **Description** : depuis le planning, « Dupliquer une plage de dates » : premier et dernier jours à copier (inclus) et premier jour de la copie ; tous les repas de la plage sont copiés, jour pour jour et pour la même période, vers la plage de même durée.
+- **Règles** : RG-1, RG-2, RG-12, RG-19.
+- **Critères** : [x] les repas de la plage, bornes incluses, sont copiés en brouillon, sans commande (`DuplicationRepas::dupliquerPlage()`, dont `dupliquerSemaine()` se sert désormais) ; [x] jamais de doublon date + période + établissement (mêmes règles que F3.8).
+- **Décisions** : (1) plage de dates vers plage de dates (responsable du projet) ; faute de précision, options simples et réversibles : (2) 84 jours (12 semaines) au plus (`SaisieDuplicationPlage::JOURS_MAXIMUM`) ; (3) plage cible à partir d'aujourd'hui, sans chevaucher la plage source ; (4) décalage en jours : un début cible à un autre jour de la semaine décale les menus d'autant, l'aide du champ le dit ; (5) tous les établissements, comme la duplication d'une semaine ; (6) le bilan détaille 5 cases ignorées et compte les suivantes (`MessagesDuplication`), aussi pour une semaine : avec les données réelles (7 ou 8 établissements par repas), le message remplissait l'écran.
+
 ### Lot L4 : réservation
 
 #### F4.1 ✅ Accueil client
@@ -1018,6 +1028,15 @@ Modèle d'entrée :
 - **Décisions prises** : choix faits faute de réponse dans ce document (reportés aussi au §13).
 - **Points d'attention pour la suite** : ce que le développeur suivant doit savoir.
 ```
+
+### 2026-12-22 · F3.10 Duplication des menus d'une plage de dates · Claude
+
+- **Réalisé** : page « Dupliquer une plage de dates », ouverte depuis le planning (`DuplicationPlageType`, `SaisieDuplicationPlage`) ; `DuplicationRepas::dupliquerPlage()`, extraite de `dupliquerSemaine()` ; `RepasRepository::trouverEntre()`, extraite de `trouverSemaine()` ; bilan limité à 5 cases ignorées détaillées. Pas de migration.
+- **Revue de F3.9** : **non faite**, à la demande du responsable du projet ; elle reste à faire avec celle de F3.10.
+- **Tests** : intégration (`DuplicationRepasTest` : bornes, autre jour de la semaine, changement d'heure, conflit par établissement, RG-1, D-5, plages inversées, qui se chevauchent ou se touchent) ; fonctionnels (`PlanningTest` : accès réservé, copie depuis le planning, bilan abrégé, saisies refusées, jeton, bornes permises).
+- **Vérifié dans le navigateur** : refus d'un chevauchement et copie de deux semaines (20 repas copiés, 8 cases ignorées, aucun doublon) en thème sombre, formulaire sur mobile en thème clair ; compte et copies de test supprimés ensuite.
+- **Décisions prises** : (2) à (6) de F3.10 (§12).
+- **Points d'attention pour la suite** : les copies restent des brouillons, à publier semaine par semaine (F3.6).
 
 ### 2026-12-20 · F3.9 Plats par défaut d'une catégorie · Claude
 

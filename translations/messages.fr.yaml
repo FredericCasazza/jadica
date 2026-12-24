@@ -1071,6 +1071,7 @@ repas:
             jour_passe: jour passé
             periode_suspendue: période suspendue
             deja_servi: 'déjà servi : %etablissements%'
+        autres_cases: '{1} et 1 autre|]1,Inf[ et %count% autres'
         ignorees: '{1} Case ignorée : %cases%.|]1,Inf[ Cases ignorées : %cases%.'
         plats_ecartes: '{1} Non copié, car suspendu : %plats%.|]1,Inf[ Non copiés, car suspendus : %plats%.'
         etablissements_ecartes: '{1} Établissement désactivé, non repris : %etablissements%.|]1,Inf[ Établissements désactivés, non repris : %etablissements%.'
@@ -1118,6 +1119,16 @@ planning:
         copies: '{0} Aucun repas copié vers la semaine du %semaine%.|{1} 1 repas copié en brouillon vers la semaine du %semaine%.|]1,Inf[ %count% repas copiés en brouillon vers la semaine du %semaine%.'
         cible_invalide: Choisissez une date valide pour la semaine cible.
         meme_semaine: 'La semaine cible est celle que vous dupliquez : choisissez-en une autre.'
+    plage:
+        bouton: Dupliquer une plage de dates
+        titre: Dupliquer une plage de dates
+        aide: 'Copie tous les menus d''une plage de dates vers une autre de même durée, pour tous les établissements, en brouillon et sans commande. Les cases déjà servies sont ignorées et signalées.'
+        du: Du (inclus)
+        au: Au (inclus)
+        vers: Copier à partir du
+        vers_aide: 'Pour que chaque menu garde son jour de la semaine, choisissez le même jour que le début de la plage (un lundi pour un lundi).'
+        confirmer: Dupliquer les menus
+        copies: '{0} Aucun repas copié du %du% au %au%.|{1} 1 repas copié en brouillon du %du% au %au%.|]1,Inf[ %count% repas copiés en brouillon du %du% au %au%.'
 
 plat:
     titre: Fiches plats
